@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Secrets
+.env*
+*.pem
+*.key
+
+# Generated outputs and LLM caches
+out/
+.llm_cache/
+llm_cache/
+
+# Third-party clones (they belong outside this tree; listed as a safety net)
+rattle-src/
+rattle/
+
+# Local agent settings
+.claude/settings.local.json

@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rad2v"
+version = "0.0.1"
+description = "Deterministic facts about Rattle crates: contracts, proofs, tests, and where they disagree"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+rad2v-extract = "rad2v.extract:main"
+
+[tool.setuptools]
+packages = ["rad2v"]
