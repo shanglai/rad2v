@@ -33,7 +33,7 @@ TABLES = {
     "modules": "crate module functions public with_contract functional with_answer tested levels",
     "crate_metrics": "crate functions public with_contract functional with_answer tested tests "
     "levels deductions findings",
-    "findings": "rule crate subject file line detail",
+    "findings": "rule category crate subject file line detail",
     "processes": "id crate entry_kind item steps external_calls ambiguous_calls is_cut",
     "process_steps": "process position depth item clauses level note",
 }

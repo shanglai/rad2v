@@ -47,7 +47,7 @@ python -m tests.gates g1 ..\rattle-src\rattle
 - `rules`, `crates`: what `BUILD.bazel` says, such as `proved`, `unproved` and `axioms`.
 - `calls`: callees by name. These are approximate: no types are inferred.
 - `functions`, `modules`, `crate_metrics`: one sufficiency level for each function, the deductions from it, and totals.
-- `findings`: discrepancy candidates, each with the id of the rule that found it.
+- `findings`: discrepancy candidates, each with a category, such as `missing contract` or `broken link`, and the id of the rule that found it.
 - `processes`, `process_steps`: the call path from each entry point, with the contract at each step.
 
 Each level, deduction and rule is defined beside its name at the top of [rad2v/metrics.py](rad2v/metrics.py).

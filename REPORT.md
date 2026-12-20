@@ -9,7 +9,7 @@ No Rattle tool was run in this session. The compiler, not this tool, decides whe
 | Gate | Result | Numbers |
 |---|---|---|
 | G1 coverage | **Pass** [V] | 392 of 392 files (354 `.rt`, 38 `.rs`) with no crash and 0 parse diagnostics. `fn`: 2,130 of 2,130 (100%; 1,894 in `.rt`). Clauses with the right kind: 1,918 of 1,918 (100%). `ghost` members, fields and clauses: 325 of 325. Clauses that only the extractor has: 0 |
-| G2 determinism | **Pass** [V] | Two full runs, in separate processes with different `PYTHONHASHSEED` and 1 against 3 workers: identical JSON (`883fca83…2ed`, 10,822,618 bytes) and identical SQLite content hash (`402bf495…1a7`) |
+| G2 determinism | **Pass** [V] | Two full runs, in separate processes with different `PYTHONHASHSEED` and 1 against 3 workers: identical JSON (`888f4b2c…968`, 10,864,797 bytes) and identical SQLite content hash (`381f61b6…b84`) |
 | G3 hand check | **Pass** [V] | 20 of 20 functions match on contract, proof answer and level (table below) |
 | G4 negative corpus | **Measured; the static tier can't detect wrong programs** [V] | Alarm on 16 of 305 replayed variants that must fail (5.2%), and on 4 of 101 harmless controls (4.0%). `tests/errors`: 6 of 230 inputs rejected |
 
@@ -60,7 +60,30 @@ No Rattle tool was run in this session. The compiler, not this tool, decides whe
 | No finding, but some function's recorded status changed | 18 | 5 |
 | Nothing changed but text | 271 | 92 |
 
-- The alarms are D01 (8), D06 (7) and D03 (1), and D01 (2), D06 (2) in the control. Most mark a function that the edit added, not the reason that it's wrong. With rates this close, an alarm is **not** evidence that a program is wrong. All 305 need the compiler.
+**By what the edit changes.** "Seen" means an alarm or a changed status.
+
+| The edit changes | Must fail: seen / all | Control: seen / all |
+|---|---|---|
+| Only a function's body | 0 / 133 | 0 / 53 |
+| A body, with its proof or spec | 0 / 19 | 0 / 5 |
+| A contract or mark that was there | 21 / 53 (3 alarms, 18 statuses) | 5 / 15 (1 alarm, 4 statuses) |
+| Adds a function or type | 13 / 83 (all alarms) | 4 / 26 (3 alarms, 1 status) |
+| Only a spec or a proof | 0 / 17 | 0 / 2 |
+| **All** | **34 / 305** | **9 / 101** |
+
+**By what the alarm says.**
+
+| Category | Must fail | On code that the edit adds | On code that was there | Control |
+|---|---|---|---|---|
+| missing contract (D01) | 8 | 7 | 1 | 2 |
+| missing answer (D06) | 7 | 6 | 1 | 2 |
+| unused spec (D03) | 1 | 0 | 1 | 0 |
+| **All** | **16** | **13** | **3** | **4** |
+
+- 13 of the 16 alarms say only that a function that the edit adds has no contract or answer. They don't give the reason that the program is wrong.
+- An edit to a body alone is never seen: 0 of 133. This is the main blind spot, and only the compiler covers it.
+- Edits to contracts are seen most, at 40%, but so are harmless ones, at 33%. The tier sees *that* a claim changed, not whether it still holds.
+- With rates this close, an alarm is **not** evidence that a program is wrong. All 305 need the compiler.
 - The 18 status changes are still useful as a review aid: they show an edit that weakened or strengthened a claim, such as `#[total]` to `#[never_panics]`.
 - `tests/errors`: 230 `.rt` inputs have a `.stderr` of their name. The parser rejects 6, all for syntax. The other 224 need the compiler (types, lifetimes, traits).
 
@@ -105,6 +128,18 @@ The level is the highest rule that holds, so a functional contract doesn't imply
 | Called directly by a test | 1 |
 
 Answers by style: 1,105 handwritten, 312 tactics only, 86 mixed.
+
+Each alarm has a category, kept in the `category` column of `findings`. The order isn't a severity: none of them means that a program is wrong.
+
+| Category | Corpus | Rules | What it asks of a reader |
+|---|---|---|---|
+| missing contract | 223 | D01 | Should this promise something? |
+| missing answer | 4 | D06 | Do its goals vanish, or is a proof missing? |
+| broken link | 0 | D02, D05 | What was renamed or removed? |
+| unused spec | 1 | D03 | Is it dead? |
+| spec outside contracts | 982 | D04 | Usually nothing: a lemma that proofs use |
+| exempt from proof | 0 | D07 | Why isn't it proved? |
+| conflicting claims | 0 | D08 | Which claim is meant? |
 
 | Rule | Candidates | Reading |
 |---|---|---|
@@ -199,9 +234,9 @@ Skipped. Neither `ANTHROPIC_API_KEY` nor `GOOGLE_API_KEY` is set [V]. Cost: $0.
 | Path | Size |
 |---|---|
 | `..\rattle-src` (the clone, kept as asked) | About 940 MB: `antt` 497, `rattle` 272, `.git` 156, `x86-model` 14, `skills` 1 |
-| `out\corpus.json` (git-ignored) | 10,822,658 bytes, sha256 `72a325bf0dc6ad87bf7aae51397489b634c4dd985e824adbd8bd347c751827d7` |
-| `out\corpus.sqlite` (git-ignored) | 5,844,992 bytes, content sha256 `eddba124cea5ee9ffc2d00548d2c871a7f83540b01580612a67f4f968ee7e52e` |
-| `out\g1.json` to `g4.json` (git-ignored, the gates' details) | 121,877 bytes together |
+| `out\corpus.json` (git-ignored) | 10,864,837 bytes, sha256 `de54dd104a71e7f1e9fca62d52dfb0cfe06ca46146d51058e48d22e6c766d908` |
+| `out\corpus.sqlite` (git-ignored) | 5,869,568 bytes, content sha256 `6399df3fa24279f5658b8526fce19cde6e27acdb460272d579b5113f8d70d156` |
+| `out\g1.json` to `g4.json` (git-ignored, the gates' details) | 140,777 bytes together |
 
 - Regenerate with the corpus command in `README.md` (about 10 s). These hashes differ from G2's because they also record `--revision`.
 - Deleted: scratch scripts, G2's temporary outputs and Python caches. No container or VM was made.
@@ -209,14 +244,14 @@ Skipped. Neither `ANTHROPIC_API_KEY` nor `GOOGLE_API_KEY` is set [V]. Cost: $0.
 
 ## 8. Git
 
-One commit on `main`, "P0: …", pushed to `origin main`. A commit can't contain its own hash, so the hash and the push's result are in the session's final message and in `git log`. The staged diff is scanned for secrets before the commit.
+Two commits on `main`, both named "P0: …" and pushed to `origin main`: `d3a7a267b1dbb07ff3b59f26eeceec9488ea721e`, and one that adds the alarm categories, which the owner asked for afterwards. A commit can't contain its own hash, so the second one's hash and push result are in the session's final message and in `git log`. The staged diff is scanned for secrets before the commit.
 
 ## 9. Questions for steering
 
 1. **Is a VM approved** for P1, at about $10.15 on demand for one bootstrap? Without one, no proof status can be had from this machine.
 2. **Should `functional` rank above `total`** for a function that may panic or never end? Today it does, and deductions carry the difference (171 may panic, 233 may not end).
 3. **Should D04 stay apart from D03?** Together they're the prompt's rule, but 982 of 983 are used by proofs or other definitions.
-4. **Should alarms be shown at all**, given G4? Suggestion: call them "missing" or "drift", never "wrong".
+4. **Should alarms be shown at all**, given G4? They now have categories. Suggestion: show those names, hide "spec outside contracts" by default, and never say "wrong".
 5. **May the extractor read contracts of Rattle's `library/`?** That would resolve the 118 outside traits, and many calls.
 6. **What should test reach mean**, when the corpus has 2 `#[test]` functions? Its programs are checked by shell scripts instead.
 

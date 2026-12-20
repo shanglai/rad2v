@@ -243,26 +243,67 @@ def package_group(path):
 
 
 def states(facts):
-    """What the static tier says: its alarms, and each function's status."""
-    alarms = collections.Counter((it["rule"], it["crate"], it["subject"]) for it in facts["findings"])
-    alarms.update(("parse", it["file"], it["message"]) for it in facts["diagnostics"])
+    """What the static tier says: its alarms, each function's status, and what each item claims."""
+    alarms = collections.Counter(
+        (it["rule"], it["category"], it["crate"], it["subject"]) for it in facts["findings"]
+    )
+    alarms.update(("parse", "syntax", it["file"], it["message"]) for it in facts["diagnostics"])
     shown = ("level", "deductions", "panics", "ends", "io", "has_contract", "functional")
     rows = {it["item"]: tuple(str(it[name]) for name in shown) for it in facts["functions"]}
-    return alarms, rows
+    claims = {it["id"]: [tuple(it["marks"])] for it in facts["items"]}
+    for it in facts["clauses"]:
+        claims[it["item"]].append((it["kind"], it["name"], " ".join(it["text"].split())))
+    for it in facts["ghosts"]:
+        # Not by its id, which counts the file's ghosts, so that a new one would move the rest.
+        key = "ghost|" + "|".join([it["file"], it["owner"], it["name"], it["part"]])
+        claims.setdefault(key, []).append(it["text"])
+    crates = {it["id"]: it["settings"] for it in facts["crates"]}
+    return alarms, rows, claims, crates
+
+
+def touched(edits, old, new):
+    """Which parts of a program an edit changes, from its files and from what its items claim."""
+    (_, _, claims, crates), (_, _, new_claims, new_crates) = old, new
+    found = set()
+    for path in edits:
+        part = re.search(r"/(proofs|specs|lemmas)/", path)
+        if part:
+            found.add("proof" if part.group(1) == "proofs" else "spec")
+        elif not path.endswith((".rt", ".rs")):
+            found.add("build")
+    if any(path.endswith((".rt", ".rs")) for path in edits):
+        kept = set(claims) & set(new_claims)
+        more = set()
+        if crates != new_crates or any(claims[it] != new_claims[it] for it in kept):
+            more.add("contract")
+        if {it for it in new_claims if not it.startswith("ghost|")} - set(claims):
+            more.add("new item")
+        found |= more or {"body"}
+    return sorted(found)
 
 
 def _study(task):
     root, folders, variants = task
     workspace = Workspace(root)
     full = [workspace.full(it) for it in folders]
-    alarms, rows = states(extract.Extraction(workspace, full).run())
+    old = states(extract.Extraction(workspace, full).run())
+    alarms, rows = old[:2]
     results = []
     for index, edits in variants:
-        new_alarms, new_rows = states(extract.Extraction(workspace.edited(edits), full, jobs=0).run())
-        flags = sorted({f"{it[0]}" for it in (new_alarms - alarms)})
+        new = states(extract.Extraction(workspace.edited(edits), full, jobs=0).run())
+        new_alarms, new_rows = new[:2]
+        paths = {it.split("|")[0] + "|" + it.split("|")[-1] for it in rows}
+        flags = [
+            {
+                "rule": rule, "category": category, "subject": subject,
+                "on": "code that the edit adds" if f"{crate}|{subject}" in new_rows
+                and f"{crate}|{subject}" not in paths else "code that was there",
+            }
+            for rule, category, crate, subject in sorted((new_alarms - alarms).elements())
+        ]
         changed = sum(new_rows.get(name) != row for name, row in rows.items() if name in new_rows)
         added, gone = len(set(new_rows) - set(rows)), len(set(rows) - set(new_rows))
-        results.append((index, flags, changed, added, gone))
+        results.append((index, flags, changed, added, gone, touched(edits, old, new)))
     return results
 
 
@@ -279,7 +320,7 @@ def g4(root, _):
         tasks += [(root, key, part[at:at + size]) for at in range(0, len(part), size)]
     tasks.sort(key=lambda it: not it[1][0].startswith("library/"))
     rows, totals = [], collections.defaultdict(collections.Counter)
-    studied = {}
+    studied, kinds = {}, {}
     with ProcessPoolExecutor(4) as pool:
         for result in pool.map(_study, tasks):
             for index, *found in result:
@@ -292,13 +333,17 @@ def g4(root, _):
             total["not replayed"] += 1
             row["not replayed"] = it.problem
         else:
-            flags, changed, added, gone = studied[index]
-            total["flagged" if flags else "status moved" if changed or gone else "silent"] += 1
+            flags, changed, added, gone, parts = studied[index]
+            outcome = "flagged" if flags else "status moved" if changed or gone else "silent"
+            total[outcome] += 1
+            kind = " + ".join(parts)
+            kinds.setdefault(kind, collections.defaultdict(collections.Counter))[it.expected][outcome] += 1
             for flag in flags:
-                total[f"flagged by {flag}"] += 1
-            row.update(flags=flags, changed=changed, added=added, gone=gone)
+                total[f"alarms: {flag['category']}, on {flag['on']}"] += 1
+            row.update(flags=flags, changed=changed, added=added, gone=gone, touched=parts)
         rows.append(row)
-    return {"variants": {name: dict(it) for name, it in totals.items()}, "errors": errors(root), "rows": rows}
+    kinds = {kind: {name: dict(it) for name, it in found.items()} for kind, found in kinds.items()}
+    return {"by what the edit changes": kinds, "variants": {name: dict(it) for name, it in totals.items()}, "errors": errors(root), "rows": rows}
 
 
 def errors(root):

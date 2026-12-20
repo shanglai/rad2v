@@ -48,6 +48,18 @@ RULES = {
     "D08": "The crate is `#![total]`, but its `main` is unconfined.",
 }
 
+# What kind of disagreement each rule finds. None of them means that a program is wrong.
+CATEGORIES = {
+    "missing contract": ("D01",),
+    "missing answer": ("D06",),
+    "broken link": ("D02", "D05"),
+    "unused spec": ("D03",),
+    "spec outside contracts": ("D04",),
+    "exempt from proof": ("D07",),
+    "conflicting claims": ("D08",),
+}
+CATEGORY_OF = {rule: name for name, rules in CATEGORIES.items() for rule in rules}
+
 MAX_DEPTH, MAX_STEPS = 12, 200
 
 
@@ -94,7 +106,7 @@ class Metrics:
 
     def find(self, rule, crate, subject, file, line, detail):
         self.facts["findings"].append({
-            "rule": rule, "crate": crate, "subject": subject, "file": file, "line": line, "detail": detail,
+            "rule": rule, "category": CATEGORY_OF[rule], "crate": crate, "subject": subject, "file": file, "line": line, "detail": detail,
         })
 
     # Proofs

@@ -7,7 +7,7 @@ import os
 import tempfile
 import unittest
 
-from rad2v import antt, bazel, extract, store
+from rad2v import antt, bazel, extract, metrics, store
 from rad2v.contracts import effective_mark, is_functional
 from rad2v.lexer import Source
 from rad2v.parser import FileParser, Scope
@@ -104,6 +104,11 @@ class Demo(unittest.TestCase):
         self.assertIn("helper", self.subjects("D06"))
         self.assertEqual(self.subjects("D07"), ["shapes"])
         self.assertEqual(self.subjects("D08"), [])
+
+    def test_every_rule_has_a_category(self):
+        self.assertEqual(set(metrics.CATEGORY_OF), set(metrics.RULES))
+        found = {it["subject"]: it["category"] for it in self.facts["findings"]}
+        self.assertEqual((found["bare"], found["gone"]), ("missing contract", "broken link"))
 
     def test_process(self):
         steps = [it for it in self.facts["process_steps"] if it["process"].endswith("|checks")]
