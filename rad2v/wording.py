@@ -134,6 +134,9 @@ class Guard:
         subjects = {self.facts[it].get("subject") for it in row["cited"] if it in self.facts}
         originals += [it.get("original") for it in self.data["facts"] if it["kind"] == "comment" and it.get("subject") in subjects]
         rejected = lint.check(text, self.subjects(row["cited"]), self.project, originals)
+        if all(it.startswith("D") for it in row["cited"]):
+            # A sentence about definitions alone says nothing about whether a function ends (steering, P3).
+            rejected = [it for it in rejected if it[0] != "L1"]
         if rejected:
             rule, matched, why = rejected[0]
             return self.replacement(row["cited"] or fallback_ids, rule), (rule, f"\"{matched}\": {why}")
@@ -264,3 +267,168 @@ def relint(story, data, markdown):
             for rule, matched, why in lint.check(sentence, guard.subjects(row["cited"]), guard.project, originals):
                 found.append({"line": number, "rule": rule, "matched": matched, "why": why, "sentence": sentence})
     return found
+
+
+# P3: model wording of features, kept in the viz file's own `model` section.
+
+FEATURE_SYSTEM = """You put contract clauses of a program written in Rattle into plain English for a developer who has never seen Rattle.
+
+Rattle is a Rust-like language whose compiler proves code against contracts written in AnTT, a dependently typed logic. Notation: `A × B` is "A and B"; `A ⊎ B` is "A or B"; `≡` is equality; `λ x. e` is a function; `elim v [ C x ↦ e | ... ]` is a case split on v; `(x : T) × P` is "some x of type T with P"; `(x : T) → P` is "for every x of type T, P"; `x.old` / `x.new` / `x.now` are values before, after and during a call; `io.log` is the list of the program's system calls; `result` is the function's return value; `this-call` is the current call.
+
+Rules:
+- Word only the facts given. Do not add knowledge from outside them.
+- One or two short, literal sentences per feature. Keep names and expressions from the clause in backticks.
+- Every sentence ends with the ids it words, in square brackets, such as [C3] or [C3, D2]. A sentence without ids is thrown away.
+- Do not say a function ends, terminates or completes, never panics, is proved or verified, does IO, or touches a file, unless a given fact says so.
+
+Answer with one JSON object only: {"features": {"<feature id>": "<sentences>", ...}}."""
+
+_CITED = re.compile(r"\s*\[[A-Za-z]+\d+(?:\s*[,;]\s*[A-Za-z]+\d+)*\]")
+
+
+def features_prompt(pack, slots):
+    """The prompt for the features no template and no author's comment words, with their facts."""
+    facts = {f["id"]: f for f in pack.facts}
+    parts = {pack.fid(item): pack.name(item) for item in pack.part_items}
+    lines = [f"Project: {pack.title()}", "", "Features to word:"]
+    shown = []
+    for feature in slots:
+        lines.append(f"- {feature['id']} ({feature['group']}, of `{parts.get(feature['part'], feature['part'])}`): "
+                     f"{feature['how']}; facts {', '.join(feature['basis'])}")
+        shown += [it for it in feature["basis"] if it not in shown]
+    lines += ["", "Facts:"]
+    for ident in shown:
+        fact = facts.get(ident)
+        if fact is None:
+            continue
+        original = f" | original: {' '.join((fact.get('original') or '').split())}" if fact.get("original") else ""
+        lines.append(f"[{ident}] {fact['kind']}: {fact['reading']}{original}")
+    lines += ["", "Word these features, one entry each: " + ", ".join(f["id"] for f in slots)]
+    return "\n".join(lines)
+
+
+def parse_features(text):
+    start = text.find("{")
+    if start < 0:
+        return {}
+    try:
+        value, _ = json.JSONDecoder().raw_decode(text[start:])
+    except ValueError:
+        return {}
+    found = value.get("features") if isinstance(value, dict) else None
+    return {str(k): v for k, v in (found or {}).items() if isinstance(v, str)}
+
+
+def model_features(pack, provider, cache, budget):
+    """The viz file's `model` section for one provider: each model slot's text with its verdict.
+
+    One call per project and provider, cached by the SHA-256 of model, system text and prompt. Each
+    sentence passes the citation check and the contradiction lint, or the feature is rejected and
+    every rendering shows its original text instead (once, with no second try).
+    """
+    slots = [f for f in pack.features if f.get("model_slot")]
+    client = llm.Client(provider, cache or "out/llm_cache", budget, max_output=4000)
+    section = {"provider": provider, "model": client.model, "asked": len(slots), "features": {},
+               "usage": {}, "usd": 0.0, "cached": False}
+    if not slots:
+        return section
+    prompt = features_prompt(pack, slots)
+    text, usage, cached = client.ask(FEATURE_SYSTEM, prompt)
+    answer = parse_features(text)
+    data = {"facts": pack.facts, "processes": [{"item": it} for it in pack.entry_items()]}
+    guard = Guard(pack, data)
+    for feature in slots:
+        given = answer.get(feature["id"])
+        if not given:
+            section["features"][feature["id"]] = {"verdict": "missing", "text": "", "ids": []}
+            continue
+        problems, cited = [], []
+        for sentence in llm.sentences(given):
+            _, reason = guard.sentence(sentence, feature["basis"])
+            check = llm.check_citations(sentence, guard.ids)
+            cited += check["rows"][0]["cited"] if check["rows"] else []
+            if reason:
+                problems.append({"sentence": sentence, "rule": reason[0], "why": reason[1]})
+        words = _CITED.sub("", given).strip()
+        row = {"verdict": "rejected" if problems else "accepted", "text": words,
+               "ids": [it for it in dict.fromkeys(cited) if it in guard.ids]}
+        if problems:
+            row["problems"] = problems
+        section["features"][feature["id"]] = row
+    section.update(usage=usage, usd=round(client.cost(usage), 6), cached=cached)
+    return section
+
+
+def lint_pack(data, provider=None):
+    """Every sentence a rendering of the viz file shows, checked by the contradiction lint.
+
+    It reads the viz file alone. Subjects come from the functions' axes and statuses, as in
+    `Guard`; a sentence citing only definitions skips L1 (steering, P3). Returns the violations.
+    """
+    from . import markdown as md
+    facts = {f["id"]: f for f in data["signals"]["facts"]}
+    functions = {f["item"]: f for f in data["signals"]["functions"]}
+    io_kinds = ("requires io", "always io", "ensures io", "spec")
+    io_items = {f.get("subject") for f in facts.values() if f["kind"] == "contract" and f.get("clause_kind") in io_kinds}
+    texts = [f.get("original") or "" for f in facts.values() if f["kind"] == "contract"]
+    project = {"names_files": lint.names_files(texts)}
+    by_id = {f["id"]: f["item"] for f in data["signals"]["functions"]}
+    entries = [by_id[p["entry"]] for p in data["insights"]["tree"].get("processes", []) if p.get("entry") in by_id]
+
+    def subject(item):
+        f = functions.get(item)
+        if f is None:
+            return None
+        return {"name": f["name"], "behavior": f["behavior"], "panics": f.get("panics"), "status": f.get("status") or "not-run",
+                "has_io_clause": item in io_items, "io": f["io"]}
+
+    def subjects(cited):
+        items = [facts[it]["subject"] for it in cited if it in facts and facts[it].get("subject") in functions]
+        if not items:
+            definitions = {it for it in cited if it.startswith("D")}
+            items = [f["subject"] for f in facts.values() if f["id"].startswith("C") and definitions & set(f.get("definitions") or [])]
+        if not items:
+            items = entries
+        return [s for s in (subject(it) for it in dict.fromkeys(items)) if s]
+
+    found = []
+    text = md.render(data, provider)
+    fenced = False
+    for number, line in enumerate(text.splitlines(), 1):
+        stripped = line.strip()
+        if stripped.startswith("```"):
+            fenced = not fenced
+            continue
+        if fenced or not stripped or stripped.startswith("#"):
+            continue
+        cells = [c for c in stripped.strip("|").split("|")] if stripped.startswith("|") else [stripped]
+        if stripped.startswith("|") and set(stripped) <= set("|-: "):
+            continue
+        row_ids = []
+        if stripped.startswith("|"):
+            row_ids = [it for group in llm.CITATION.findall("[" + cells[-1].strip() + "]") for it in re.split(r"\s*[,;]\s*", group)]
+        for cell in cells:
+            for sentence in llm.sentences(cell.lstrip("> ").lstrip("- ")):
+                cited = [it for group in llm.CITATION.findall(sentence) for it in re.split(r"\s*[,;]\s*", group)] or row_ids
+                if not cited:
+                    continue
+                originals = [facts[it].get("original") for it in cited if it in facts]
+                rejected = lint.check(sentence, subjects(cited), project, originals)
+                if all(it.startswith("D") for it in cited):
+                    rejected = [r for r in rejected if r[0] != "L1"]
+                for rule, matched, why in rejected:
+                    found.append({"line": number, "rule": rule, "matched": matched, "why": why, "sentence": sentence})
+    return found
+
+
+def model_sections(pack, providers, cache, budget):
+    """`model_features` for each provider; a provider that fails (network, quota, budget) is left
+    out and reported once on stderr, so the deterministic file is still written."""
+    import sys
+    found = {}
+    for provider in providers:
+        try:
+            found[provider] = model_features(pack, provider, cache, budget)
+        except (RuntimeError, OSError, llm.Spent) as error:
+            print(f"rad2v: {provider}: no model wording ({type(error).__name__}: {str(error)[:200]})", file=sys.stderr)
+    return found or None

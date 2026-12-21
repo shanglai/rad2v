@@ -30,102 +30,138 @@ rad2v is not affiliated with or endorsed by Anthropic.
 ## The pipeline
 
 ```
-source (.rt, .rs, .antt, BUILD.bazel)          captured builds (run.json, bep.json, stderr.txt, *.verdict.axioms)
-        |                                                 |
-   rad2v extract  ---- facts.json / .sqlite ---->  rad2v ingest  ---- status.json / .sqlite
-        |                                                 |
-        +------------------------+------------------------+
-                                 |
-                           rad2v story
-                                 |
-        STORY.md   story.json   index.html   [STORY.llm.<provider>.md]
+ FETCH                         PROCESS                                   PACK              RENDER
+ source (.rt, .antt, BUILD)    signals: facts (contracts, control,       <project>.rad2v   index.html (viewer)
+ README                  -->   values, calls, statuses)            -->   (one viz file) -->STORY.md
+ captured builds               insights: features, story tree,                             STORY.llm.<provider>.md
+ (run.json, bep.json, ...)     findings                                                    another viewer (P4)
 ```
 
-1. **extract** ([rad2v/extract.py](../rad2v/extract.py), [rad2v/parser.py](../rad2v/parser.py))
-   reads source text only. It never runs a compiler. It records each function with its byte
-   span, its clauses verbatim, its marks, the names of `specs` its clauses use, and its *calls*.
-   Calls are approximate: rad2v infers no types. A call is *resolved* by its path or `self`'s
-   type, *by type* when the receiver's type is written in the source (a typed parameter, an
-   annotated `let`, a trait bound), *by name* when only one function anywhere has that name, and
-   otherwise *ambiguous*, with every candidate listed. See [rad2v/metrics.py](../rad2v/metrics.py),
-   `resolve_calls`.
-2. **metrics** gives each function two *axes*: *claim* (what the contract says:
-   `none`, `safe`, `functional`, `functional+effects`) and *behavior* (whether it may panic and
-   whether it may not end: `total`, `may-not-end`, `may-panic`, `may-panic-may-not-end`), plus
-   *deductions* and *review prompts*. Each value names its rule and the line of Rattle's
-   `docs/REFERENCE.md` the rule rests on. It also builds a *process* per *entry point*: the call
-   path from a binary's `main` or a library's public function, with the contract at each step.
-3. **ingest** ([rad2v/ingest.py](../rad2v/ingest.py)) reads what a build left behind and gives
-   each function one *status*: `verdict`, `assumed`, `unanswered-goal`, `tactic-failed`,
-   `build-failed`, `trial-passed` or `not-run`. Each status carries the run's command, its exit
-   status, and the file and SHA-256 it rests on. A failure is pinned to a function only when the
-   compiler's diagnostic names it; otherwise it stays on the crate, with the diagnostic's file
-   and line (the *place*). Rattle's library is read for its contracts only: its proof status is
-   not ingested, and the story says so.
-4. **story** ([rad2v/story.py](../rad2v/story.py)) turns those tables into *facts* with ids, and
-   writes the three files below.
+Each stage reads only what the one before it wrote, and renderings read only the viz file.
 
-## Facts: four kinds, nine id prefixes
+1. **Fetch.** `extract` ([rad2v/extract.py](../rad2v/extract.py), [rad2v/parser.py](../rad2v/parser.py))
+   reads source text only; it never runs a compiler. It records each function with its byte
+   span, its clauses verbatim, its marks, the names of `specs` its clauses use, and its *calls*.
+   `ingest` ([rad2v/ingest.py](../rad2v/ingest.py)) reads what a build left behind.
+2. **Process.** Calls are *resolved* by path or `self`'s type, *by type* when the receiver's type
+   is written in the source, *by name* when only one function anywhere has that name, and
+   otherwise *ambiguous*, with every candidate listed ([rad2v/metrics.py](../rad2v/metrics.py)).
+   Each function gets two *axes*, *claim* and *behavior*, plus *deductions* and *review prompts*;
+   each value names its rule and the line of Rattle's `docs/REFERENCE.md` it rests on. `ingest`
+   gives each function one *status* (`verdict`, `assumed`, `unanswered-goal`, `tactic-failed`,
+   `build-failed`, `trial-passed`, `not-run`) with the command, exit status, file and SHA-256 it
+   rests on. **Control** ([rad2v/control.py](../rad2v/control.py)) parses each function body into a
+   *control skeleton* (below). Then [rad2v/pack.py](../rad2v/pack.py) turns all of it into facts
+   with ids, *features* per part, the top-down *story tree* and *findings*.
+3. **Pack.** `rad2v build` writes the viz file, `<project>.rad2v`: compact sorted JSON, each
+   string once, byte-identical across runs ([docs/FORMAT.md](FORMAT.md)).
+4. **Render.** `rad2v story FILE` writes `STORY.md` ([rad2v/markdown.py](../rad2v/markdown.py));
+   `rad2v html FILE` writes the viewer with the file inside ([rad2v/viewer.py](../rad2v/viewer.py));
+   the empty viewer opens any `.rad2v`.
+
+## The control skeleton
+
+A tolerant parser reads each body into an ordered tree of steps: sequences, `if`/`else` (with
+the condition's text), `match` (scrutinee and each arm's pattern), `loop`/`while`/`for` (with the
+condition or iterator), calls, `?`, `return`, the tail value, `break` and `continue`. From the tree
+it derives, as facts:
+
+- **each call's guard**: the conditions under which it runs ("in each iteration of `loop`, when
+  `count == 0` is false"), and how its result is used (bound to a name, the scrutinee of a
+  `match`, passed to another call, returned, checked with `?`, ignored), whether it is awaited or
+  spawned, and its arguments' text;
+- **each way the function ends**: a tail value, a `return`, a `?` (which ends it with the
+  error), a panic macro, or running off its closing brace, each with its guard, and the count
+  ("has no other end: 3 in all");
+- **each loop's exits**: its condition, a `break`, a `return`, a `?`; a loop with none is said to
+  have no exit;
+- **values**: a literal is shown as it is, a constant is resolved to its value and line, and
+  anything else is "known only at run time"; rad2v never guesses one;
+- **simple data flow**: where each `let` or assignment gets its value and where it is next used,
+  and whether an assigned name is in a loop's condition. Flow through fields, references,
+  closures and calls is not tracked.
+
+Conditions and expressions are always quoted verbatim as code; a condition is never paraphrased.
+A statement the parser cannot read is an `opaque` step with its text. A closure's calls are
+marked as in a closure, with the guard "when the closure is called".
+
+## Facts: four kinds, eleven id prefixes
 
 | Kind | What it is | Who stands behind it | A sentence about it starts with |
 |---|---|---|---|
-| `comment` | the author's own words: `//!`, `///` in `.rt`; `--` lines directly above a definition in `.antt`; README paragraphs | the author; nothing checks it | "The author says" |
-| `contract` | a clause, a mark, or a definition, verbatim | the compiler proves code against it when the crate's verdict build succeeds | "The contract states" |
-| `status` | what a captured build printed, with file and hash | the toolchain's output | "Status" |
-| `derived` | a rad2v rule applied to the facts above | rad2v's rule, named in the fact | "rad2v reads this as" |
+| `comment` | the author's own words: `//!`, `///` in `.rt`; `--` lines directly above a definition in `.antt`; README paragraphs | the author; nothing checks it | "(author's words)" |
+| `contract` | a clause, a mark, or a definition, verbatim | the compiler proves code against it when the crate's verdict build succeeds | "It promises", "It needs" |
+| `status` | what a captured build printed, with file and hash | the toolchain's output | "Proof", "status" |
+| `derived` | a rad2v rule applied to the facts above, including the control skeleton | rad2v's rule, named in the fact | the template's words |
 
 Ids: `A` comment, `C` clause, `M` mark or contract source, `D` definition, `S` status, `F`
-function, `K` crate, `R` derived by a rule, `G` a rule of rad2v itself. Ids are numbered by first
-use, so the same project gives the same ids.
+function, `K` crate, `R` derived by a rule, `X` control (a call with its guard, an end, a loop),
+`V` value or data flow, `G` a rule of rad2v itself. Ids are numbered by first use, so the same
+project gives the same ids.
 
 **Meaning** ([rad2v/meaning.py](../rad2v/meaning.py)) attaches to each clause the definitions of
 every `specs.*` name it uses, unfolded to depth 3. A cycle, or a definition deeper than 3, is
 cut and the cut is marked. Definitions from AnTT's logic libraries (`std`, `native`) are listed
 but not unfolded.
 
-## Templates: one sentence per fact shape
+## Templates and features
 
-[rad2v/templates.py](../rad2v/templates.py) holds 92 templates, each with an id, the shape of
-fact it words, and a tested example (`tests/test_story_p2.py`). A template words a clause's
-*kind* ("After each system call that it makes, this holds:") and then quotes the body as AnTT.
-It never paraphrases a body, with four exceptions whose meaning is exact: `ensures { ⊤ }`,
-`always io { ⊤ }`, `panics_only_if { ⊥ / ⊤ }` and `total_if { ⊤ / ⊥ }`.
+[rad2v/templates.py](../rad2v/templates.py) holds the sentence templates, each with an id, the
+shape of fact it words and a tested example. **Content templates**
+([rad2v/antt_words.py](../rad2v/antt_words.py)) word the commonest shapes of clause *bodies*
+(`a ≡ b`, `a ≤ b`, `A × B`, `A → B`, `(x : T) → P`, `elim result [ Ok … | Err … ]`, …), measured
+over the corpus's 1,936 project clauses; they cover 64.6% of them (P2's exact forms covered
+1.4%). A bare application such as `specs.Copying io.log` is not worded by rule: a named
+definition whose body is itself a worded shape is unfolded once and worded (marked
+"`Copying` unfolded once").
 
-## The story: six sections
+A **feature** is one line about a part (the system, a crate, a function), in one of five groups:
+*does*, *promises*, *needs*, *may*, *status*. It has its text, *how* (the code or clause it rests
+on), its *basis* (fact ids), the *source* of its wording and the part's status. The wording is
+chosen in a fixed order: a template, the author's comment (labelled "author's words"), a model
+(labelled, checked, only with a key), else the original text. A feature backed only by an
+author's comment is flagged "stated by the author, not backed by a contract" in *Where to look*.
 
-`STORY.md` has the same six sections for every project:
+## The story
 
-1. **What this is**: README paragraphs, the authors' comments, sizes.
-2. **What it promises**: per entry point, its marks and clauses, the definitions they use, and
-   its two axes; then each project function that no entry point reaches; then the definitions.
-3. **How it works**: each process, step by step. A step inside a dependency crate shows that
-   crate's contract, not its inside.
-4. **What is proved, assumed, or unknown**: per crate, the verdict and its evidence line, then
-   each function's status with its evidence line.
-5. **Where to look**: review prompts shown by default, and ambiguous calls on the processes.
-6. **How to read this**: the kinds, the ids, and every rad2v rule the story used.
+`STORY.md` has five sections and two appendices:
 
-`story.json` holds every fact (with its template id, original text, source file and line, and
-evidence), every section line with its ids, and the processes. `index.html` is a viewer of
-`story.json` ([rad2v/viewer.py](../rad2v/viewer.py)): one file, CSS, script and data inline, a
-Content-Security-Policy of `default-src 'none'`, so it loads nothing. Left: processes as strips
-of shapes (circle entry, square function, diamond closure, triangle library, hexagon dependency,
-outline coloured by status), a Previous/Next stepper (arrow keys), and the crates and functions.
-Right: the selected item's facts in four blocks, each with the original text, the reading and
-the evidence line. Light and dark themes (`#light`, `#dark`). It shows only what `STORY.md` says.
+1. **The story, top-down** (a fixed grammar, no model): the system's description (author's
+   words), what it promises and what is proved; then "To do that it has N process(es)", one per
+   entry point; per process, each part in call order: what it is made of, who calls it and when,
+   what it calls and when, how it ends and when, what it needs, guarantees and may do, and its
+   proof status. The meaning of a called name comes from its contract, then its IO effect, then
+   its author's comment (unverified), then a model.
+2. **Parts**: per function, a one-line description, then tables: features (Feature, How, Basis,
+   Proved?), needs and guarantees (plain words, original clause, definitions), calls (callee,
+   when, how the result is used, resolution), ends (value, when), values and data flow.
+3. **Proof and evidence**: one table per crate.
+4. **Where to look**: ambiguous calls, author-only features, opaque steps, review prompts.
+5. **How to read this**.
+- Appendix A, definitions (original, author's comment); Appendix B, the fact index.
 
-All three files are byte-identical across runs and across `PYTHONHASHSEED` values (gate K4).
+The viewer shows the same units: on the left the story's tabs, with each fact id as a chip
+that opens the fact (original text, reading, evidence line); top right a top-down diagram of the
+system, processes and parts (shape by kind, outline by status, dashed for an ambiguous call,
+not UML); bottom right the selected function's process map (branches with their condition,
+loops as a box with a visible back edge and their exits, `?` exits, calls marked, spawned calls
+marked apart, ends). Selecting a sentence lights its steps and nodes; selecting a step or node
+lights the sentences about it. Previous/Next (arrow keys, `j`/`k`) walks the story in order.
+Light and dark themes (`#dark`). One file, Content-Security-Policy `default-src 'none'`: it
+loads nothing.
+
+Every output is byte-identical across runs and across `PYTHONHASHSEED` values (gate M5).
 
 ## The model, if you bring one
 
-`rad2v story … --llm anthropic,google` ([rad2v/wording.py](../rad2v/wording.py)) asks a model
-to word three things only: each clause body, each definition, and one short overview per entry
-point. The prompt gives the facts with their ids and a short primer on Rattle's notation, and
-asks for JSON. Answers are cached by the SHA-256 of model, system prompt and prompt, so a rerun
-costs nothing; temperature is 0 where the model accepts it.
+`rad2v build … --llm anthropic,google` ([rad2v/wording.py](../rad2v/wording.py)) asks a model
+to word only the features that no template and no author's comment words: in P3, 5 features in
+vec and none in cat or zlib. The prompt gives each feature's clause and its facts with their ids
+and a short primer on Rattle's notation, and asks for JSON. Answers are cached by the SHA-256 of
+model, system prompt and prompt, so a rerun costs nothing.
 
-Every model sentence then passes two deterministic guards, and a sentence that fails is replaced
-by the template text of the facts it cites (and counted in the file's header):
+Every model sentence then passes two deterministic guards; a feature with a sentence that fails
+is *rejected*, and every rendering shows its original text instead (once; no second try):
 
 1. **Citation check**: the sentence must end with ids, and each id must exist.
 2. **Contradiction lint** ([rad2v/lint.py](../rad2v/lint.py)), on the functions the sentence is
@@ -151,7 +187,9 @@ read or write, to "a read failed"); wrong numbers or roles; claims in words outs
 for content they don't hold. It can also reject a true sentence ("`fail` always returns none" is
 about a parser definition, but `main`, whose clauses use it, may not end). That is why the
 original text is always printed beside the reading, and why the model's file is a second file,
-never the story itself.
+never the story itself. The same lint runs, as a standing gate, on every template sentence
+of every committed story (`tests/relint.py`), with one exception: a sentence that cites only
+definitions is not checked by L1.
 
 ## What rad2v cannot tell you
 

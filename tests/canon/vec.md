@@ -47,3 +47,28 @@ V6 and V7 were missing from the first P2 run: the `///` sits on the `impl` block
 trait methods are no entry point and no process step. Both were fixed this session (an `impl`'s
 comment covers its functions; a "Functions no entry point reaches" part in section 2). [V]
 
+
+## P3 (filled after the P3 stories were generated; evidence only, steering and the owner judge)
+
+Same legend. Lines in `examples/stories/vec/`. The project still has no README, so V2, V3, V11
+and V12 stay out of reach by scope. Five clauses had no template, comment or unfolding (model
+slots); the model columns count only those model-worded table rows. [V]
+
+| # | Skeleton (viz file) | `STORY.md` | Haiku 4.5 | Gemini 3.1 Flash-Lite |
+|---|---|---|---|---|
+| V1 | **yes** C5 `result ≡ 33`; X26 `main` ends with `tree.sum() + copy.sum()` | **yes** :9 (top-down: the result is `33`), :37 | template [:9] | template [:9] |
+| V2 | no (README) | no | no | no |
+| V3 | no (README) | no | no | no |
+| V4 | **yes** A2 (`//!`) | **yes** :7 (top-down, author's words) | template [:7] | template [:7] |
+| V5 | **yes** A3 (`///` on `at_mut`) | **yes** :63 (top-down), :274 | template [:63] | template [:63] |
+| V6 | **yes** A4 (`///` on the `impl`), C16 `total_if` | **yes** :512 (author's words); the clause itself is original text at :529 | **yes** :529 "ends if for every element `x` in `self.now`, cloning `x` in this call ends" | **yes** :529 "is total if `T-Clone.clone-total_if` holds for every element" |
+| V7 | **yes** A5, C18 | **yes** :561; clause original at :578 | **yes** :578 | **yes** :578 |
+| V8 | **yes** A1 | **yes** :7 (top-down) | template [:7] | template [:7] |
+| V9 | no (a plain `//` comment inside a body: left unread, steering decision) | no | no | no |
+| V10 | **yes** A7 (`--` at the top of `vec/specs/Buffer.antt`) | **yes** :684 (Appendix A, the authors' other notes) | template [:684] | template [:684] |
+| V11 | no (README) | no | no | no |
+| V12 | no (README) | no | no | no |
+
+Beside P2: the same eight statements are reached (V10 moved from section 1 to Appendix A: the
+top-down story keeps only the first two description lines). V1 is now also said by the code's
+end (X26). V6 and V7's clauses got a model wording, labelled, beside the original.

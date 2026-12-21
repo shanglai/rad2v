@@ -1,0 +1,77 @@
+# The rad2v viz file, format `rad2v/0.1`
+
+A `.rad2v` file is the product of rad2v's **Pack** stage: one compact file with everything a
+viewer shows about one Rattle project. Every rendering (the interactive viewer, the self-contained
+`index.html`, `STORY.md`) is made from this file alone: no source tree, no evidence folder and no
+network are needed to read it. The JSON Schema is [`schema/rad2v-v0.1.schema.json`](../schema/rad2v-v0.1.schema.json).
+
+```
+rad2v build <project> --evidence <folder> --out cat.rad2v [--gzip] [--readme <path>] [--llm anthropic,google]
+rad2v html  cat.rad2v --out index.html
+rad2v story cat.rad2v --out STORY.md [--provider anthropic]
+```
+
+## Encoding
+
+- UTF-8 JSON, keys sorted, no spaces (`separators=(",", ":")`), no trailing newline. The same
+  input gives the same bytes: no timestamps, no absolute paths, no hash-ordered collections.
+- `--gzip` wraps the same bytes in gzip with `mtime=0`, so the gzip file is byte-identical too.
+  Readers detect gzip by its magic bytes `1f 8b`.
+- `format` is `"rad2v/0.1"`. A reader refuses a file whose `format` does not start with `rad2v/`,
+  and should refuse a major version it does not know.
+
+## Ids
+
+| Id | What it names | Where it lives |
+|---|---|---|
+| `A1`, `C1`, `M1`, `D1`, `S1`, `F1`, `K1`, `R1`, `X1`, `V1`, `G1` | facts: author's words, contract clauses, marks, definitions, statuses, functions, call facts, rules, control, values and data flow, reading guides | `signals.facts` |
+| `F1`, `F2`, … | parts that are functions (the same id as the function's `F` fact) | `signals.functions`, `insights.parts` |
+| `SYS`, `crate:<name>` | the system part and each crate part | `insights.parts` |
+| `P1`, `P2`, … | processes: one per entry point | `insights.tree.processes` |
+| `T1`, `T2`, … | features | `insights.features` |
+| `u1`, `u2`, … | units: one rendered sentence or table row | `renderings.units` |
+| `F2:s3`, `F2:c1` | a step or call of one function's control skeleton | `signals.control.F2` |
+
+Facts are numbered per prefix in order of first use, and sorted by the prefix order `A C M D S F K R X V G`.
+
+## Sections
+
+| Key | Stage | Content |
+|---|---|---|
+| `format`, `generator` | | format version; rad2v's name and version |
+| `project` | Fetch | title, path relative to the workspace, crates in scope |
+| `files` | Fetch | each source file a fact cites, with its SHA-256; a fact's `at` is `[file index, line]` |
+| `runs` | Fetch | each compiler run whose captured output gives a status: command and exit code |
+| `templates` | | the text of every sentence template the file uses, by template id |
+| `signals.facts` | Process | every fact once: `id`, `kind`, `template`, `text` (the template's reading), and, as they apply, `at`, `original` (the source text verbatim), `subject`, `value`, `rule`, `steps`, `proof` (run, captured file, its SHA-256, line) |
+| `signals.functions` | Process | each function part: id, item, name, crate, kind, `at`, status, behavior, panics, io, claim, origin, `made_of` |
+| `signals.control` | Process | per function: the control skeleton (`steps` tree with spans, `calls` with guard, role and how the result is used, `ends`, `loops` with exits, `bindings` with origin and uses, `values`, `opaque` steps) and `facts`, the fact id of each call, end, loop, binding and value |
+| `insights.parts` | Process | system, crates and functions, each function with its feature ids |
+| `insights.features` | Process | `text`, `group` (does, promises, needs, may, status), `how` (code), `basis` (fact ids), `source` of the wording, `status`, and `model_slot` when no template and no author's comment words it |
+| `insights.tree` | Process | the top-down tree: processes with their parts in call order, call edges and library leaves; parts no process reaches |
+| `insights.findings` | Process | findings for "Where to look": ambiguous calls, author-only features, opaque steps |
+| `renderings.units` | Pack | each sentence (`text`) or table row (`cells`) once, with its fact `ids`, the map `steps` and diagram `nodes` it lights up, its wording `source`, and the feature it renders (`label`) |
+| `renderings.documents` | Pack | the story's sections (`topdown`, `parts`, `proof`, `look`, `howto`, `definitions`) as ordered blocks: `h` (heading), `li`, `p`, `code`, `table` (with `cols` and unit ids in `rows`) |
+| `prose_checks` | | reserved for P4's claim-label check on model prose; empty in 0.1 |
+| `model` | optional | model wording by provider (see below) |
+
+A reader must ignore keys it does not know inside objects; the schema allows them so later
+minor versions can add fields.
+
+## The `model` section
+
+`model.<provider>` holds `provider`, `model`, `asked` (how many features were model slots),
+`usage`, `usd`, `cached`, and `features.<T-id>` with `verdict` (`accepted`, `rejected` or
+`missing`), `text` (without citations) and the `ids` it cited. A feature is accepted only when
+every sentence cites ids that exist and passes the contradiction lint (`rad2v/lint.py`).
+
+The section is droppable: delete it and the file is still valid and fully deterministic. A
+rendering with `--provider` shows accepted texts labelled "model-worded", and the original text
+for each rejected or missing one. A model never decides a status: statuses live in
+`signals.facts` and do not change with or without this section.
+
+## What a second viewer needs
+
+Read `renderings.documents` in order and print each block's unit text; resolve `ids` in
+`signals.facts`; to draw the process map, walk `signals.control.<F>.steps` from the steps with no
+`parent`; to draw the top-down diagram, use `insights.tree`. Nothing else is required.

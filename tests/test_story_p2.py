@@ -1,4 +1,4 @@
-"""P2's tests: templates (A2), the contradiction lint (A3), meaning (A1), and the story gates K4/K5.
+"""P2's tests: templates (A2), the contradiction lint (A3) and meaning (A1). The story gates K4/K5 moved to test_p3.
 
     python -m unittest tests.test_story_p2
 
@@ -103,61 +103,8 @@ class Lint(unittest.TestCase):
         self.assertFalse(lint.names_files(["io-read 0 buf"]))
 
 
-@unittest.skipUnless(HAVE_RATTLE, "needs Rattle's clone for its library (RAD2V_RATTLE)")
-class Story(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.out = tempfile.TemporaryDirectory()
-        cls.folders = []
-        for seed in ("1", "2"):
-            folder = os.path.join(cls.out.name, seed)
-            command = [sys.executable, "-m", "rad2v", "story", CAT, "--out", folder, "--rattle", RATTLE, "--jobs", "1"]
-            if os.path.isdir(os.path.join(EVIDENCE, "standalone-cat")):
-                command += ["--evidence", os.path.join(EVIDENCE, "standalone-cat")]
-            env = dict(os.environ, PYTHONHASHSEED=seed)
-            subprocess.run(command, cwd=ROOT, env=env, check=True, capture_output=True)
-            cls.folders.append(folder)
-
-    @classmethod
-    def tearDownClass(cls):
-        cls.out.cleanup()
-
-    def test_k4_bytes_equal_across_hash_seeds(self):
-        for name in ("STORY.md", "story.json", "index.html"):
-            with self.subTest(file=name):
-                with open(os.path.join(self.folders[0], name), "rb") as one, open(os.path.join(self.folders[1], name), "rb") as two:
-                    self.assertEqual(one.read(), two.read())
-
-    def test_k5_trace(self):
-        result = story_check.check(self.folders[0])
-        self.assertTrue(result["ok"], result)
-        self.assertGreater(result["STORY.md"]["lines"], 50)
-
-    def test_meaning_comments_and_definitions(self):
-        with open(os.path.join(self.folders[0], "story.json"), encoding="utf-8") as handle:
-            data = json.load(handle)
-        comments = [it for it in data["facts"] if it["kind"] == "comment"]
-        self.assertTrue(any("Copies its input to its output" in (it.get("original") or "") for it in comments))
-        definitions = [it for it in data["facts"] if it["template"].startswith("definition")]
-        self.assertTrue(any("Exits" in it["reading"] for it in definitions))
-        kinds = {it["kind"] for it in data["facts"]}
-        self.assertEqual(kinds, set(tpl.KINDS))
-
-    def test_viewer_loads_nothing(self):
-        with open(os.path.join(self.folders[0], "index.html"), encoding="utf-8") as handle:
-            page = handle.read()
-        self.assertIn("default-src 'none'", page)
-        for pattern in ('src="http', "src='http", 'href="http', "url(http", "@import", "<link "):
-            self.assertNotIn(pattern, page)
-
-
-@unittest.skipUnless(os.path.isdir(STORIES), "no committed stories")
-class CommittedStories(unittest.TestCase):
-    def test_k5_and_lint_on_committed_stories(self):
-        for folder in sorted(it for it in glob.glob(os.path.join(STORIES, "*")) if os.path.isdir(it)):
-            with self.subTest(story=os.path.basename(folder)):
-                result = story_check.check(folder)
-                self.assertTrue(result["ok"], result)
+# P2's story tests (K4, K5, the viewer) read `story.json`, retired in P3: their successors, on the
+# viz file, are in `tests/test_p3.py` (M0, M5, M7).
 
 
 if __name__ == "__main__":

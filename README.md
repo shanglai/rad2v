@@ -12,15 +12,20 @@ rad2v is an independent project. It is not affiliated with or endorsed by Anthro
 |---|---|---|
 | P0 | Static facts and metrics, and a probe of what Rattle's tools can report | Done: [reports/REPORT-P0.md](reports/REPORT-P0.md) |
 | P1 | Rattle's library as a dependency, two axes per function, review prompts, proof status ingested from the real toolchain, a standalone project checked against a known answer, first LLM wording | Done: [reports/REPORT-P1.md](reports/REPORT-P1.md) |
-| P2 | Meaning (definitions to depth 3, the authors' comments), template sentences, the story (`STORY.md`, `story.json`) with a guarded model wording, a read-only viewer (`index.html`), calls resolved by declared type | Done: [REPORT.md](REPORT.md) |
-| Later | Per-function status at scale; test reach; a story for a whole workspace | Not started |
+| P2 | Meaning (definitions to depth 3, the authors' comments), template sentences, the story (`STORY.md`, `story.json`) with a guarded model wording, a read-only viewer (`index.html`), calls resolved by declared type | Done: [reports/REPORT-P2.md](reports/REPORT-P2.md) |
+| P3 | The control skeleton of each function body (branches, loops, calls with their guard, every way it ends, values, simple data flow); features per part; a top-down story; one viz file (`.rad2v`) as the product; `STORY.md` and an interactive viewer (story, top-down diagram, process map) rendered from it alone | Done: [REPORT.md](REPORT.md) |
+| P4 (proposed) | Claim-label check on model prose, a diagnostic catalog from the compiler's source, a bridge to ad2v's viewer | Not started |
 
 Start here:
 
 - [docs/HOW-RAD2V-WORKS.md](docs/HOW-RAD2V-WORKS.md): what rad2v reads and writes, and why each line can be traced.
 - [docs/WALKTHROUGH-cat.md](docs/WALKTHROUGH-cat.md): one claim of `cat`, from source to screen.
 - [docs/GLOSSARY.md](docs/GLOSSARY.md): the terms.
-- Example stories, each with `STORY.md`, two model-worded versions, `story.json` and `index.html` (open it in a browser; it loads nothing): [cat](examples/stories/cat/STORY.md), [vec](examples/stories/vec/STORY.md), [zlib compress](examples/stories/zlib-compress/STORY.md). The quoted comments, README lines and definitions in them are the Rattle authors' text, under Rattle's license.
+- [docs/FORMAT.md](docs/FORMAT.md): the viz file, format `rad2v/0.1` (schema in [schema/](schema/rad2v-v0.1.schema.json)).
+- Example stories, each with its viz file (`.rad2v`), `STORY.md`, model-worded versions `STORY.llm.<provider>.md` and `index.html` (open it in a browser; it loads nothing): [cat](examples/stories/cat/STORY.md), [vec](examples/stories/vec/STORY.md), [zlib compress](examples/stories/zlib-compress/STORY.md).
+
+![The viewer on cat: the story, the top-down diagram and copy's process map](docs/img/cat-light.png)
+ The quoted comments, README lines and definitions in them are the Rattle authors' text, under Rattle's license.
 
 ## Install and run
 
@@ -44,13 +49,23 @@ python -m rad2v explain --facts out\facts.json --status out\status.json --entry 
 
 `ingest` gives each function one proof status, with the command, exit status, file and SHA-256 that it rests on. `explain` prints the process skeleton of an entry point: each step, its clauses, its two axes and its proof status, as facts with ids and no prose.
 
-The story puts it all together, for one project folder:
+rad2v works in four stages: **Fetch** (sources, build files, README, captured compiler output), **Process** (deterministic facts, then features and the story tree built from them), **Pack** (one viz file) and **Render** (a viewer, a self-contained HTML file, or `STORY.md`). Build the viz file for one project folder:
 
 ```powershell
-python -m rad2v story fixtures\standalone\cat --evidence path\to\evidence\standalone-cat --out out\story_cat
+python -m rad2v build fixtures\standalone\cat --evidence path\to\evidence\standalone-cat --out out\cat.rad2v
 ```
 
-This writes `STORY.md` (six sections; every sentence ends with the ids of the facts it words), `story.json` (every fact, with its template, original text, source line and evidence) and `index.html` (a viewer of `story.json`, one file, no network). The three are byte-identical from run to run. Without `--evidence`, every status is `not-run`.
+It holds every fact (with its template, original text, source line and evidence), each function's control skeleton, the features, the top-down tree and every rendered sentence, and nothing outside it is needed to show them. `--gzip` compresses it (byte-identical too). `--readme PATH` adds a README that is not in the project's own folder. Without `--evidence`, every status is `not-run`. Then render it:
+
+```powershell
+python -m rad2v story out\cat.rad2v --out out\STORY.md
+```
+
+```powershell
+python -m rad2v html out\cat.rad2v --out out\index.html
+```
+
+`STORY.md` has five sections (the top-down story; parts with features, needs and guarantees, calls, ends, values; proof and evidence; where to look; how to read it) and two appendices (definitions, fact index); every line ends with the ids of the facts it words. `index.html` is one file with no network access: the story on the left, the top-down diagram and the selected function's process map on the right, linked both ways, with next/previous stepping (arrow keys or `j`/`k`) and a light and a dark theme. `rad2v html --empty` writes the viewer with no data, which opens a `.rad2v` file from its button or by drag and drop. `python -m rad2v story <project folder> --out <folder>` does both steps and writes `<project>.rad2v`, `STORY.md` and `index.html`. All outputs are byte-identical from run to run.
 
 To reproduce the corpus, clone Rattle outside this folder at commit `3237c1496bb7566637d2bacf51c67d8c984d4e56`, and then run:
 
@@ -92,7 +107,7 @@ The P1 evidence (raw toolchain output for the corpus and for the standalone `cat
 
 ## Optional wording by a language model
 
-Bring your own key in `ANTHROPIC_API_KEY` or `GOOGLE_API_KEY`, and add `--llm anthropic,google` (and `--budget USD` per provider, default 0.25) to `rad2v story`. The model words clause bodies, definitions and one overview per entry point, nothing else; it writes `STORY.llm.<provider>.md` beside `STORY.md`. Answers are cached by the SHA-256 of model and prompt (`--cache`, default `out/llm_cache`). Each sentence must cite fact ids that exist, and a contradiction lint ([rad2v/lint.py](rad2v/lint.py)) rejects wording the facts rule out, such as "terminates" for a function that may not end; a rejected sentence is replaced by template text and counted. The lint knows words, not meanings: see [what it cannot catch](docs/HOW-RAD2V-WORKS.md#the-model-if-you-bring-one). A model never decides a status.
+Bring your own key in `ANTHROPIC_API_KEY` or `GOOGLE_API_KEY`, and add `--llm anthropic,google` (and `--budget USD` per provider, default 0.25) to `rad2v build` or `rad2v story`. A feature is worded, in this order, by a template (including content templates for the commonest clause shapes), by the author's comment (labelled "author's words"), by a model (labelled "model-worded"), or else shown as its original text; the model is asked only for features nothing before it words, in one call per project and provider. Its answers go to the viz file's own `model` section, which can be dropped; `rad2v story FILE --provider anthropic` renders `STORY.llm.anthropic.md`. A provider that fails is reported and left out. Answers are cached by the SHA-256 of model and prompt (`--cache`, default `out/llm_cache`). Each sentence must cite fact ids that exist, and a contradiction lint ([rad2v/lint.py](rad2v/lint.py)) rejects wording the facts rule out, such as "terminates" for a function that may not end; a feature with a rejected sentence shows its original text. The lint knows words, not meanings: see [what it cannot catch](docs/HOW-RAD2V-WORKS.md#the-model-if-you-bring-one). A model never decides a status.
 
 ## What it can't do yet
 
@@ -100,6 +115,8 @@ Bring your own key in `ANTHROPIC_API_KEY` or `GOOGLE_API_KEY`, and add `--llm an
 - Proof status is per crate: a verdict build succeeds or fails as a whole. A failure is pinned to a function only when the compiler's diagnostic names it; a failure that names no function (an `omega` step, a missing field) marks every function of the crate `build-failed`, with the diagnostic's file and line. Per function there is only a trial (`--only PREFIX --no-callees`), which is not a verdict: P1 ran 100 sampled functions, all passed, median 2.7 s each after the crate's own trial. The trial's output doesn't say which functions a prefix selected, so a prefix that begins other names covers them too.
 - A build of an edited copy (a variant) gives no status to the project as it is; `tests/p1_cat_variants.py` shows how to read one as the edited copy's own verdict.
 - It doesn't expand macros or infer types. A method call is resolved only by its path, `self`'s type, or a receiver type written in the source; 2,741 of the corpus's 8,969 calls stay `ambiguous`, each with its candidates listed.
+- The control skeleton is syntactic. It does not track values through calls, fields, references or closures (a closure's calls are marked as such, with no guard of when the closure runs), and says a value is "known only at run time" unless it is a literal or a constant. Statements it cannot parse are shown as `opaque`, with their text: 2 of 7,989 statement steps in the corpus, both in `$name` macro templates.
+- 36% of the corpus's project clauses still have no content template and are shown as their original AnTT text (or a model's wording, labelled, if you bring one).
 - It reads only `//!` and `///` comments in `.rt`, not plain `//` comments, and only README paragraphs that come first or name a crate.
 - The proof status of Rattle's own library is not ingested.
 - It has no measure of which tests reach a function, and no story for a whole workspace at once.

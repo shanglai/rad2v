@@ -6,6 +6,20 @@ Point rad2v at a Rattle crate and a developer who did not write it can see, in m
 
 Decision test for any trade-off: does this make a status more traceable to a fact, or less? If less, do not do it.
 
+## Pipeline
+
+rad2v has four stages (owner decision, P3). Each reads only what the stage before it wrote.
+
+1. **Fetch.** Read the project's sources (`.rt`, `.antt`), build files, README and the captured
+   compiler evidence. Nothing is executed.
+2. **Process.** Turn them into *signals*, deterministic facts (contracts, control skeletons, values,
+   calls, statuses), and *insights* built only from signals (features, the top-down story tree,
+   findings).
+3. **Pack.** Write one compact viz file, `<project>.rad2v` (format in `docs/FORMAT.md`, schema in
+   `schema/`). It is the product: every viewer shows only what comes from it.
+4. **Render.** Load the viz file in an interactive viewer (rad2v's own now; ad2v's through a bridge
+   later), or bake it into one self-contained interactive HTML file. `STORY.md` is a third rendering.
+
 ## Roles
 
 A separate chat session is the steering session. It writes each phase prompt and reads the report. The executing session stays inside the prompt's scope and puts anything undecided under "Questions for steering" in the report instead of deciding it itself.

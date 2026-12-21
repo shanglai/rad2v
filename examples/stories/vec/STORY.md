@@ -1,258 +1,705 @@
 # The story of `vec`
 
-Written by rad2v 0.1.0 from facts alone: templates word each fact, and no language model was used. Crates: `app`, `vec`. Every sentence ends with the ids of the facts it words; the [fact index](#fact-index) and `story.json` list them, and `index.html` shows the same facts. Quoted comments, README lines and definitions are the project authors' own text, under the license their files state.
+Rendered by rad2v 0.3.0 from the viz file (`rad2v/0.1`), from facts alone: no language model was used. Crates: `app`, `vec`. Every line ends with the ids of the facts it words; the fact index at the end lists them. Quoted comments, README lines and definitions are the project authors' own text, under the license their files state.
+
+## 1. The story, top-down
+
+**`vec`**: "`Node::clone` and `Vec::clone` call each other, though `Vec` was compiled and proved first." "A growable array. A contract sees it as the list of its elements." (author's words) [A1, A2]
+
+- `main` promises: when it returns: the result is `33`. [C5]
+- `impl-Vec-T-at` promises: when it returns: `get_elem? self.now index` is `some result.now` (`IsAt` unfolded once). [C12, D3]
+- `impl-Vec-T-at_mut` promises: when it returns (`is_element`): `get_elem? self.old index` is `some result.old` (`IsAt` unfolded once). [C14, D3]
+- `impl-Vec-T-at_mut` promises: when it returns (`writes_back`): `self.new` is `specs.set self.old index result.new`. [C15, D4]
+- `impl-Vec-T-len` promises: when it returns: the result is `length self.now`. [C7]
+- `impl-Vec-T-new` promises: when it returns: the result is `[]`. [C6]
+- `impl-Vec-T-pop` promises: when it returns (`if_empty`): if the result is `None`, then `self.old` is `[]`, and `self.new` is `[]`. [C9]
+- `impl-Vec-T-pop` promises: when it returns (`otherwise_last`): for every `last` of `T`, if the result is `Some last`, then `self.old` is `self.new ++ [ last ]`. [C10]
+- `impl-Vec-T-push` promises: when it returns: `self.new` is `self.old ++ [ value ]`. [C8]
+- behavior `total`: `main`, `impl-Vec-T-at`, `impl-Vec-T-at_mut`, `impl-Vec-T-len`, `impl-Vec-T-new`, `impl-Vec-T-pop`, `impl-Vec-T-push`. [R29, R59, R64, R36, R33, R54, R47]
+- Proof: Proved (crate verdict): the verdict build of crate `app` succeeded, so every function in it that the build covers is proved against its contract. [S13]
+- Proof: Proved (crate verdict): the verdict build of crate `vec` succeeded, so every function in it that the build covers is proved against its contract. [S14]
+- To do that it has 7 process(es): `main`, `impl-Vec-T-at`, `impl-Vec-T-at_mut`, `impl-Vec-T-len`, `impl-Vec-T-new`, `impl-Vec-T-pop`, `impl-Vec-T-push`. [R82, R83, R84, R85, R86, R87, R88, R89]
+
+### Process `main`
+
+- `main` is made of `impl-Node-new`. [X13, X14, X16]
+- `main` calls `Node::new(1)` once, unguarded, and binds its result to `mut tree`. [X13]
+- `main` calls `Node::new(2)` once, unguarded, in the argument `Node::new(2)` of `push`. [X14]
+- `main` calls `tree.children.push(Node::new(2))` (ambiguous: 12 candidates) once, unguarded, and does not use its result. [X15]
+- `main` calls `Node::new(3)` once, unguarded, in the argument `Node::new(3)` of `push`. [X16]
+- `main` calls `tree.children.push(Node::new(3))` (ambiguous: 12 candidates) once, unguarded, and does not use its result. [X17]
+- `main` calls `tree.clone()` (ambiguous: 61 candidates) once, unguarded, and binds its result to `subtree`. [X18]
+- `main` calls `tree.children.at_mut(0).children.push(subtree)` (ambiguous: 12 candidates) once, unguarded, and does not use its result. [X20]
+- `main` calls `tree.clone()` (ambiguous: 61 candidates) once, unguarded, and binds its result to `mut copy`. [X21]
+- `copy.children.at_mut(0).children.at_mut(0).value` is set to `10`. [V9]
+- `main` ends with `tree.sum() + copy.sum()` always. [X26]
+- `main` has no other end: 1 in all, each listed above. [X27, X26]
+- `main` guarantees: when it returns: the result is `33`. [C5]
+- `main` never panics, ends, its IO is confined; status `verdict` (crate). [M5, R28, R29, R30, S4]
+- `impl-Node-new` is made of `impl-Vec-T-new`. [X4]
+- `impl-Node-new` is called by `main` at 3 call sites, each unguarded. [X13, X14, X16]
+- `impl-Node-new` calls `Vec::new()` once, unguarded, as field `children` of `Node { value, children: Vec::new() }`. [X4]
+- `impl-Node-new` ends with `Node { value, children: Vec::new() }` always. [X5]
+- `impl-Node-new` has no other end: 1 in all, each listed above. [X6, X5]
+- `impl-Node-new` guarantees: when it returns: the result is `specs.node value []`. [C2, D1]
+- `impl-Node-new` never panics, ends, its IO is confined; status `verdict` (crate). [M3, R6, R7, R8, S2]
+- `impl-Vec-T-new` is called by `impl-Node-new` once, unguarded. [X4]
+- `impl-Vec-T-new` ends with `Vec { buffer: allocate(0), capacity: 0, len: 0 }` always. [X29]
+- `impl-Vec-T-new` has no other end: 1 in all, each listed above. [X30, X29]
+- `impl-Vec-T-new` guarantees: when it returns: the result is `[]`. [C6]
+- `impl-Vec-T-new` never panics, ends, its IO is confined; status `verdict` (crate). [M6, R32, R33, R34, S5]
+
+### Process `impl-Vec-T-at`
+
+- `impl-Vec-T-at` calls `self.buffer.as_ptr().add(index)` (ambiguous: 24 candidates) once, unguarded, and returns its result. [X50]
+- `impl-Vec-T-at` ends with `&*self.buffer.as_ptr().add(index)` always. [X51]
+- `impl-Vec-T-at` has no other end: 1 in all, each listed above. [X52, X51]
+- `impl-Vec-T-at` needs: it needs: `index` is less than `length self.now`. [C11]
+- `impl-Vec-T-at` guarantees: when it returns: `get_elem? self.now index` is `some result.now` (`IsAt` unfolded once). [C12, D3]
+- `impl-Vec-T-at` never panics, ends, its IO is confined; status `verdict` (crate). [M10, R58, R59, R60, S9]
+
+### Process `impl-Vec-T-at_mut`
+
+- Of `impl-Vec-T-at_mut`, its author says: "The vector gets back whatever the caller leaves behind the reference." (author's words) [A3]
+- `impl-Vec-T-at_mut` calls `self.buffer.as_ptr().add(index)` (ambiguous: 24 candidates) once, unguarded, and returns its result. [X54]
+- `impl-Vec-T-at_mut` ends with `&mut *self.buffer.as_ptr().add(index)` always. [X55]
+- `impl-Vec-T-at_mut` has no other end: 1 in all, each listed above. [X56, X55]
+- `impl-Vec-T-at_mut` needs: it needs: `index` is less than `length self.old`. [C13]
+- `impl-Vec-T-at_mut` guarantees: when it returns (`is_element`): `get_elem? self.old index` is `some result.old` (`IsAt` unfolded once). [C14, D3]
+- `impl-Vec-T-at_mut` guarantees: when it returns (`writes_back`): `self.new` is `specs.set self.old index result.new`. [C15, D4]
+- `impl-Vec-T-at_mut` never panics, ends, its IO is confined; status `verdict` (crate). [M11, R63, R64, R65, S10]
+
+### Process `impl-Vec-T-len`
+
+- `impl-Vec-T-len` ends with `self.len` always. [X31]
+- `impl-Vec-T-len` has no other end: 1 in all, each listed above. [X32, X31]
+- `impl-Vec-T-len` guarantees: when it returns: the result is `length self.now`. [C7]
+- `impl-Vec-T-len` never panics, ends, its IO is confined; status `verdict` (crate). [M7, R35, R36, R37, S6]
+
+### Process `impl-Vec-T-new`
+
+- `impl-Vec-T-new`: as above. [F5]
+
+### Process `impl-Vec-T-pop`
+
+- `impl-Vec-T-pop` ends with `None` when `self.len == 0`. [X46]
+- `impl-Vec-T-pop` ends with `Some(unsafe { ptr::read(self.buffer.as_ptr().add(self.len)) })` when `self.len == 0` is false. [X47]
+- `impl-Vec-T-pop` has no other end: 2 in all, each listed above. [X48, X46, X47]
+- `impl-Vec-T-pop` guarantees: when it returns (`if_empty`): if the result is `None`, then `self.old` is `[]`, and `self.new` is `[]`. [C9]
+- `impl-Vec-T-pop` guarantees: when it returns (`otherwise_last`): for every `last` of `T`, if the result is `Some last`, then `self.old` is `self.new ++ [ last ]`. [C10]
+- `impl-Vec-T-pop` never panics, ends, its IO is confined; status `verdict` (crate). [M9, R53, R54, R55, S8]
+
+### Process `impl-Vec-T-push`
+
+- `capacity` is bound to `2 * self.len + 1`; it is used in the argument `capacity` of `allocate`, and in `capacity`, which is assigned to `self.capacity`. [V11]
+- `impl-Vec-T-push` calls `allocate::<T>(capacity)` (not found in what rad2v read) when `self.len == self.capacity`, and binds its result to `buffer`. [X33]
+- `buffer` is the result of `allocate::<T>(capacity)`, known only at run time; it is used in the argument `buffer.as_ptr()` of `ptr::copy_nonoverlapping`, and in `buffer`, which is assigned to `self.buffer`. [V12]
+- `impl-Vec-T-push` calls the library's `ptr::copy_nonoverlapping(self.buffer.as_ptr(), buffer.as_ptr(), self.len)` when `self.len == self.capacity`, and does not use its result. [X36]
+- `impl-Vec-T-push` calls `deallocate(self.buffer, self.capacity)` (not found in what rad2v read) when `self.len == self.capacity`, and does not use its result. [X37]
+- `impl-Vec-T-push` calls the library's `ptr::write(self.buffer.as_ptr().add(self.len), value)` once, unguarded, and does not use its result. [X40]
+- `impl-Vec-T-push` ends with `()` always. [X41]
+- `impl-Vec-T-push` has no other end: 1 in all, each listed above. [X42, X41]
+- `impl-Vec-T-push` guarantees: when it returns: `self.new` is `self.old ++ [ value ]`. [C8]
+- `impl-Vec-T-push` never panics, ends, its IO is confined; status `verdict` (crate). [M8, R46, R47, R48, S7]
 
-## 1. What this is
+No process reaches `impl-Clone-for-Node-clone`, `impl-Node-sum`, `impl-Clone-for-Vec-T-clone`, `impl-Drop-for-Vec-T-drop` by a call that rad2v resolved; see the parts view. [G1, F1, F3, F11, F12]
 
-The project has no README.md, so the author's words here are only its comments. [R1]
+## 2. Parts
 
-The author says, of the file `app/specs/Lib.antt`: "antt has no nested data types, so a node's children are a list of their own kind." (`app/specs/Lib.antt:4`) [A1]
+### `main` (`app/src/main.rt:54`, crate `app`)
 
-The author says, of this module: "`Node::clone` and `Vec::clone` call each other, though `Vec` was compiled and proved first." (`app/src/main.rt:4`) [A2]
+`main` calls `Node::new`, `push`, `clone`, `at_mut`, `sum`, and ends with `tree.sum() + copy.sum()`. [X13, X15, X18, X19, X24, X26]
 
-The author says, of the file `vec/specs/Buffer.antt`: "A vector owns one allocation, which has its elements and then room for more." (`vec/specs/Buffer.antt:4`) [A3]
+**Features**
 
-The author says, of the file `vec/specs/Elements.antt`: "How a contract speaks of a list's elements." (`vec/specs/Elements.antt:4`) [A4]
+| Group | Feature | How it is established | Basis | Proved? |
+|---|---|---|---|---|
+| may | `main` is marked `#[total]`: it doesn't panic, and it ends. | `#[total]` | M5 | `verdict` |
+| may | rad2v reads `main`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R28 | `verdict` |
+| may | rad2v reads `main`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R29 | `verdict` |
+| may | rad2v reads `main`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R30 | `verdict` |
+| status | Proved (crate verdict): `main` is part of crate `app`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S4 | `verdict` |
 
-The author says, of this module: "A growable array. A contract sees it as the list of its elements." (`vec/src/lib.rt:4`) [A5]
+**Needs and guarantees**
 
-rad2v read 2 crate(s), 12 function(s) and 7 entry point(s): `main` (app), `impl-Vec-T-at` (vec), `impl-Vec-T-at_mut` (vec), `impl-Vec-T-len` (vec), `impl-Vec-T-new` (vec), `impl-Vec-T-pop` (vec), `impl-Vec-T-push` (vec). [R2]
+| Plain words | Original clause | Definitions | Ids |
+|---|---|---|---|
+| When it returns: the result is `33`. (template) | `ensures { result ≡ 33 }` | none | C5 |
 
-Crate `app` is a binary with root `app/src/main.rt` and 4 function(s). [K1]
+**Calls**
 
-Crate `vec` is a library with root `vec/src/lib.rt` and 8 function(s). [K2]
+| Call | When | Result | Resolution | Ids |
+|---|---|---|---|---|
+| `Node::new(1)` | once, unguarded | and binds its result to `mut tree` | resolved to `impl-Node-new` | X13, R15 |
+| `Node::new(2)` | once, unguarded | in the argument `Node::new(2)` of `push` | resolved to `impl-Node-new` | X14, R17 |
+| `tree.children.push(Node::new(2))` | once, unguarded | and does not use its result | ambiguous: 12 candidates, listed in the `.rad2v` | X15, R16 |
+| `Node::new(3)` | once, unguarded | in the argument `Node::new(3)` of `push` | resolved to `impl-Node-new` | X16, R19 |
+| `tree.children.push(Node::new(3))` | once, unguarded | and does not use its result | ambiguous: 12 candidates, listed in the `.rad2v` | X17, R18 |
+| `tree.clone()` | once, unguarded | and binds its result to `subtree` | ambiguous: 61 candidates, listed in the `.rad2v` | X18, R20 |
+| `tree.children.at_mut(0)` | once, unguarded | and calls `.push` on its result in `tree.children.at_mut(0).children.push(subtree)` | ambiguous: 4 candidates, listed in the `.rad2v` | X19, R21 |
+| `tree.children.at_mut(0).children.push(subtree)` | once, unguarded | and does not use its result | ambiguous: 12 candidates, listed in the `.rad2v` | X20, R22 |
+| `tree.clone()` | once, unguarded | and binds its result to `mut copy` | ambiguous: 61 candidates, listed in the `.rad2v` | X21, R23 |
+| `copy.children.at_mut(0)` | once, unguarded | in the place `copy.children.at_mut(0).children.at_mut(0).value` that is assigned | ambiguous: 4 candidates, listed in the `.rad2v` | X22, R24 |
+| `copy.children.at_mut(0).children.at_mut(0)` | once, unguarded | in the place `copy.children.at_mut(0).children.at_mut(0).value` that is assigned | ambiguous: 4 candidates, listed in the `.rad2v` | X23, R25 |
+| `tree.sum()` | once, unguarded | as an operand of `tree.sum() + copy.sum()` | ambiguous: 2 candidates, listed in the `.rad2v` | X24, R26 |
+| `copy.sum()` | once, unguarded | as an operand of `tree.sum() + copy.sum()` | ambiguous: 2 candidates, listed in the `.rad2v` | X25, R27 |
 
-## 2. What it promises
+**Ends**
 
-### `main` (crate `app`, `app/src/main.rt:54`)
+| Ends with | When | How | Ids |
+|---|---|---|---|
+| `tree.sum() + copy.sum()` | always | tail | X26 |
 
-`main` is the program's entry point: a binary's `main`. `main` is a fn in crate `app`, at `app/src/main.rt:54`. [R3, F1]
+**Values and data flow**
 
-`main` is marked `#[total]`: it doesn't panic, and it ends. [M1]
+| Name | Where its value comes from, and where it goes | Ids |
+|---|---|---|
+| `tree` | `tree` is the result of `Node::new(1)`, known only at run time; it is used in `tree.children.push(Node::new(2))`, in `tree.children.push(Node::new(3))`, in `tree.clone()`, in `tree.children.at_mut(0).children.push(subtree)`, and 1 more place(s). | V6 |
+| `subtree` | `subtree` is the result of `tree.clone()`, known only at run time; it is used in the argument `subtree` of `push`. | V7 |
+| `copy` | `copy` is the result of `tree.clone()`, known only at run time; it is used in `copy.sum()`. | V8 |
+| `copy.children.at_mut(0).children.at_mut(0).value` | `copy.children.at_mut(0).children.at_mut(0).value` is set to `10`. | V9 |
 
-If it returns, this holds: `result ≡ 33`. [C1]
+### `impl-Node-new` (`app/src/main.rt:32`, crate `app`)
 
-rad2v reads `main`'s claim as `functional`: its contract states a result (rule claim.functional). [R4]
+`impl-Node-new` calls `Vec::new`, and ends with `Node { value, children: Vec::new() }`. [X4, X5]
 
-rad2v reads `main`'s behavior as `total`: it never panics, and it ends (rule behavior.total). [R5]
+**Features**
 
-rad2v reads `main`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). [R6]
+| Group | Feature | How it is established | Basis | Proved? |
+|---|---|---|---|---|
+| may | `impl-Node-new` is marked `#[total]`: it doesn't panic, and it ends. | `#[total]` | M3 | `verdict` |
+| may | rad2v reads `impl-Node-new`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R6 | `verdict` |
+| may | rad2v reads `impl-Node-new`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R7 | `verdict` |
+| may | rad2v reads `impl-Node-new`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R8 | `verdict` |
+| status | Proved (crate verdict): `impl-Node-new` is part of crate `app`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S2 | `verdict` |
 
-### `impl-Vec-T-at` (crate `vec`, `vec/src/lib.rt:68`)
+**Needs and guarantees**
 
-`impl-Vec-T-at` is an entry point: a public function of a library. `impl-Vec-T-at` is a fn in crate `vec`, at `vec/src/lib.rt:68`. [R7, F2]
+| Plain words | Original clause | Definitions | Ids |
+|---|---|---|---|
+| When it returns: the result is `specs.node value []`. (template) | `ensures { result ≡ specs.node value [] }` | `node` [D1] | C2, D1 |
 
-`impl-Vec-T-at` is marked `#[total]`: it doesn't panic, and it ends. [M2]
+**Calls**
 
-The caller must ensure, before each call: `index < length self.now`. [C2]
+| Call | When | Result | Resolution | Ids |
+|---|---|---|---|---|
+| `Vec::new()` | once, unguarded | as field `children` of `Node { value, children: Vec::new() }` | resolved to `impl-Vec-T-new` | X4, R5 |
 
-If it returns, this holds: `specs.IsAt self.now index result.now`. [C3]
+**Ends**
 
-The names it uses are defined below: `IsAt` [D1]. [C3, D1]
+| Ends with | When | How | Ids |
+|---|---|---|---|
+| `Node { value, children: Vec::new() }` | always | tail | X5 |
 
-rad2v reads `impl-Vec-T-at`'s claim as `functional`: its contract states a result (rule claim.functional). [R8]
+**Values and data flow**
 
-rad2v reads `impl-Vec-T-at`'s behavior as `total`: it never panics, and it ends (rule behavior.total). [R9]
+| Name | Where its value comes from, and where it goes | Ids |
+|---|---|---|
+| `value` | `value` is a parameter; it is used in `Node { value, children: Vec::new() }`. | V1 |
 
-rad2v reads `impl-Vec-T-at`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). [R10]
+### `impl-Vec-T-new` (`vec/src/lib.rt:26`, crate `vec`)
 
-### `impl-Vec-T-at_mut` (crate `vec`, `vec/src/lib.rt:77`)
+`impl-Vec-T-new` calls `allocate`, and ends with `Vec { buffer: allocate(0), capacity: 0, len: 0 }`. [X28, X29]
 
-`impl-Vec-T-at_mut` is an entry point: a public function of a library. `impl-Vec-T-at_mut` is a fn in crate `vec`, at `vec/src/lib.rt:77`. [R11, F3]
+**Features**
 
-The author says, of `impl-Vec-T-at_mut`: "The vector gets back whatever the caller leaves behind the reference." [A6]
+| Group | Feature | How it is established | Basis | Proved? |
+|---|---|---|---|---|
+| may | `impl-Vec-T-new` is marked `#[total]`: it doesn't panic, and it ends. | `#[total]` | M6 | `verdict` |
+| may | rad2v reads `impl-Vec-T-new`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R32 | `verdict` |
+| may | rad2v reads `impl-Vec-T-new`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R33 | `verdict` |
+| may | rad2v reads `impl-Vec-T-new`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R34 | `verdict` |
+| status | Proved (crate verdict): `impl-Vec-T-new` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S5 | `verdict` |
 
-`impl-Vec-T-at_mut` is marked `#[total]`: it doesn't panic, and it ends. [M3]
+**Needs and guarantees**
 
-The caller must ensure, before each call: `index < length self.old`. [C4]
+| Plain words | Original clause | Definitions | Ids |
+|---|---|---|---|
+| When it returns: the result is `[]`. (template) | `ensures { result ≡ [] }` | none | C6 |
 
-If it returns, this holds (named `is_element`): `specs.IsAt self.old index result.old`. [C5]
+**Calls**
 
-The names it uses are defined below: `IsAt` [D1]. [C5, D1]
+| Call | When | Result | Resolution | Ids |
+|---|---|---|---|---|
+| `allocate(0)` | once, unguarded | as field `buffer` of `Vec { buffer: allocate(0), capacity: 0, len: 0 }` | external | X28, R31 |
 
-If it returns, this holds (named `writes_back`): `self.new ≡ specs.set self.old index result.new`. [C6]
+**Ends**
 
-The names it uses are defined below: `set` [D2]. [C6, D2]
+| Ends with | When | How | Ids |
+|---|---|---|---|
+| `Vec { buffer: allocate(0), capacity: 0, len: 0 }` | always | tail | X29 |
 
-rad2v reads `impl-Vec-T-at_mut`'s claim as `functional`: its contract states a result (rule claim.functional). [R12]
+### `impl-Vec-T-at` (`vec/src/lib.rt:68`, crate `vec`)
 
-rad2v reads `impl-Vec-T-at_mut`'s behavior as `total`: it never panics, and it ends (rule behavior.total). [R13]
+`impl-Vec-T-at` calls `as_ptr`, `add`, and ends with `&*self.buffer.as_ptr().add(index)`. [X49, X50, X51]
 
-rad2v reads `impl-Vec-T-at_mut`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). [R14]
+**Features**
 
-### `impl-Vec-T-len` (crate `vec`, `vec/src/lib.rt:33`)
+| Group | Feature | How it is established | Basis | Proved? |
+|---|---|---|---|---|
+| may | `impl-Vec-T-at` is marked `#[total]`: it doesn't panic, and it ends. | `#[total]` | M10 | `verdict` |
+| may | rad2v reads `impl-Vec-T-at`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R58 | `verdict` |
+| may | rad2v reads `impl-Vec-T-at`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R59 | `verdict` |
+| may | rad2v reads `impl-Vec-T-at`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R60 | `verdict` |
+| status | Proved (crate verdict): `impl-Vec-T-at` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S9 | `verdict` |
 
-`impl-Vec-T-len` is an entry point: a public function of a library. `impl-Vec-T-len` is a fn in crate `vec`, at `vec/src/lib.rt:33`. [R15, F4]
+**Needs and guarantees**
 
-`impl-Vec-T-len` is marked `#[total]`: it doesn't panic, and it ends. [M4]
+| Plain words | Original clause | Definitions | Ids |
+|---|---|---|---|
+| It needs: `index` is less than `length self.now`. (template) | `requires { index < length self.now }` | none | C11 |
+| When it returns: `get_elem? self.now index` is `some result.now` (`IsAt` unfolded once). | `ensures { specs.IsAt self.now index result.now }` | `IsAt` [D3] | C12, D3 |
 
-If it returns, this holds: `result ≡ length self.now`. [C7]
+**Calls**
 
-rad2v reads `impl-Vec-T-len`'s claim as `functional`: its contract states a result (rule claim.functional). [R16]
+| Call | When | Result | Resolution | Ids |
+|---|---|---|---|---|
+| `self.buffer.as_ptr()` | once, unguarded | and calls `.add` on its result in `self.buffer.as_ptr().add(index)` | ambiguous: 11 candidates, listed in the `.rad2v` | X49, R56 |
+| `self.buffer.as_ptr().add(index)` | once, unguarded | and returns its result | ambiguous: 24 candidates, listed in the `.rad2v` | X50, R57 |
 
-rad2v reads `impl-Vec-T-len`'s behavior as `total`: it never panics, and it ends (rule behavior.total). [R17]
+**Ends**
 
-rad2v reads `impl-Vec-T-len`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). [R18]
+| Ends with | When | How | Ids |
+|---|---|---|---|
+| `&*self.buffer.as_ptr().add(index)` | always | tail | X51 |
 
-### `impl-Vec-T-new` (crate `vec`, `vec/src/lib.rt:26`)
+**Values and data flow**
 
-`impl-Vec-T-new` is an entry point: a public function of a library. `impl-Vec-T-new` is a fn in crate `vec`, at `vec/src/lib.rt:26`. [R19, F5]
+| Name | Where its value comes from, and where it goes | Ids |
+|---|---|---|
+| `index` | `index` is a parameter; it is used in the argument `index` of `add`. | V17 |
 
-`impl-Vec-T-new` is marked `#[total]`: it doesn't panic, and it ends. [M5]
+### `impl-Vec-T-at_mut` (`vec/src/lib.rt:77`, crate `vec`)
 
-If it returns, this holds: `result ≡ []`. [C8]
+"The vector gets back whatever the caller leaves behind the reference." (author's words) [A3]
 
-rad2v reads `impl-Vec-T-new`'s claim as `functional`: its contract states a result (rule claim.functional). [R20]
+**Features**
 
-rad2v reads `impl-Vec-T-new`'s behavior as `total`: it never panics, and it ends (rule behavior.total). [R21]
+| Group | Feature | How it is established | Basis | Proved? |
+|---|---|---|---|---|
+| does | "The vector gets back whatever the caller leaves behind the reference." (author's words) | `/// comment` | A3 | n/a (comment) |
+| may | `impl-Vec-T-at_mut` is marked `#[total]`: it doesn't panic, and it ends. | `#[total]` | M11 | `verdict` |
+| may | rad2v reads `impl-Vec-T-at_mut`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R63 | `verdict` |
+| may | rad2v reads `impl-Vec-T-at_mut`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R64 | `verdict` |
+| may | rad2v reads `impl-Vec-T-at_mut`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R65 | `verdict` |
+| status | Proved (crate verdict): `impl-Vec-T-at_mut` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S10 | `verdict` |
 
-rad2v reads `impl-Vec-T-new`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). [R22]
+**Needs and guarantees**
 
-### `impl-Vec-T-pop` (crate `vec`, `vec/src/lib.rt:56`)
+| Plain words | Original clause | Definitions | Ids |
+|---|---|---|---|
+| It needs: `index` is less than `length self.old`. (template) | `requires { index < length self.old }` | none | C13 |
+| When it returns (`is_element`): `get_elem? self.old index` is `some result.old` (`IsAt` unfolded once). | `ensures { specs.IsAt self.old index result.old }` | `IsAt` [D3] | C14, D3 |
+| When it returns (`writes_back`): `self.new` is `specs.set self.old index result.new`. (template) | `ensures { self.new ≡ specs.set self.old index result.new }` | none | C15, D4 |
 
-`impl-Vec-T-pop` is an entry point: a public function of a library. `impl-Vec-T-pop` is a fn in crate `vec`, at `vec/src/lib.rt:56`. [R23, F6]
+**Calls**
 
-`impl-Vec-T-pop` is marked `#[total]`: it doesn't panic, and it ends. [M6]
+| Call | When | Result | Resolution | Ids |
+|---|---|---|---|---|
+| `self.buffer.as_ptr()` | once, unguarded | and calls `.add` on its result in `self.buffer.as_ptr().add(index)` | ambiguous: 11 candidates, listed in the `.rad2v` | X53, R61 |
+| `self.buffer.as_ptr().add(index)` | once, unguarded | and returns its result | ambiguous: 24 candidates, listed in the `.rad2v` | X54, R62 |
 
-If it returns, this holds (named `if_empty`): `result ≡ None → (self.old ≡ []) × (self.new ≡ [])`. [C9]
+**Ends**
 
-If it returns, this holds (named `otherwise_last`): `(last : T) → result ≡ Some last → self.old ≡ self.new ++ [ last ]`. [C10]
+| Ends with | When | How | Ids |
+|---|---|---|---|
+| `&mut *self.buffer.as_ptr().add(index)` | always | tail | X55 |
 
-rad2v reads `impl-Vec-T-pop`'s claim as `functional`: its contract states a result (rule claim.functional). [R24]
+**Values and data flow**
 
-rad2v reads `impl-Vec-T-pop`'s behavior as `total`: it never panics, and it ends (rule behavior.total). [R25]
+| Name | Where its value comes from, and where it goes | Ids |
+|---|---|---|
+| `index` | `index` is a parameter; it is used in the argument `index` of `add`. | V18 |
 
-rad2v reads `impl-Vec-T-pop`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). [R26]
+### `impl-Vec-T-len` (`vec/src/lib.rt:33`, crate `vec`)
 
-### `impl-Vec-T-push` (crate `vec`, `vec/src/lib.rt:40`)
+`impl-Vec-T-len` calls nothing, and ends with `self.len`. [X31]
 
-`impl-Vec-T-push` is an entry point: a public function of a library. `impl-Vec-T-push` is a fn in crate `vec`, at `vec/src/lib.rt:40`. [R27, F7]
+**Features**
 
-`impl-Vec-T-push` is marked `#[total]`: it doesn't panic, and it ends. [M7]
+| Group | Feature | How it is established | Basis | Proved? |
+|---|---|---|---|---|
+| may | `impl-Vec-T-len` is marked `#[total]`: it doesn't panic, and it ends. | `#[total]` | M7 | `verdict` |
+| may | rad2v reads `impl-Vec-T-len`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R35 | `verdict` |
+| may | rad2v reads `impl-Vec-T-len`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R36 | `verdict` |
+| may | rad2v reads `impl-Vec-T-len`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R37 | `verdict` |
+| status | Proved (crate verdict): `impl-Vec-T-len` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S6 | `verdict` |
 
-If it returns, this holds: `self.new ≡ self.old ++ [ value ]`. [C11]
+**Needs and guarantees**
 
-rad2v reads `impl-Vec-T-push`'s claim as `functional`: its contract states a result (rule claim.functional). [R28]
+| Plain words | Original clause | Definitions | Ids |
+|---|---|---|---|
+| When it returns: the result is `length self.now`. (template) | `ensures { result ≡ length self.now }` | none | C7 |
 
-rad2v reads `impl-Vec-T-push`'s behavior as `total`: it never panics, and it ends (rule behavior.total). [R29]
+**Ends**
 
-rad2v reads `impl-Vec-T-push`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). [R30]
+| Ends with | When | How | Ids |
+|---|---|---|---|
+| `self.len` | always | tail | X31 |
 
-### Functions no entry point reaches
+### `impl-Vec-T-pop` (`vec/src/lib.rt:56`, crate `vec`)
 
-These functions are no entry point, and no process step reaches them by a call that rad2v resolved; each is shown with its contract. [G1]
+`impl-Vec-T-pop` calls `as_ptr`, `add`, `ptr::read`, and ends with `None` or `Some(unsafe { ptr::read(self.buffer.as_ptr().add(self.len)) })`. [X43, X44, X45, X46, X47]
 
-#### `impl-Clone-for-Node-clone` (crate `app`, `app/src/main.rt:25`)
+**Features**
 
-`impl-Clone-for-Node-clone` is a fn in crate `app`, at `app/src/main.rt:25`. [F8]
+| Group | Feature | How it is established | Basis | Proved? |
+|---|---|---|---|---|
+| may | `impl-Vec-T-pop` is marked `#[total]`: it doesn't panic, and it ends. | `#[total]` | M9 | `verdict` |
+| may | rad2v reads `impl-Vec-T-pop`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R53 | `verdict` |
+| may | rad2v reads `impl-Vec-T-pop`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R54 | `verdict` |
+| may | rad2v reads `impl-Vec-T-pop`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R55 | `verdict` |
+| status | Proved (crate verdict): `impl-Vec-T-pop` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S8 | `verdict` |
 
-`impl-Clone-for-Node-clone` is marked `#[total]`: it doesn't panic, and it ends. [M8]
+**Needs and guarantees**
 
-`impl-Clone-for-Node-clone` has no clause of its own; its clauses come from `clone-Clone-clone` in crate `@rattle/rattle/library/core`. [M9]
+| Plain words | Original clause | Definitions | Ids |
+|---|---|---|---|
+| When it returns (`if_empty`): if the result is `None`, then `self.old` is `[]`, and `self.new` is `[]`. (template) | `ensures { result ≡ None → (self.old ≡ []) × (self.new ≡ []) }` | none | C9 |
+| When it returns (`otherwise_last`): for every `last` of `T`, if the result is `Some last`, then `self.old` is `self.new ++ [ last ]`. (template) | `ensures { (last : T) → result ≡ Some last → self.old ≡ self.new ++ [ last ] }` | none | C10 |
 
-If it returns, this holds: `is_clone self.now result`. [C12]
+**Calls**
 
-rad2v reads `impl-Clone-for-Node-clone`'s claim as `functional`: its contract states a result (rule claim.functional). [R31]
+| Call | When | Result | Resolution | Ids |
+|---|---|---|---|---|
+| `self.buffer.as_ptr()` | when `self.len == 0` is false | in the argument `unsafe { ptr::read(self.buffer.as_ptr().add(self.len)) }` of `Some` | ambiguous: 11 candidates, listed in the `.rad2v` | X43, R51 |
+| `self.buffer.as_ptr().add(self.len)` | when `self.len == 0` is false | in the argument `unsafe { ptr::read(self.buffer.as_ptr().add(self.len)) }` of `Some` | ambiguous: 24 candidates, listed in the `.rad2v` | X44, R52 |
+| `ptr::read(self.buffer.as_ptr().add(self.len))` | when `self.len == 0` is false | in the argument `unsafe { ptr::read(self.buffer.as_ptr().add(self.len)) }` of `Some` | resolved (library) | X45, R50 |
 
-rad2v reads `impl-Clone-for-Node-clone`'s behavior as `total`: it never panics, and it ends (rule behavior.total). [R32]
+**Ends**
 
-rad2v reads `impl-Clone-for-Node-clone`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). [R33]
+| Ends with | When | How | Ids |
+|---|---|---|---|
+| `None` | when `self.len == 0` | return | X46 |
+| `Some(unsafe { ptr::read(self.buffer.as_ptr().add(self.len)) })` | when `self.len == 0` is false | tail | X47 |
 
-rad2v notes of `impl-Clone-for-Node-clone` the deduction `library-trait`: its contract comes from a trait of Rattle's library (rule deduction.library-trait). [R34]
+**Values and data flow**
 
-#### `impl-Node-sum` (crate `app`, `app/src/main.rt:39`)
+| Name | Where its value comes from, and where it goes | Ids |
+|---|---|---|
+| `self.len` | `self.len` is set to `self.len - 1`. | V16 |
 
-`impl-Node-sum` is a fn in crate `app`, at `app/src/main.rt:39`. [F9]
+### `impl-Vec-T-push` (`vec/src/lib.rt:40`, crate `vec`)
 
-`impl-Node-sum` is marked `#[total]`: it doesn't panic, and it ends. [M10]
+`impl-Vec-T-push` calls `allocate`, `as_ptr`, `ptr::copy_nonoverlapping`, `deallocate`, `add`, 1 more, and ends with `()`. [X33, X34, X36, X37, X39, X40, X41]
 
-The caller must ensure, before each call: `specs.sum self.now < 256`. [C13]
+**Features**
 
-The names it uses are defined below: `sum` [D3]. [C13, D3]
+| Group | Feature | How it is established | Basis | Proved? |
+|---|---|---|---|---|
+| may | `impl-Vec-T-push` is marked `#[total]`: it doesn't panic, and it ends. | `#[total]` | M8 | `verdict` |
+| may | rad2v reads `impl-Vec-T-push`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R46 | `verdict` |
+| may | rad2v reads `impl-Vec-T-push`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R47 | `verdict` |
+| may | rad2v reads `impl-Vec-T-push`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R48 | `verdict` |
+| status | Proved (crate verdict): `impl-Vec-T-push` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S7 | `verdict` |
 
-If it returns, this holds: `result ≡ specs.sum self.now`. [C14]
+**Needs and guarantees**
 
-The names it uses are defined below: `sum` [D3]. [C14, D3]
+| Plain words | Original clause | Definitions | Ids |
+|---|---|---|---|
+| When it returns: `self.new` is `self.old ++ [ value ]`. (template) | `ensures { self.new ≡ self.old ++ [ value ] }` | none | C8 |
 
-rad2v reads `impl-Node-sum`'s claim as `functional`: its contract states a result (rule claim.functional). [R35]
+**Calls**
 
-rad2v reads `impl-Node-sum`'s behavior as `total`: it never panics, and it ends (rule behavior.total). [R36]
+| Call | When | Result | Resolution | Ids |
+|---|---|---|---|---|
+| `allocate::<T>(capacity)` | when `self.len == self.capacity` | and binds its result to `buffer` | external | X33, R38 |
+| `self.buffer.as_ptr()` | when `self.len == self.capacity` | in the argument `self.buffer.as_ptr()` of `ptr::copy_nonoverlapping` | ambiguous: 11 candidates, listed in the `.rad2v` | X34, R40 |
+| `buffer.as_ptr()` | when `self.len == self.capacity` | in the argument `buffer.as_ptr()` of `ptr::copy_nonoverlapping` | ambiguous: 11 candidates, listed in the `.rad2v` | X35, R41 |
+| `ptr::copy_nonoverlapping(self.buffer.as_ptr(), buffer.as_ptr(), self.len)` | when `self.len == self.capacity` | and does not use its result | resolved (library) | X36, R39 |
+| `deallocate(self.buffer, self.capacity)` | when `self.len == self.capacity` | and does not use its result | external | X37, R42 |
+| `self.buffer.as_ptr()` | once, unguarded | in the argument `self.buffer.as_ptr().add(self.len)` of `ptr::write` | ambiguous: 11 candidates, listed in the `.rad2v` | X38, R44 |
+| `self.buffer.as_ptr().add(self.len)` | once, unguarded | in the argument `self.buffer.as_ptr().add(self.len)` of `ptr::write` | ambiguous: 24 candidates, listed in the `.rad2v` | X39, R45 |
+| `ptr::write(self.buffer.as_ptr().add(self.len), value)` | once, unguarded | and does not use its result | resolved (library) | X40, R43 |
 
-rad2v reads `impl-Node-sum`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). [R37]
+**Ends**
 
-#### `impl-Clone-for-Vec-T-clone` (crate `vec`, `vec/src/lib.rt:91`)
+| Ends with | When | How | Ids |
+|---|---|---|---|
+| `()` | always | tail | X41 |
 
-`impl-Clone-for-Vec-T-clone` is a fn in crate `vec`, at `vec/src/lib.rt:91`. [F10]
+**Values and data flow**
 
-The author says, of `impl-Clone-for-Vec-T`: "It terminates if cloning each element does." [A7]
+| Name | Where its value comes from, and where it goes | Ids |
+|---|---|---|
+| `value` | `value` is a parameter; it is used in the argument `value` of `ptr::write`. | V10 |
+| `capacity` | `capacity` is bound to `2 * self.len + 1`; it is used in the argument `capacity` of `allocate`, and in `capacity`, which is assigned to `self.capacity`. | V11 |
+| `buffer` | `buffer` is the result of `allocate::<T>(capacity)`, known only at run time; it is used in the argument `buffer.as_ptr()` of `ptr::copy_nonoverlapping`, and in `buffer`, which is assigned to `self.buffer`. | V12 |
+| `self.buffer` | `self.buffer` is set to `buffer`, which reads `buffer`. | V13 |
+| `self.capacity` | `self.capacity` is set to `capacity`, which reads `capacity`. | V14 |
+| `self.len` | `self.len` is set to `self.len + 1`. | V15 |
 
-It ends if this holds: `specs.All self.now λ x. T-Clone.clone-total_if this-call (record { now = x })`. [C15]
+### `impl-Clone-for-Node-clone` (`app/src/main.rt:25`, crate `app`)
 
-The names it uses are defined below: `All` [D4]. [C15, D4]
+`impl-Clone-for-Node-clone` calls `clone`, and ends with `Node { value: self.value, children: self.children.clone() }`. [X1, X2]
 
-If it panics, this holds: `specs.Any self.now λ x. T-Clone.clone-allows this-call (record { now = x }) panic`. [C16]
+**Features**
 
-The names it uses are defined below: `Any` [D5]. [C16, D5]
+| Group | Feature | How it is established | Basis | Proved? |
+|---|---|---|---|---|
+| may | `impl-Clone-for-Node-clone` is marked `#[total]`: it doesn't panic, and it ends. | `#[total]` | M1 | `verdict` |
+| promises | `impl-Clone-for-Node-clone` has no clause of its own; its clauses come from `clone-Clone-clone` in crate `@rattle/rattle/library/core`. | contract source | M2 | `verdict` |
+| may | rad2v reads `impl-Clone-for-Node-clone`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R2 | `verdict` |
+| may | rad2v reads `impl-Clone-for-Node-clone`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R3 | `verdict` |
+| may | rad2v reads `impl-Clone-for-Node-clone`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R4 | `verdict` |
+| status | Proved (crate verdict): `impl-Clone-for-Node-clone` is part of crate `app`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S1 | `verdict` |
 
-rad2v reads `impl-Clone-for-Vec-T-clone`'s claim as `safe`: its contract states no result, only Rattle's default promise of no undefined behavior (rule claim.safe). [R38]
+**Needs and guarantees**
 
-rad2v reads `impl-Clone-for-Vec-T-clone`'s behavior as `may-panic-may-not-end`: it may panic, and it may run forever (rule behavior.may-panic-may-not-end). [R39]
+| Plain words | Original clause | Definitions | Ids |
+|---|---|---|---|
+| When it returns: `is_clone self.now result` (original). | `ensures { is_clone self.now result }` | none | C1 |
 
-rad2v reads `impl-Clone-for-Vec-T-clone`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). [R40]
+**Calls**
 
-rad2v notes of `impl-Clone-for-Vec-T-clone` the deduction `conditional`: it panics, or ends, only under a condition that its clauses state (REFERENCE.md:190-191) (rule deduction.conditional). [R41]
+| Call | When | Result | Resolution | Ids |
+|---|---|---|---|---|
+| `self.children.clone()` | once, unguarded | as field `children` of `Node { value: self.value, children: self.children.clone() }` | ambiguous: 61 candidates, listed in the `.rad2v` | X1, R1 |
 
-#### `impl-Drop-for-Vec-T-drop` (crate `vec`, `vec/src/lib.rt:112`)
+**Ends**
 
-`impl-Drop-for-Vec-T-drop` is a fn in crate `vec`, at `vec/src/lib.rt:112`. [F11]
+| Ends with | When | How | Ids |
+|---|---|---|---|
+| `Node { value: self.value, children: self.children.clone() }` | always | tail | X2 |
 
-The author says, of `impl-Drop-for-Vec-T`: "It terminates if dropping each element does." [A8]
+### `impl-Node-sum` (`app/src/main.rt:39`, crate `app`)
 
-It ends if this holds: `specs.All self (T-Drop.drop-total_if this-call)`. [C17]
+`impl-Node-sum` calls `len`, `at`, `sum`, and ends with `total`. [X7, X8, X9, X11]
 
-The names it uses are defined below: `All` [D4]. [C17, D4]
+**Features**
 
-If it panics, this holds: `specs.Any self (λ value. T-Drop.drop-allows this-call value panic)`. [C18]
+| Group | Feature | How it is established | Basis | Proved? |
+|---|---|---|---|---|
+| does | `impl-Node-sum` repeats `while index < self.children.len()`; it leaves the loop when `index < self.children.len()` is false. | `while index < self.children.len()` | X10 | n/a (code) |
+| may | `impl-Node-sum` is marked `#[total]`: it doesn't panic, and it ends. | `#[total]` | M4 | `verdict` |
+| may | rad2v reads `impl-Node-sum`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R12 | `verdict` |
+| may | rad2v reads `impl-Node-sum`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R13 | `verdict` |
+| may | rad2v reads `impl-Node-sum`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R14 | `verdict` |
+| status | Proved (crate verdict): `impl-Node-sum` is part of crate `app`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S3 | `verdict` |
 
-The names it uses are defined below: `Any` [D5]. [C18, D5]
+**Needs and guarantees**
 
-rad2v reads `impl-Drop-for-Vec-T-drop`'s claim as `safe`: its contract states no result, only Rattle's default promise of no undefined behavior (rule claim.safe). [R42]
+| Plain words | Original clause | Definitions | Ids |
+|---|---|---|---|
+| It needs: `specs.sum self.now` is less than `256`. (template) | `requires { specs.sum self.now < 256 }` | `sum` [D2] | C3, D2 |
+| When it returns: the result is `specs.sum self.now`. (template) | `ensures { result ≡ specs.sum self.now }` | `sum` [D2] | C4, D2 |
 
-rad2v reads `impl-Drop-for-Vec-T-drop`'s behavior as `may-panic-may-not-end`: it may panic, and it may run forever (rule behavior.may-panic-may-not-end). [R43]
+**Calls**
 
-rad2v reads `impl-Drop-for-Vec-T-drop`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). [R44]
+| Call | When | Result | Resolution | Ids |
+|---|---|---|---|---|
+| `self.children.len()` | once, unguarded | in the condition `index < self.children.len()` | ambiguous: 98 candidates, listed in the `.rad2v` | X7, R9 |
+| `self.children.at(index)` | in each iteration of `while index < self.children.len()` | and calls `.sum` on its result in `self.children.at(index).sum()` | ambiguous: 5 candidates, listed in the `.rad2v` | X8, R10 |
+| `self.children.at(index).sum()` | in each iteration of `while index < self.children.len()` | in the value assigned to `total` | ambiguous: 2 candidates, listed in the `.rad2v` | X9, R11 |
 
-rad2v notes of `impl-Drop-for-Vec-T-drop` the deduction `conditional`: it panics, or ends, only under a condition that its clauses state (REFERENCE.md:190-191) (rule deduction.conditional). [R45]
+**Ends**
 
-### Definitions the contracts use
+| Ends with | When | How | Ids |
+|---|---|---|---|
+| `total` | after the loop `while index < self.children.len()` ends | tail | X11 |
 
-Each definition is shown once, in the order rad2v reached it from the clauses, to depth 3; the block under each is the original text. [G2]
+**Values and data flow**
 
-#### `node`
+| Name | Where its value comes from, and where it goes | Ids |
+|---|---|---|
+| `total` | `total` is bound to `self.value`; it is used in the returned value `total`. | V2 |
+| `index` | `index` starts as `0`; it is used in the condition `index < self.children.len()`, and in `self.children.at(index).sum()`. | V3 |
+| `total` | `total` is set to `total + self.children.at(index).sum()`, which reads `index`. | V4 |
+| `index` | `index` is set to `index + 1`; `index` is in the condition of `while index < self.children.len()`. | V5 |
 
-`node` is defined at `app/specs/Lib.antt:21`, depth 0 from a clause, as the block below shows. [D6]
+### `impl-Clone-for-Vec-T-clone` (`vec/src/lib.rt:91`, crate `vec`)
+
+"It terminates if cloning each element does." (author's words) [A4]
+
+**Features**
+
+| Group | Feature | How it is established | Basis | Proved? |
+|---|---|---|---|---|
+| does | "It terminates if cloning each element does." (author's words) | `/// comment` | A4 | n/a (comment) |
+| does | `impl-Clone-for-Vec-T-clone` repeats `while index != len`; it leaves the loop when `index != len` is false. | `while index != len` | X63 | n/a (code) |
+| may | rad2v reads `impl-Clone-for-Vec-T-clone`'s claim as `safe`: its contract states no result, only Rattle's default promise of no undefined behavior (rule claim.safe). | rule `claim.safe` | R72 | `verdict` |
+| may | rad2v reads `impl-Clone-for-Vec-T-clone`'s behavior as `may-panic-may-not-end`: it may panic, and it may run forever (rule behavior.may-panic-may-not-end). | rule `behavior.may-panic-may-not-end` | R73 | `verdict` |
+| may | rad2v reads `impl-Clone-for-Vec-T-clone`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R74 | `verdict` |
+| status | Proved (crate verdict): `impl-Clone-for-Vec-T-clone` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S11 | `verdict` |
+
+**Needs and guarantees**
+
+| Plain words | Original clause | Definitions | Ids |
+|---|---|---|---|
+| It ends if: `specs.All self.now λ x. T-Clone.clone-total_if this-call (record { now = x })` (original). | `total_if { specs.All self.now λ x. T-Clone.clone-total_if this-call (record { now = x }) }` | `All` [D5] | C16, D5 |
+| It may panic only if: `specs.Any self.now λ x. T-Clone.clone-allows this-call (record { now = x }) panic` (original). | `panics_only_if { specs.Any self.now λ x. T-Clone.clone-allows this-call (record { now = x }) panic }` | `Any` [D6] | C17, D6 |
+
+**Calls**
+
+| Call | When | Result | Resolution | Ids |
+|---|---|---|---|---|
+| `allocate::<T>(len)` | once, unguarded | and binds its result to `buffer` | external | X57, R66 |
+| `self.at(index)` | in each iteration of `while index != len` | in the argument `self.at(index)` of `T::clone` | resolved to `impl-Vec-T-at` | X58, R68 |
+| `T::clone(self.at(index))` | in each iteration of `while index != len` | and binds its result to `element` | resolved to `impl-Clone-for-Vec-T-clone` | X59, R67 |
+| `buffer.as_ptr()` | in each iteration of `while index != len` | in the argument `buffer.as_ptr().add(index)` of `ptr::write` | ambiguous: 11 candidates, listed in the `.rad2v` | X60, R70 |
+| `buffer.as_ptr().add(index)` | in each iteration of `while index != len` | in the argument `buffer.as_ptr().add(index)` of `ptr::write` | ambiguous: 24 candidates, listed in the `.rad2v` | X61, R71 |
+| `ptr::write(buffer.as_ptr().add(index), element)` | in each iteration of `while index != len` | and does not use its result | resolved (library) | X62, R69 |
+
+**Ends**
+
+| Ends with | When | How | Ids |
+|---|---|---|---|
+| `Vec { buffer, capacity: len, len }` | after the loop `while index != len` ends | tail | X64 |
+
+**Values and data flow**
+
+| Name | Where its value comes from, and where it goes | Ids |
+|---|---|---|
+| `len` | `len` is bound to `self.len`; it is used in the argument `len` of `allocate`, in the condition `index != len`, in `Vec { buffer, capacity: len, len }`. | V19 |
+| `buffer` | `buffer` is the result of `allocate::<T>(len)`, known only at run time; it is used in the argument `buffer.as_ptr().add(index)` of `ptr::write`, and in `Vec { buffer, capacity: len, len }`. | V20 |
+| `index` | `index` starts as `0`; it is used in the condition `index != len`, in the argument `self.at(index)` of `T::clone`, in the argument `buffer.as_ptr().add(index)` of `ptr::write`. | V21 |
+| `element` | `element` is the result of `T::clone(self.at(index))`, known only at run time; it is used in the argument `element` of `ptr::write`. | V22 |
+| `index` | `index` is set to `index + 1`; `index` is in the condition of `while index != len`. | V23 |
+
+### `impl-Drop-for-Vec-T-drop` (`vec/src/lib.rt:112`, crate `vec`)
+
+"It terminates if dropping each element does." (author's words) [A5]
+
+**Features**
+
+| Group | Feature | How it is established | Basis | Proved? |
+|---|---|---|---|---|
+| does | "It terminates if dropping each element does." (author's words) | `/// comment` | A5 | n/a (comment) |
+| does | `impl-Drop-for-Vec-T-drop` repeats `while index != len`; it leaves the loop when `index != len` is false. | `while index != len` | X70 | n/a (code) |
+| may | rad2v reads `impl-Drop-for-Vec-T-drop`'s claim as `safe`: its contract states no result, only Rattle's default promise of no undefined behavior (rule claim.safe). | rule `claim.safe` | R79 | `verdict` |
+| may | rad2v reads `impl-Drop-for-Vec-T-drop`'s behavior as `may-panic-may-not-end`: it may panic, and it may run forever (rule behavior.may-panic-may-not-end). | rule `behavior.may-panic-may-not-end` | R80 | `verdict` |
+| may | rad2v reads `impl-Drop-for-Vec-T-drop`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R81 | `verdict` |
+| status | Proved (crate verdict): `impl-Drop-for-Vec-T-drop` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S12 | `verdict` |
+
+**Needs and guarantees**
+
+| Plain words | Original clause | Definitions | Ids |
+|---|---|---|---|
+| It ends if: `specs.All self (T-Drop.drop-total_if this-call)` (original). | `total_if { specs.All self (T-Drop.drop-total_if this-call) }` | `All` [D5] | C18, D5 |
+| It may panic only if: `specs.Any self (λ value. T-Drop.drop-allows this-call value panic)` (original). | `panics_only_if { specs.Any self (λ value. T-Drop.drop-allows this-call value panic) }` | `Any` [D6] | C19, D6 |
+
+**Calls**
+
+| Call | When | Result | Resolution | Ids |
+|---|---|---|---|---|
+| `buffer.as_ptr()` | in each iteration of `while index != len` | in the argument `buffer.as_ptr().add(index)` of `ptr::drop_in_place` | ambiguous: 11 candidates, listed in the `.rad2v` | X66, R76 |
+| `buffer.as_ptr().add(index)` | in each iteration of `while index != len` | in the argument `buffer.as_ptr().add(index)` of `ptr::drop_in_place` | ambiguous: 24 candidates, listed in the `.rad2v` | X67, R77 |
+| `ptr::drop_in_place(buffer.as_ptr().add(index))` | in each iteration of `while index != len` | and does not use its result | resolved (library) | X68, R75 |
+| `deallocate(buffer, capacity)` | after the loop `while index != len` ends | and does not use its result | external | X69, R78 |
+
+**Ends**
+
+| Ends with | When | How | Ids |
+|---|---|---|---|
+| `()` | after the loop `while index != len` ends | tail | X71 |
+
+**Values and data flow**
+
+| Name | Where its value comes from, and where it goes | Ids |
+|---|---|---|
+| `buffer` | `buffer` is bound to `*self` through the pattern `Vec { buffer, capacity, len }`; it is used in the argument `buffer.as_ptr().add(index)` of `ptr::drop_in_place`, and in the argument `buffer` of `deallocate`. | V24 |
+| `capacity` | `capacity` is bound to `*self` through the pattern `Vec { buffer, capacity, len }`; it is used in the argument `capacity` of `deallocate`. | V25 |
+| `len` | `len` is bound to `*self` through the pattern `Vec { buffer, capacity, len }`; it is used in the condition `index != len`. | V26 |
+| `index` | `index` starts as `0`; it is used in the condition `index != len`, and in the argument `buffer.as_ptr().add(index)` of `ptr::drop_in_place`. | V27 |
+| `index` | `index` is set to `index + 1`; `index` is in the condition of `while index != len`. | V28 |
+
+## 3. Proof and evidence
+
+A proof is per crate: a function shows `verdict` when its crate's verdict build succeeded. [G2]
+
+### Crate `app`
+
+Proved (crate verdict): the verdict build of crate `app` succeeded, so every function in it that the build covers is proved against its contract. Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. [S13]
+
+| Function | Status | Evidence | Ids |
+|---|---|---|---|
+| `impl-Clone-for-Node-clone` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F1, S1 |
+| `impl-Node-new` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F2, S2 |
+| `impl-Node-sum` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F3, S3 |
+| `main` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F4, S4 |
+
+### Crate `vec`
+
+Proved (crate verdict): the verdict build of crate `vec` succeeded, so every function in it that the build covers is proved against its contract. Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. [S14]
+
+| Function | Status | Evidence | Ids |
+|---|---|---|---|
+| `impl-Vec-T-new` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F5, S5 |
+| `impl-Vec-T-len` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F6, S6 |
+| `impl-Vec-T-push` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F7, S7 |
+| `impl-Vec-T-pop` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F8, S8 |
+| `impl-Vec-T-at` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F9, S9 |
+| `impl-Vec-T-at_mut` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F10, S10 |
+| `impl-Clone-for-Vec-T-clone` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F11, S11 |
+| `impl-Drop-for-Vec-T-drop` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F12, S12 |
+
+Rattle's library: rad2v reads its contracts, not its proof status. The processes call: `ptr-read`, `ptr-copy_nonoverlapping`, `ptr-write`. [S15, S16, S17]
+
+## 4. Where to look
+
+- Ambiguous call: `impl-Clone-for-Node-clone` calls `clone`, which 61 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R1]
+- Ambiguous call: `impl-Node-sum` calls `len`, which 98 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R9]
+- Ambiguous call: `impl-Node-sum` calls `at`, which 5 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R10]
+- Ambiguous call: `impl-Node-sum` calls `sum`, which 2 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R11]
+- Ambiguous call: `main` calls `push`, which 12 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R16]
+- Ambiguous call: `main` calls `push`, which 12 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R18]
+- Ambiguous call: `main` calls `clone`, which 61 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R20]
+- Ambiguous call: `main` calls `at_mut`, which 4 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R21]
+- Ambiguous call: `main` calls `push`, which 12 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R22]
+- Ambiguous call: `main` calls `clone`, which 61 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R23]
+- Ambiguous call: `main` calls `at_mut`, which 4 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R24]
+- Ambiguous call: `main` calls `at_mut`, which 4 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R25]
+- Ambiguous call: `main` calls `sum`, which 2 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R26]
+- Ambiguous call: `main` calls `sum`, which 2 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R27]
+- Ambiguous call: `impl-Vec-T-push` calls `as_ptr`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R40]
+- Ambiguous call: `impl-Vec-T-push` calls `as_ptr`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R41]
+- Ambiguous call: `impl-Vec-T-push` calls `as_ptr`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R44]
+- Ambiguous call: `impl-Vec-T-push` calls `add`, which 24 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R45]
+- Ambiguous call: `impl-Vec-T-pop` calls `as_ptr`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R51]
+- Ambiguous call: `impl-Vec-T-pop` calls `add`, which 24 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R52]
+- Ambiguous call: `impl-Vec-T-at` calls `as_ptr`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R56]
+- Ambiguous call: `impl-Vec-T-at` calls `add`, which 24 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R57]
+- Ambiguous call: `impl-Vec-T-at_mut` calls `as_ptr`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R61]
+- Ambiguous call: `impl-Vec-T-at_mut` calls `add`, which 24 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R62]
+- Ambiguous call: `impl-Clone-for-Vec-T-clone` calls `as_ptr`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R70]
+- Ambiguous call: `impl-Clone-for-Vec-T-clone` calls `add`, which 24 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R71]
+- Ambiguous call: `impl-Drop-for-Vec-T-drop` calls `as_ptr`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R76]
+- Ambiguous call: `impl-Drop-for-Vec-T-drop` calls `add`, which 24 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R77]
+
+## 5. How to read this
+
+- The story, top-down, says what the system does and walks each process part by part; the parts view gives each function's features, contract, calls and ends as tables. [G3]
+- Every sentence and row ends with fact ids: A author's comment, C clause, M mark, D definition, S status, F function, K crate, R derived by a rule, X control (the body's code), V value or data flow, G a rule of rad2v. The fact index lists them. [G4]
+- A feature says where its words come from: template (a fixed pattern on the fact's content), author's words (a comment, which nothing checks), model-worded (a language model's wording, checked for ids and contradictions), or original. [G5]
+- Conditions, values and expressions from the source are quoted as code, never paraphrased. A value known only at run time is said to be so. [G6]
+- Proved? is the function's status: `verdict` means its crate's verdict build succeeded. Code facts (X, V) say what the body does; the proof says the body meets the contract. [G7]
+- rad2v infers no types and does not track aliases, fields, references or flow between functions; an ambiguous call may hide steps. [G8]
+
+## Appendix A. Definitions
+
+#### The authors' other notes on the project
+
+"antt has no nested data types, so a node's children are a list of their own kind." (`app/specs/Lib.antt:4`) (author's words) [A6]
+
+"A vector owns one allocation, which has its elements and then room for more." (`vec/specs/Buffer.antt:4`) (author's words) [A7]
+
+"How a contract speaks of a list's elements." (`vec/specs/Elements.antt:4`) (author's words) [A8]
+
+#### `node` (`app/specs/Lib.antt:21`)
 
 ```antt
 abbrev pub node : (value : ℕ) (children : List Node) → Node
 node value children = record { value = value; children = forest children }
 ```
 
-It uses `List` [D7], `Node` [D8], `forest` [D9]. [D6, D7, D8, D9]
-
-#### `sum`
-
-`sum` is defined at `app/specs/Lib.antt:28`, depth 0 from a clause, as the block below shows. [D3]
+#### `sum` (`app/specs/Lib.antt:28`)
 
 ```antt
 abbrev pub sum : Node → ℕ
 sum it = it.value + total it.children
 ```
 
-It uses `Node` [D8], `total` [D10]. [D3, D8, D10]
-
-#### `Node`
-
-`Node` is defined at `app/specs/Lib.antt:13`, depth 1 from a clause, as the block below shows. [D8]
+#### `Node` (`app/specs/Lib.antt:13`)
 
 ```antt
 pub record Node : Type 0 where
@@ -260,11 +707,7 @@ pub record Node : Type 0 where
   pub children : Forest
 ```
 
-It uses `Forest` [D11]. [D8, D11]
-
-#### `forest`
-
-`forest` is defined at `app/specs/Lib.antt:17`, depth 1 from a clause, as the block below shows. [D9]
+#### `forest` (`app/specs/Lib.antt:17`)
 
 ```antt
 abbrev pub forest : List Node → Forest
@@ -272,13 +715,7 @@ forest [] = empty
 forest (node ∷ rest) = first node.value node.children (forest rest)
 ```
 
-It uses `Forest` [D11], `List` [D7], `Node` [D8], `[]` [D7], `empty` [D11], `first` [D11], `node` [D6], `node.children` [D6], `node.value` [D6]. [D9, D11, D7, D8, D6]
-
-rad2v stops unfolding at `forest` (a name it uses leads back to a definition on its own path). [D9, G2]
-
-#### `total`
-
-`total` is defined at `app/specs/Lib.antt:24`, depth 1 from a clause, as the block below shows. [D10]
+#### `total` (`app/specs/Lib.antt:24`)
 
 ```antt
 abbrev pub total : Forest → ℕ
@@ -286,11 +723,7 @@ total empty = 0
 total (first value children rest) = value + total children + total rest
 ```
 
-It uses `Forest` [D11], `empty` [D11], `first` [D11]. [D10, D11]
-
-#### `Forest`
-
-`Forest` is defined at `app/specs/Lib.antt:9`, depth 2 from a clause, as the block below shows. [D11]
+#### `Forest` (`app/specs/Lib.antt:9`)
 
 ```antt
 pub data Forest : Type 0 where
@@ -298,615 +731,304 @@ pub data Forest : Type 0 where
   first : (value : ℕ) (children rest : Forest) → Forest
 ```
 
-#### `All`
-
-`All` is defined at `vec/specs/Elements.antt:15`, depth 0 from a clause, as the block below shows. [D4]
+#### `All` (`vec/specs/Elements.antt:15`)
 
 ```antt
 abbrev pub All {ℓ} : {A : Type 0} → List A → (A → Type ℓ) → Type ℓ
 All {A} list P = (index : ℕ) (x : A) → IsAt list index x → P x
 ```
 
-It uses `IsAt` [D1], `List` [D7]. [D4, D1, D7]
-
-#### `Any`
-
-`Any` is defined at `vec/specs/Elements.antt:18`, depth 0 from a clause, as the block below shows. [D5]
+#### `Any` (`vec/specs/Elements.antt:18`)
 
 ```antt
 abbrev pub Any {ℓ} : {A : Type 0} → List A → (A → Type ℓ) → Type ℓ
 Any {A} list P = (index : ℕ) × (x : A) × IsAt list index x × P x
 ```
 
-It uses `IsAt` [D1], `List` [D7]. [D5, D1, D7]
-
-#### `IsAt`
-
-`IsAt` is defined at `vec/specs/Elements.antt:12`, depth 0 from a clause, as the block below shows. [D1]
+#### `IsAt` (`vec/specs/Elements.antt:12`)
 
 ```antt
 abbrev pub IsAt : {A : Type 0} → List A → (index : ℕ) → A → Type 0
 IsAt list index x = get_elem? list index ≡ some x
 ```
 
-It uses `List` [D7], `get_elem?` [D12], `some` [D13]. [D1, D7, D12, D13]
+In words: `get_elem? list index` is `some x`. [D3]
 
-These names come from AnTT's logic libraries and are not unfolded: `List` (`@rattle/antt/lib/src/List/Defs.antt:36`) [D7], `set` (`@rattle/antt/lib/native/src/List.antt:49`) [D2], `get_elem?` (`@rattle/antt/lib/native/src/List.antt:34`) [D12], `Option` (`@rattle/antt/lib/src/Option.antt:25`) [D13]. [D7, D2, D12, D13, G2]
-
-## 3. How it works
-
-### Process of `main` (crate `app`)
-
-The process of `main` has 5 step(s); 1 call(s) go outside what rad2v read and 10 are ambiguous. [R46]
-
-#### Step 1: `main` (project, `app/src/main.rt:54`)
-
-Step 1 (depth 0): `main` in crate `app` (project). `main` is a fn in crate `app`, at `app/src/main.rt:54`. [R47, F1]
-
-What it guarantees: If it returns, this holds: `result ≡ 33`. [C1]
-
-What it may do: rad2v reads `main`'s behavior as `total`: it never panics, and it ends (rule behavior.total). rad2v reads `main`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). [R5, R6]
-
-`main` calls `impl-Node-new` (rule call.resolved). [R48]
-
-`main` calls `push`, one of 12 candidates: `vec-gap-impl-Gap-T-A-push` (@rattle/rattle/library/alloc), `vec-impl-Vec-T-A-push` (@rattle/rattle/library/alloc), `collections-binary_heap-impl-BinaryHeap-T-push` (@rattle/rattle/library/std), `collections-btree_map-row-impl-Row-K-V-push` (@rattle/rattle/library/std), `ffi-os_string-impl-OsString-push` (@rattle/rattle/library/std), `fmt-formatter-impl-Formatter-push` (@rattle/rattle/library/std), `lang-rust-collections-binary_heap-impl-BinaryHeap-T-push` (@rattle/rattle/library/std), `net-show-impl-Text-push` (@rattle/rattle/library/std), and 4 more (all in `story.json`) (rule call.ambiguous). [R49]
-
-`main` calls `impl-Node-new` (rule call.resolved). [R50]
-
-`main` calls `push`, one of 12 candidates: `vec-gap-impl-Gap-T-A-push` (@rattle/rattle/library/alloc), `vec-impl-Vec-T-A-push` (@rattle/rattle/library/alloc), `collections-binary_heap-impl-BinaryHeap-T-push` (@rattle/rattle/library/std), `collections-btree_map-row-impl-Row-K-V-push` (@rattle/rattle/library/std), `ffi-os_string-impl-OsString-push` (@rattle/rattle/library/std), `fmt-formatter-impl-Formatter-push` (@rattle/rattle/library/std), `lang-rust-collections-binary_heap-impl-BinaryHeap-T-push` (@rattle/rattle/library/std), `net-show-impl-Text-push` (@rattle/rattle/library/std), and 4 more (all in `story.json`) (rule call.ambiguous). [R51]
-
-`main` calls `impl-Node-new` (rule call.resolved). [R52]
-
-`main` calls `clone`, one of 61 candidates: `boxed-impl-Clone-for-Box-T-clone` (@rattle/rattle/library/alloc), `boxed-slice-impl-Clone-for-BoxSlice-T-clone` (@rattle/rattle/library/alloc), `boxed-text-impl-Clone-for-BoxStr-clone` (@rattle/rattle/library/alloc), `pin-impl-Clone-for-PinBox-T-clone` (@rattle/rattle/library/alloc), `vec-impl-Clone-for-Header-T-clone` (@rattle/rattle/library/alloc), `vec-impl-Clone-for-Vec-T-A-clone` (@rattle/rattle/library/alloc), `vec-into_iter-impl-Clone-for-IntoIter-T-A-clone` (@rattle/rattle/library/alloc), `array-iter-impl-Clone-for-IntoIter-T-N-clone` (@rattle/rattle/library/core), and 53 more (all in `story.json`) (rule call.ambiguous). [R53]
-
-`main` calls `at_mut`, one of 4 candidates: `vec-block-impl-Slots-T-at_mut` (@rattle/rattle/library/alloc), `collections-btree_map-row-impl-Row-K-V-at_mut` (@rattle/rattle/library/std), `collections-hash_map-slots-impl-RawMap-K-V-at_mut` (@rattle/rattle/library/std), `impl-Vec-T-at_mut` (vec) (rule call.ambiguous). [R54]
-
-`main` calls `push`, one of 12 candidates: `vec-gap-impl-Gap-T-A-push` (@rattle/rattle/library/alloc), `vec-impl-Vec-T-A-push` (@rattle/rattle/library/alloc), `collections-binary_heap-impl-BinaryHeap-T-push` (@rattle/rattle/library/std), `collections-btree_map-row-impl-Row-K-V-push` (@rattle/rattle/library/std), `ffi-os_string-impl-OsString-push` (@rattle/rattle/library/std), `fmt-formatter-impl-Formatter-push` (@rattle/rattle/library/std), `lang-rust-collections-binary_heap-impl-BinaryHeap-T-push` (@rattle/rattle/library/std), `net-show-impl-Text-push` (@rattle/rattle/library/std), and 4 more (all in `story.json`) (rule call.ambiguous). [R55]
-
-`main` calls `clone`, one of 61 candidates: `boxed-impl-Clone-for-Box-T-clone` (@rattle/rattle/library/alloc), `boxed-slice-impl-Clone-for-BoxSlice-T-clone` (@rattle/rattle/library/alloc), `boxed-text-impl-Clone-for-BoxStr-clone` (@rattle/rattle/library/alloc), `pin-impl-Clone-for-PinBox-T-clone` (@rattle/rattle/library/alloc), `vec-impl-Clone-for-Header-T-clone` (@rattle/rattle/library/alloc), `vec-impl-Clone-for-Vec-T-A-clone` (@rattle/rattle/library/alloc), `vec-into_iter-impl-Clone-for-IntoIter-T-A-clone` (@rattle/rattle/library/alloc), `array-iter-impl-Clone-for-IntoIter-T-N-clone` (@rattle/rattle/library/core), and 53 more (all in `story.json`) (rule call.ambiguous). [R56]
-
-`main` calls `at_mut`, one of 4 candidates: `vec-block-impl-Slots-T-at_mut` (@rattle/rattle/library/alloc), `collections-btree_map-row-impl-Row-K-V-at_mut` (@rattle/rattle/library/std), `collections-hash_map-slots-impl-RawMap-K-V-at_mut` (@rattle/rattle/library/std), `impl-Vec-T-at_mut` (vec) (rule call.ambiguous). [R57]
-
-`main` calls `at_mut`, one of 4 candidates: `vec-block-impl-Slots-T-at_mut` (@rattle/rattle/library/alloc), `collections-btree_map-row-impl-Row-K-V-at_mut` (@rattle/rattle/library/std), `collections-hash_map-slots-impl-RawMap-K-V-at_mut` (@rattle/rattle/library/std), `impl-Vec-T-at_mut` (vec) (rule call.ambiguous). [R58]
-
-`main` calls `sum`, one of 2 candidates: `iter-iterator-Iterator-sum` (@rattle/rattle/library/core), `impl-Node-sum` (app) (rule call.ambiguous). [R59]
-
-`main` calls `sum`, one of 2 candidates: `iter-iterator-Iterator-sum` (@rattle/rattle/library/core), `impl-Node-sum` (app) (rule call.ambiguous). [R60]
-
-Proved (crate verdict): `main` is part of crate `app`, whose verdict build succeeded. [S1]
-
-#### Step 2: `impl-Node-new` (project, `app/src/main.rt:32`)
-
-Step 2 (depth 1): `impl-Node-new` in crate `app` (project). `impl-Node-new` is a fn in crate `app`, at `app/src/main.rt:32`. [R61, F12]
-
-What it guarantees: If it returns, this holds: `result ≡ specs.node value []`. [C19, D6]
-
-What it may do: rad2v reads `impl-Node-new`'s behavior as `total`: it never panics, and it ends (rule behavior.total). rad2v reads `impl-Node-new`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). [R63, R64]
-
-`impl-Node-new` calls `impl-Vec-T-new` (rule call.resolved). [R65]
-
-Proved (crate verdict): `impl-Node-new` is part of crate `app`, whose verdict build succeeded. [S2]
-
-#### Step 3: `impl-Vec-T-new` (project, `vec/src/lib.rt:26`)
-
-Step 3 (depth 2): `impl-Vec-T-new` in crate `vec` (project). `impl-Vec-T-new` is a fn in crate `vec`, at `vec/src/lib.rt:26`. [R66, F5]
-
-What it guarantees: If it returns, this holds: `result ≡ []`. [C8]
-
-What it may do: rad2v reads `impl-Vec-T-new`'s behavior as `total`: it never panics, and it ends (rule behavior.total). rad2v reads `impl-Vec-T-new`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). [R21, R22]
-
-`impl-Vec-T-new` calls `allocate`, which is outside what rad2v read (rule call.external). [R67]
-
-Proved (crate verdict): `impl-Vec-T-new` is part of crate `vec`, whose verdict build succeeded. [S3]
-
-Step 4 (depth 1): `impl-Node-new` again; it is shown above. [R68]
-
-Step 5 (depth 1): `impl-Node-new` again; it is shown above. [R69]
-
-### Process of `impl-Vec-T-at` (crate `vec`)
-
-The process of `impl-Vec-T-at` has 1 step(s); 0 call(s) go outside what rad2v read and 2 are ambiguous. [R70]
-
-#### Step 1: `impl-Vec-T-at` (project, `vec/src/lib.rt:68`)
-
-Step 1 (depth 0): `impl-Vec-T-at` in crate `vec` (project). `impl-Vec-T-at` is a fn in crate `vec`, at `vec/src/lib.rt:68`. [R71, F2]
-
-What it needs: The caller must ensure, before each call: `index < length self.now`. [C2]
-
-What it guarantees: If it returns, this holds: `specs.IsAt self.now index result.now`. [C3, D1]
-
-What it may do: rad2v reads `impl-Vec-T-at`'s behavior as `total`: it never panics, and it ends (rule behavior.total). rad2v reads `impl-Vec-T-at`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). [R9, R10]
-
-`impl-Vec-T-at` calls `as_ptr`, one of 11 candidates: `cell-plain_cell-impl-Cell-T-as_ptr` (@rattle/rattle/library/core), `mem-maybe_uninit-impl-MaybeUninit-T-as_ptr` (@rattle/rattle/library/core), `ptr-impl-NonNull-T-as_ptr` (@rattle/rattle/library/core), `ptr-references-impl-Atomic-T-as_ptr` (@rattle/rattle/library/core), `slice-impl-RefSlice-a-T-as_ptr` (@rattle/rattle/library/core), `str-edges-impl-RefStr-a-as_ptr` (@rattle/rattle/library/core), `ffi-c_string-impl-RefCStr-a-as_ptr` (@rattle/rattle/library/std), `rc-counts-impl-Counts-a-T-as_ptr` (@rattle/rattle/library/std), and 3 more (all in `story.json`) (rule call.ambiguous). [R72]
-
-`impl-Vec-T-at` calls `add`, one of 24 candidates: `num-elementary-double-impl-Double-add` (@rattle/rattle/library/core), `ops-add-Add-add` (@rattle/rattle/library/core), `ops-add-impl-Add-for-f32-add` (@rattle/rattle/library/core), `ops-add-impl-Add-for-f64-add` (@rattle/rattle/library/core), `ops-add-impl-Add-for-i128-add` (@rattle/rattle/library/core), `ops-add-impl-Add-for-i16-add` (@rattle/rattle/library/core), `ops-add-impl-Add-for-i32-add` (@rattle/rattle/library/core), `ops-add-impl-Add-for-i64-add` (@rattle/rattle/library/core), and 16 more (all in `story.json`) (rule call.ambiguous). [R73]
-
-Proved (crate verdict): `impl-Vec-T-at` is part of crate `vec`, whose verdict build succeeded. [S4]
-
-### Process of `impl-Vec-T-at_mut` (crate `vec`)
-
-The process of `impl-Vec-T-at_mut` has 1 step(s); 0 call(s) go outside what rad2v read and 2 are ambiguous. [R74]
-
-#### Step 1: `impl-Vec-T-at_mut` (project, `vec/src/lib.rt:77`)
-
-Step 1 (depth 0): `impl-Vec-T-at_mut` in crate `vec` (project). `impl-Vec-T-at_mut` is a fn in crate `vec`, at `vec/src/lib.rt:77`. [R75, F3]
-
-The author says, of `impl-Vec-T-at_mut`: "The vector gets back whatever the caller leaves behind the reference." [A6]
-
-What it needs: The caller must ensure, before each call: `index < length self.old`. [C4]
-
-What it guarantees: If it returns, this holds (named `is_element`): `specs.IsAt self.old index result.old`. [C5, D1]
-
-What it guarantees: If it returns, this holds (named `writes_back`): `self.new ≡ specs.set self.old index result.new`. [C6, D2]
-
-What it may do: rad2v reads `impl-Vec-T-at_mut`'s behavior as `total`: it never panics, and it ends (rule behavior.total). rad2v reads `impl-Vec-T-at_mut`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). [R13, R14]
-
-`impl-Vec-T-at_mut` calls `as_ptr`, one of 11 candidates: `cell-plain_cell-impl-Cell-T-as_ptr` (@rattle/rattle/library/core), `mem-maybe_uninit-impl-MaybeUninit-T-as_ptr` (@rattle/rattle/library/core), `ptr-impl-NonNull-T-as_ptr` (@rattle/rattle/library/core), `ptr-references-impl-Atomic-T-as_ptr` (@rattle/rattle/library/core), `slice-impl-RefSlice-a-T-as_ptr` (@rattle/rattle/library/core), `str-edges-impl-RefStr-a-as_ptr` (@rattle/rattle/library/core), `ffi-c_string-impl-RefCStr-a-as_ptr` (@rattle/rattle/library/std), `rc-counts-impl-Counts-a-T-as_ptr` (@rattle/rattle/library/std), and 3 more (all in `story.json`) (rule call.ambiguous). [R76]
-
-`impl-Vec-T-at_mut` calls `add`, one of 24 candidates: `num-elementary-double-impl-Double-add` (@rattle/rattle/library/core), `ops-add-Add-add` (@rattle/rattle/library/core), `ops-add-impl-Add-for-f32-add` (@rattle/rattle/library/core), `ops-add-impl-Add-for-f64-add` (@rattle/rattle/library/core), `ops-add-impl-Add-for-i128-add` (@rattle/rattle/library/core), `ops-add-impl-Add-for-i16-add` (@rattle/rattle/library/core), `ops-add-impl-Add-for-i32-add` (@rattle/rattle/library/core), `ops-add-impl-Add-for-i64-add` (@rattle/rattle/library/core), and 16 more (all in `story.json`) (rule call.ambiguous). [R77]
-
-Proved (crate verdict): `impl-Vec-T-at_mut` is part of crate `vec`, whose verdict build succeeded. [S5]
-
-### Process of `impl-Vec-T-len` (crate `vec`)
-
-The process of `impl-Vec-T-len` has 1 step(s); 0 call(s) go outside what rad2v read and 0 are ambiguous. [R78]
-
-#### Step 1: `impl-Vec-T-len` (project, `vec/src/lib.rt:33`)
-
-Step 1 (depth 0): `impl-Vec-T-len` in crate `vec` (project). `impl-Vec-T-len` is a fn in crate `vec`, at `vec/src/lib.rt:33`. [R79, F4]
-
-What it guarantees: If it returns, this holds: `result ≡ length self.now`. [C7]
-
-What it may do: rad2v reads `impl-Vec-T-len`'s behavior as `total`: it never panics, and it ends (rule behavior.total). rad2v reads `impl-Vec-T-len`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). [R17, R18]
-
-Proved (crate verdict): `impl-Vec-T-len` is part of crate `vec`, whose verdict build succeeded. [S6]
-
-### Process of `impl-Vec-T-new` (crate `vec`)
-
-The process of `impl-Vec-T-new` has 1 step(s); 1 call(s) go outside what rad2v read and 0 are ambiguous. [R80]
-
-#### Step 1: `impl-Vec-T-new` (project, `vec/src/lib.rt:26`)
-
-Step 1 (depth 0): `impl-Vec-T-new` in crate `vec` (project). `impl-Vec-T-new` is a fn in crate `vec`, at `vec/src/lib.rt:26`. [R81, F5]
-
-What it guarantees: If it returns, this holds: `result ≡ []`. [C8]
-
-What it may do: rad2v reads `impl-Vec-T-new`'s behavior as `total`: it never panics, and it ends (rule behavior.total). rad2v reads `impl-Vec-T-new`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). [R21, R22]
-
-`impl-Vec-T-new` calls `allocate`, which is outside what rad2v read (rule call.external). [R67]
-
-Proved (crate verdict): `impl-Vec-T-new` is part of crate `vec`, whose verdict build succeeded. [S3]
-
-### Process of `impl-Vec-T-pop` (crate `vec`)
-
-The process of `impl-Vec-T-pop` has 2 step(s); 0 call(s) go outside what rad2v read and 2 are ambiguous. [R82]
-
-#### Step 1: `impl-Vec-T-pop` (project, `vec/src/lib.rt:56`)
-
-Step 1 (depth 0): `impl-Vec-T-pop` in crate `vec` (project). `impl-Vec-T-pop` is a fn in crate `vec`, at `vec/src/lib.rt:56`. [R83, F6]
-
-What it guarantees: If it returns, this holds (named `if_empty`): `result ≡ None → (self.old ≡ []) × (self.new ≡ [])`. [C9]
-
-What it guarantees: If it returns, this holds (named `otherwise_last`): `(last : T) → result ≡ Some last → self.old ≡ self.new ++ [ last ]`. [C10]
-
-What it may do: rad2v reads `impl-Vec-T-pop`'s behavior as `total`: it never panics, and it ends (rule behavior.total). rad2v reads `impl-Vec-T-pop`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). [R25, R26]
-
-`impl-Vec-T-pop` calls `ptr-read` (rule call.resolved). [R85]
-
-`impl-Vec-T-pop` calls `as_ptr`, one of 11 candidates: `cell-plain_cell-impl-Cell-T-as_ptr` (@rattle/rattle/library/core), `mem-maybe_uninit-impl-MaybeUninit-T-as_ptr` (@rattle/rattle/library/core), `ptr-impl-NonNull-T-as_ptr` (@rattle/rattle/library/core), `ptr-references-impl-Atomic-T-as_ptr` (@rattle/rattle/library/core), `slice-impl-RefSlice-a-T-as_ptr` (@rattle/rattle/library/core), `str-edges-impl-RefStr-a-as_ptr` (@rattle/rattle/library/core), `ffi-c_string-impl-RefCStr-a-as_ptr` (@rattle/rattle/library/std), `rc-counts-impl-Counts-a-T-as_ptr` (@rattle/rattle/library/std), and 3 more (all in `story.json`) (rule call.ambiguous). [R86]
-
-`impl-Vec-T-pop` calls `add`, one of 24 candidates: `num-elementary-double-impl-Double-add` (@rattle/rattle/library/core), `ops-add-Add-add` (@rattle/rattle/library/core), `ops-add-impl-Add-for-f32-add` (@rattle/rattle/library/core), `ops-add-impl-Add-for-f64-add` (@rattle/rattle/library/core), `ops-add-impl-Add-for-i128-add` (@rattle/rattle/library/core), `ops-add-impl-Add-for-i16-add` (@rattle/rattle/library/core), `ops-add-impl-Add-for-i32-add` (@rattle/rattle/library/core), `ops-add-impl-Add-for-i64-add` (@rattle/rattle/library/core), and 16 more (all in `story.json`) (rule call.ambiguous). [R87]
-
-`impl-Vec-T-pop` also uses these macros and constructors: `Some`. [R84]
-
-Proved (crate verdict): `impl-Vec-T-pop` is part of crate `vec`, whose verdict build succeeded. [S7]
-
-#### Step 2: `ptr-read` (library, `@rattle/rattle/library/core/src/ptr.rt:112`)
-
-Step 2 (depth 1): `ptr-read` in crate `@rattle/rattle/library/core` (library). `ptr-read` is a fn in crate `@rattle/rattle/library/core`, at `@rattle/rattle/library/core/src/ptr.rt:112`. [R88, F13]
-
-What it needs: It takes this raw memory from the caller (`requires*`, proved by hand): `specs.value_at T-name source model`. [C20]
-
-What it guarantees: It gives back this raw memory (`ensures*`, proved by hand): `specs.fact (result-model ≡ model)`. [C21]
-
-What it guarantees: It gives back this raw memory (`ensures*`, proved by hand): `specs.room_at T-name source`. [C22]
-
-Other clauses: It has a parameter that only clauses see, `model`: `specs.Model`. [C23]
-
-What it may do: rad2v reads `ptr-read`'s behavior as `total`: it never panics, and it ends (rule behavior.total). rad2v reads `ptr-read`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). [R90, R91]
-
-library: status not ingested. `ptr-read` is in Rattle's library; rad2v reads its contract but not its proof status. [S8]
-
-### Process of `impl-Vec-T-push` (crate `vec`)
-
-The process of `impl-Vec-T-push` has 3 step(s); 2 call(s) go outside what rad2v read and 4 are ambiguous. [R92]
-
-#### Step 1: `impl-Vec-T-push` (project, `vec/src/lib.rt:40`)
-
-Step 1 (depth 0): `impl-Vec-T-push` in crate `vec` (project). `impl-Vec-T-push` is a fn in crate `vec`, at `vec/src/lib.rt:40`. [R93, F7]
-
-What it guarantees: If it returns, this holds: `self.new ≡ self.old ++ [ value ]`. [C11]
-
-What it may do: rad2v reads `impl-Vec-T-push`'s behavior as `total`: it never panics, and it ends (rule behavior.total). rad2v reads `impl-Vec-T-push`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). [R29, R30]
-
-`impl-Vec-T-push` calls `allocate`, which is outside what rad2v read (rule call.external). [R94]
-
-`impl-Vec-T-push` calls `ptr-copy_nonoverlapping` (rule call.resolved). [R95]
-
-`impl-Vec-T-push` calls `as_ptr`, one of 11 candidates: `cell-plain_cell-impl-Cell-T-as_ptr` (@rattle/rattle/library/core), `mem-maybe_uninit-impl-MaybeUninit-T-as_ptr` (@rattle/rattle/library/core), `ptr-impl-NonNull-T-as_ptr` (@rattle/rattle/library/core), `ptr-references-impl-Atomic-T-as_ptr` (@rattle/rattle/library/core), `slice-impl-RefSlice-a-T-as_ptr` (@rattle/rattle/library/core), `str-edges-impl-RefStr-a-as_ptr` (@rattle/rattle/library/core), `ffi-c_string-impl-RefCStr-a-as_ptr` (@rattle/rattle/library/std), `rc-counts-impl-Counts-a-T-as_ptr` (@rattle/rattle/library/std), and 3 more (all in `story.json`) (rule call.ambiguous). [R96]
-
-`impl-Vec-T-push` calls `as_ptr`, one of 11 candidates: `cell-plain_cell-impl-Cell-T-as_ptr` (@rattle/rattle/library/core), `mem-maybe_uninit-impl-MaybeUninit-T-as_ptr` (@rattle/rattle/library/core), `ptr-impl-NonNull-T-as_ptr` (@rattle/rattle/library/core), `ptr-references-impl-Atomic-T-as_ptr` (@rattle/rattle/library/core), `slice-impl-RefSlice-a-T-as_ptr` (@rattle/rattle/library/core), `str-edges-impl-RefStr-a-as_ptr` (@rattle/rattle/library/core), `ffi-c_string-impl-RefCStr-a-as_ptr` (@rattle/rattle/library/std), `rc-counts-impl-Counts-a-T-as_ptr` (@rattle/rattle/library/std), and 3 more (all in `story.json`) (rule call.ambiguous). [R97]
-
-`impl-Vec-T-push` calls `deallocate`, which is outside what rad2v read (rule call.external). [R98]
-
-`impl-Vec-T-push` calls `ptr-write` (rule call.resolved). [R99]
-
-`impl-Vec-T-push` calls `as_ptr`, one of 11 candidates: `cell-plain_cell-impl-Cell-T-as_ptr` (@rattle/rattle/library/core), `mem-maybe_uninit-impl-MaybeUninit-T-as_ptr` (@rattle/rattle/library/core), `ptr-impl-NonNull-T-as_ptr` (@rattle/rattle/library/core), `ptr-references-impl-Atomic-T-as_ptr` (@rattle/rattle/library/core), `slice-impl-RefSlice-a-T-as_ptr` (@rattle/rattle/library/core), `str-edges-impl-RefStr-a-as_ptr` (@rattle/rattle/library/core), `ffi-c_string-impl-RefCStr-a-as_ptr` (@rattle/rattle/library/std), `rc-counts-impl-Counts-a-T-as_ptr` (@rattle/rattle/library/std), and 3 more (all in `story.json`) (rule call.ambiguous). [R100]
-
-`impl-Vec-T-push` calls `add`, one of 24 candidates: `num-elementary-double-impl-Double-add` (@rattle/rattle/library/core), `ops-add-Add-add` (@rattle/rattle/library/core), `ops-add-impl-Add-for-f32-add` (@rattle/rattle/library/core), `ops-add-impl-Add-for-f64-add` (@rattle/rattle/library/core), `ops-add-impl-Add-for-i128-add` (@rattle/rattle/library/core), `ops-add-impl-Add-for-i16-add` (@rattle/rattle/library/core), `ops-add-impl-Add-for-i32-add` (@rattle/rattle/library/core), `ops-add-impl-Add-for-i64-add` (@rattle/rattle/library/core), and 16 more (all in `story.json`) (rule call.ambiguous). [R101]
-
-Proved (crate verdict): `impl-Vec-T-push` is part of crate `vec`, whose verdict build succeeded. [S9]
-
-#### Step 2: `ptr-copy_nonoverlapping` (library, `@rattle/rattle/library/core/src/ptr.rt:132`)
-
-Step 2 (depth 1): `ptr-copy_nonoverlapping` in crate `@rattle/rattle/library/core` (library). `ptr-copy_nonoverlapping` is a fn in crate `@rattle/rattle/library/core`, at `@rattle/rattle/library/core/src/ptr.rt:132`. [R102, F14]
-
-What it needs: The caller must ensure, before each call: `length models ≡ count`. [C24]
-
-What it needs: It takes this raw memory from the caller (`requires*`, proved by hand): `specs.values_at T-name source models`. [C25]
-
-What it needs: It takes this raw memory from the caller (`requires*`, proved by hand): `specs.rooms_at T-name target count`. [C26]
-
-What it guarantees: It gives back this raw memory (`ensures*`, proved by hand): `specs.rooms_at T-name source count`. [C27]
-
-What it guarantees: It gives back this raw memory (`ensures*`, proved by hand): `specs.values_at T-name target models`. [C28]
-
-Other clauses: It has a parameter that only clauses see, `models`: `List specs.Model`. [C29]
-
-Other clauses: Its `spec` clause, which states the whole contract or a limit on what it may do: `λ run. limited_to (λ _ _ _ _. no_effects) this-clauses run`. [C30]
-
-What it may do: rad2v reads `ptr-copy_nonoverlapping`'s behavior as `total`: it never panics, and it ends (rule behavior.total). rad2v reads `ptr-copy_nonoverlapping`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). [R104, R105]
-
-library: status not ingested. `ptr-copy_nonoverlapping` is in Rattle's library; rad2v reads its contract but not its proof status. [S10]
-
-#### Step 3: `ptr-write` (library, `@rattle/rattle/library/core/src/ptr.rt:123`)
-
-Step 3 (depth 1): `ptr-write` in crate `@rattle/rattle/library/core` (library). `ptr-write` is a fn in crate `@rattle/rattle/library/core`, at `@rattle/rattle/library/core/src/ptr.rt:123`. [R106, F15]
-
-What it needs: It takes this raw memory from the caller (`requires*`, proved by hand): `specs.room_at T-name target`. [C31]
-
-What it guarantees: It gives back this raw memory (`ensures*`, proved by hand): `specs.value_at T-name target value-model`. [C32]
-
-What it may do: rad2v reads `ptr-write`'s behavior as `total`: it never panics, and it ends (rule behavior.total). rad2v reads `ptr-write`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). [R108, R109]
-
-library: status not ingested. `ptr-write` is in Rattle's library; rad2v reads its contract but not its proof status. [S11]
-
-## 4. What is proved, assumed, or unknown
-
-A proof is per crate: rad2v shows a function as proved when its crate's verdict build succeeded and covers it. [G3]
-
-### Crate `app`
-
-Proved (crate verdict): the verdict build of crate `app` succeeded, so every function in it that the build covers is proved against its contract. [S12]
-
-Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. [S12]
-
-Its 4 function(s): 4 `verdict`. [S12, S13, S2, S14, S1]
-
-- `impl-Clone-for-Node-clone` (`app/src/main.rt:25`): Proved (crate verdict): `impl-Clone-for-Node-clone` is part of crate `app`, whose verdict build succeeded. Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. [F8, S13]
-- `impl-Node-new` (`app/src/main.rt:32`): Proved (crate verdict): `impl-Node-new` is part of crate `app`, whose verdict build succeeded. Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. [F12, S2]
-- `impl-Node-sum` (`app/src/main.rt:39`): Proved (crate verdict): `impl-Node-sum` is part of crate `app`, whose verdict build succeeded. Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. [F9, S14]
-- `main` (`app/src/main.rt:54`): Proved (crate verdict): `main` is part of crate `app`, whose verdict build succeeded. Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. [F1, S1]
-
-### Crate `vec`
-
-Proved (crate verdict): the verdict build of crate `vec` succeeded, so every function in it that the build covers is proved against its contract. [S15]
-
-Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. [S15]
-
-Its 8 function(s): 8 `verdict`. [S15, S3, S6, S9, S7, S4, S5, S16, S17]
-
-- `impl-Vec-T-new` (`vec/src/lib.rt:26`): Proved (crate verdict): `impl-Vec-T-new` is part of crate `vec`, whose verdict build succeeded. Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. [F5, S3]
-- `impl-Vec-T-len` (`vec/src/lib.rt:33`): Proved (crate verdict): `impl-Vec-T-len` is part of crate `vec`, whose verdict build succeeded. Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. [F4, S6]
-- `impl-Vec-T-push` (`vec/src/lib.rt:40`): Proved (crate verdict): `impl-Vec-T-push` is part of crate `vec`, whose verdict build succeeded. Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. [F7, S9]
-- `impl-Vec-T-pop` (`vec/src/lib.rt:56`): Proved (crate verdict): `impl-Vec-T-pop` is part of crate `vec`, whose verdict build succeeded. Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. [F6, S7]
-- `impl-Vec-T-at` (`vec/src/lib.rt:68`): Proved (crate verdict): `impl-Vec-T-at` is part of crate `vec`, whose verdict build succeeded. Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. [F2, S4]
-- `impl-Vec-T-at_mut` (`vec/src/lib.rt:77`): Proved (crate verdict): `impl-Vec-T-at_mut` is part of crate `vec`, whose verdict build succeeded. Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. [F3, S5]
-- `impl-Clone-for-Vec-T-clone` (`vec/src/lib.rt:91`): Proved (crate verdict): `impl-Clone-for-Vec-T-clone` is part of crate `vec`, whose verdict build succeeded. Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. [F10, S16]
-- `impl-Drop-for-Vec-T-drop` (`vec/src/lib.rt:112`): Proved (crate verdict): `impl-Drop-for-Vec-T-drop` is part of crate `vec`, whose verdict build succeeded. Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. [F11, S17]
-
-### Rattle's library
-
-library: status not ingested. The processes reach these library functions: `ptr-copy_nonoverlapping` [S10], `ptr-read` [S8], `ptr-write` [S11]. [S10, S8, S11]
-
-## 5. Where to look
-
-rad2v raises no review prompt that is shown by default for this project. [R110]
-
-These calls on the processes are ambiguous, so a step may be missing after them: `push` [R49], `push` [R51], `clone` [R53], `at_mut` [R54], `push` [R55], `clone` [R56], `at_mut` [R57], `at_mut` [R58], `sum` [R59], `sum` [R60], `as_ptr` [R72], `add` [R73], `as_ptr` [R76], `add` [R77], `as_ptr` [R86], `add` [R87], `as_ptr` [R96], `as_ptr` [R97], `as_ptr` [R100], `add` [R101]. [R49, R51, R53, R54, R55, R56, R57, R58, R59, R60, R72, R73, R76, R77, R86, R87, R96, R97, R100, R101]
-
-## 6. How to read this
-
-`comment` facts: The author's own description. Nothing checks it. Sentences about them start with "The author says". [G4]
-
-`contract` facts: A clause or mark in the source, with the definitions it names. The compiler proves the code against it when the crate's verdict build succeeds. Sentences about them start with "The contract states". [G5]
-
-`status` facts: Evidence from the compiler: what a captured build or trial printed, with its file and hash. Sentences about them start with "Status". [G6]
-
-`derived` facts: A rule of rad2v applied to the facts above: the two axes, deductions, review prompts, calls and sizes. Each names its rule. Sentences about them start with "rad2v reads this as". [G7]
-
-Ids: A author comment, C clause, M mark or contract source, D definition, S status, F function, K crate, R derived by a rad2v rule, G a rule of rad2v itself; `story.json` has every one. [G8]
-
-The behavior axis value `may-panic-may-not-end`: Nothing above: the default, which may panic or never return (REFERENCE.md:130). A condition in `total_if` or `panics_only_if` counts as `may`, and adds the deduction `conditional`. [G9]
-
-The behavior axis value `total`: Its effective mark says that it never panics and always ends (REFERENCE.md:134, 143). [G10]
-
-The claim axis value `functional`: A clause states a result: an `ensures`, `ensures io` or `ensures*` other than `⊤`, or a `spec` that is more than a limit (REFERENCE.md:131-132, 189, 195-196). [G11]
-
-The claim axis value `functional+effects`: `functional`, and confined, with a clause on IO or a limit: `requires io`, `always io`, `ensures io`, a `spec` with `this-clauses`, or an entry for its module in `specs/Allows.antt` (REFERENCE.md:193-197). [G12]
-
-The claim axis value `safe`: Nothing above: Rattle's default promise, no undefined behavior and no IO of its own (REFERENCE.md:130). [G13]
-
-The status `library`: Rattle's library: rad2v reads its contracts, not its proof status. [G14]
-
-The status `verdict`: In a crate whose verdict build succeeded, and not in an unproved module. Evidence: the build event, or the exit status, of the verdict target. [G15]
-
-The deduction `conditional`: It panics, or ends, only under a condition that its clauses state (REFERENCE.md:190-191). [G16]
-
-The deduction `library-trait`: Its contract comes from a trait of Rattle's library. [G17]
-
-A call that is `ambiguous`: several functions could be meant; the candidates are listed and none is chosen. [G18]
-
-A call that is `constructor`: a struct or enum constructor, not a function. [G19]
-
-A call that is `external`: nothing rad2v read has that name. [G20]
-
-A call that is `resolved`: found by its path, or by the type of `self`. [G21]
-
-A proof is per crate: a function shows `verdict` because its crate's verdict build succeeded; rad2v has no per-function verdict. [G22]
-
-Calls are approximate: rad2v infers no types, so a call it cannot resolve soundly stays ambiguous or external, and a process may miss steps after it. [G23]
-
-Comments are the authors' words: nothing checks that they agree with the code or the contract. [G24]
-
-rad2v words a clause's kind, not its body: the body is shown as the original AnTT text with its definitions. [G25]
-
-rad2v cannot tell whether a contract says what its authors meant, whether the evidence came from the source shown, or anything about code that no build covers. [G26]
-
-## Fact index
+## Appendix B. Fact index
 
 | Id | Kind | Template | Source or evidence |
 |---|---|---|---|
-| R1 | derived | `comment.no_readme` |  |
-| A1 | comment | `comment.file` | `app/specs/Lib.antt:4` |
-| A2 | comment | `comment.module` | `app/src/main.rt:4` |
-| A3 | comment | `comment.file` | `vec/specs/Buffer.antt:4` |
-| A4 | comment | `comment.file` | `vec/specs/Elements.antt:4` |
-| A5 | comment | `comment.module` | `vec/src/lib.rt:4` |
-| R2 | derived | `size.project` |  |
-| K1 | derived | `crate.kind` | `app/src/main.rt` |
-| K2 | derived | `crate.kind` | `vec/src/lib.rt` |
-| R3 | derived | `entry.main` |  |
-| F1 | derived | `function.where` | `app/src/main.rt:54` |
-| M1 | contract | `mark.total` | `app/src/main.rt:54` |
-| C1 | contract | `clause.ensures` | `app/src/main.rt:56` |
-| R4 | derived | `claim.functional` |  |
-| R5 | derived | `behavior.total` |  |
-| R6 | derived | `io.confined` |  |
-| R7 | derived | `entry.pub` |  |
-| F2 | derived | `function.where` | `vec/src/lib.rt:68` |
-| M2 | contract | `mark.total` | `vec/src/lib.rt:68` |
-| C2 | contract | `clause.requires` | `vec/src/lib.rt:70` |
-| D1 | contract | `definition` | `vec/specs/Elements.antt:12` |
-| C3 | contract | `clause.ensures` | `vec/src/lib.rt:71` |
-| R8 | derived | `claim.functional` |  |
-| R9 | derived | `behavior.total` |  |
-| R10 | derived | `io.confined` |  |
-| R11 | derived | `entry.pub` |  |
-| F3 | derived | `function.where` | `vec/src/lib.rt:77` |
-| A6 | comment | `comment.item` | `vec/src/lib.rt:76` |
-| M3 | contract | `mark.total` | `vec/src/lib.rt:77` |
-| C4 | contract | `clause.requires` | `vec/src/lib.rt:79` |
-| C5 | contract | `clause.ensures` | `vec/src/lib.rt:80` |
-| D2 | contract | `definition.logic` | `@rattle/antt/lib/native/src/List.antt:49` |
-| C6 | contract | `clause.ensures` | `vec/src/lib.rt:81` |
+| A1 | comment | `comment.module` | `app/src/main.rt:4` |
+| A2 | comment | `comment.module` | `vec/src/lib.rt:4` |
+| A3 | comment | `comment.item` | `vec/src/lib.rt:76` |
+| A4 | comment | `comment.item` | `vec/src/lib.rt:87` |
+| A5 | comment | `comment.item` | `vec/src/lib.rt:108` |
+| A6 | comment | `comment.file` | `app/specs/Lib.antt:4` |
+| A7 | comment | `comment.file` | `vec/specs/Buffer.antt:4` |
+| A8 | comment | `comment.file` | `vec/specs/Elements.antt:4` |
+| C1 | contract | `clause.ensures` | `@rattle/rattle/library/core/src/clone.rt:17` |
+| C2 | contract | `clause.ensures` | `app/src/main.rt:34` |
+| C3 | contract | `clause.requires` | `app/src/main.rt:41` |
+| C4 | contract | `clause.ensures` | `app/src/main.rt:42` |
+| C5 | contract | `clause.ensures` | `app/src/main.rt:56` |
+| C6 | contract | `clause.ensures` | `vec/src/lib.rt:28` |
+| C7 | contract | `clause.ensures` | `vec/src/lib.rt:35` |
+| C8 | contract | `clause.ensures` | `vec/src/lib.rt:42` |
+| C9 | contract | `clause.ensures` | `vec/src/lib.rt:58` |
+| C10 | contract | `clause.ensures` | `vec/src/lib.rt:59` |
+| C11 | contract | `clause.requires` | `vec/src/lib.rt:70` |
+| C12 | contract | `clause.ensures` | `vec/src/lib.rt:71` |
+| C13 | contract | `clause.requires` | `vec/src/lib.rt:79` |
+| C14 | contract | `clause.ensures` | `vec/src/lib.rt:80` |
+| C15 | contract | `clause.ensures` | `vec/src/lib.rt:81` |
+| C16 | contract | `clause.total_if` | `vec/src/lib.rt:92` |
+| C17 | contract | `clause.panics_only_if` | `vec/src/lib.rt:93` |
+| C18 | contract | `clause.total_if` | `vec/src/lib.rt:113` |
+| C19 | contract | `clause.panics_only_if` | `vec/src/lib.rt:114` |
+| M1 | contract | `mark.total` | `app/src/main.rt:25` |
+| M2 | contract | `contract.from_trait` | `@rattle/rattle/library/core/src/clone.rt:16` |
+| M3 | contract | `mark.total` | `app/src/main.rt:32` |
+| M4 | contract | `mark.total` | `app/src/main.rt:39` |
+| M5 | contract | `mark.total` | `app/src/main.rt:54` |
+| M6 | contract | `mark.total` | `vec/src/lib.rt:26` |
+| M7 | contract | `mark.total` | `vec/src/lib.rt:33` |
+| M8 | contract | `mark.total` | `vec/src/lib.rt:40` |
+| M9 | contract | `mark.total` | `vec/src/lib.rt:56` |
+| M10 | contract | `mark.total` | `vec/src/lib.rt:68` |
+| M11 | contract | `mark.total` | `vec/src/lib.rt:77` |
+| D1 | contract | `definition` | `app/specs/Lib.antt:21` |
+| D2 | contract | `definition` | `app/specs/Lib.antt:28` |
+| D3 | contract | `definition` | `vec/specs/Elements.antt:12` |
+| D4 | contract | `definition.logic` | `@rattle/antt/lib/native/src/List.antt:49` |
+| D5 | contract | `definition` | `vec/specs/Elements.antt:15` |
+| D6 | contract | `definition` | `vec/specs/Elements.antt:18` |
+| D7 | contract | `definition` | `app/specs/Lib.antt:13` |
+| D8 | contract | `definition` | `app/specs/Lib.antt:17` |
+| D9 | contract | `definition` | `app/specs/Lib.antt:24` |
+| D10 | contract | `definition` | `app/specs/Lib.antt:9` |
+| S1 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
+| S2 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
+| S3 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
+| S4 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
+| S5 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
+| S6 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
+| S7 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
+| S8 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
+| S9 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
+| S10 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
+| S11 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
+| S12 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
+| S13 | status | `crate_status.success` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
+| S14 | status | `crate_status.success` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
+| S15 | status | `status.library` |  |
+| S16 | status | `status.library` |  |
+| S17 | status | `status.library` |  |
+| F1 | derived | `function.where` | `app/src/main.rt:25` |
+| F2 | derived | `function.where` | `app/src/main.rt:32` |
+| F3 | derived | `function.where` | `app/src/main.rt:39` |
+| F4 | derived | `function.where` | `app/src/main.rt:54` |
+| F5 | derived | `function.where` | `vec/src/lib.rt:26` |
+| F6 | derived | `function.where` | `vec/src/lib.rt:33` |
+| F7 | derived | `function.where` | `vec/src/lib.rt:40` |
+| F8 | derived | `function.where` | `vec/src/lib.rt:56` |
+| F9 | derived | `function.where` | `vec/src/lib.rt:68` |
+| F10 | derived | `function.where` | `vec/src/lib.rt:77` |
+| F11 | derived | `function.where` | `vec/src/lib.rt:91` |
+| F12 | derived | `function.where` | `vec/src/lib.rt:112` |
+| R1 | derived | `call.ambiguous` | `app/src/main.rt:27` |
+| R2 | derived | `claim.functional` |  |
+| R3 | derived | `behavior.total` |  |
+| R4 | derived | `io.confined` |  |
+| R5 | derived | `call.resolved` | `app/src/main.rt:36` |
+| R6 | derived | `claim.functional` |  |
+| R7 | derived | `behavior.total` |  |
+| R8 | derived | `io.confined` |  |
+| R9 | derived | `call.ambiguous` | `app/src/main.rt:46` |
+| R10 | derived | `call.ambiguous` | `app/src/main.rt:47` |
+| R11 | derived | `call.ambiguous` | `app/src/main.rt:47` |
 | R12 | derived | `claim.functional` |  |
 | R13 | derived | `behavior.total` |  |
 | R14 | derived | `io.confined` |  |
-| R15 | derived | `entry.pub` |  |
-| F4 | derived | `function.where` | `vec/src/lib.rt:33` |
-| M4 | contract | `mark.total` | `vec/src/lib.rt:33` |
-| C7 | contract | `clause.ensures` | `vec/src/lib.rt:35` |
-| R16 | derived | `claim.functional` |  |
-| R17 | derived | `behavior.total` |  |
-| R18 | derived | `io.confined` |  |
-| R19 | derived | `entry.pub` |  |
-| F5 | derived | `function.where` | `vec/src/lib.rt:26` |
-| M5 | contract | `mark.total` | `vec/src/lib.rt:26` |
-| C8 | contract | `clause.ensures` | `vec/src/lib.rt:28` |
-| R20 | derived | `claim.functional` |  |
-| R21 | derived | `behavior.total` |  |
-| R22 | derived | `io.confined` |  |
-| R23 | derived | `entry.pub` |  |
-| F6 | derived | `function.where` | `vec/src/lib.rt:56` |
-| M6 | contract | `mark.total` | `vec/src/lib.rt:56` |
-| C9 | contract | `clause.ensures` | `vec/src/lib.rt:58` |
-| C10 | contract | `clause.ensures` | `vec/src/lib.rt:59` |
-| R24 | derived | `claim.functional` |  |
-| R25 | derived | `behavior.total` |  |
-| R26 | derived | `io.confined` |  |
-| R27 | derived | `entry.pub` |  |
-| F7 | derived | `function.where` | `vec/src/lib.rt:40` |
-| M7 | contract | `mark.total` | `vec/src/lib.rt:40` |
-| C11 | contract | `clause.ensures` | `vec/src/lib.rt:42` |
+| R15 | derived | `call.resolved` | `app/src/main.rt:58` |
+| R16 | derived | `call.ambiguous` | `app/src/main.rt:59` |
+| R17 | derived | `call.resolved` | `app/src/main.rt:59` |
+| R18 | derived | `call.ambiguous` | `app/src/main.rt:60` |
+| R19 | derived | `call.resolved` | `app/src/main.rt:60` |
+| R20 | derived | `call.ambiguous` | `app/src/main.rt:62` |
+| R21 | derived | `call.ambiguous` | `app/src/main.rt:63` |
+| R22 | derived | `call.ambiguous` | `app/src/main.rt:63` |
+| R23 | derived | `call.ambiguous` | `app/src/main.rt:66` |
+| R24 | derived | `call.ambiguous` | `app/src/main.rt:67` |
+| R25 | derived | `call.ambiguous` | `app/src/main.rt:67` |
+| R26 | derived | `call.ambiguous` | `app/src/main.rt:68` |
+| R27 | derived | `call.ambiguous` | `app/src/main.rt:68` |
 | R28 | derived | `claim.functional` |  |
 | R29 | derived | `behavior.total` |  |
 | R30 | derived | `io.confined` |  |
-| G1 | derived | `rule` | `rad2v/story.py` |
-| F8 | derived | `function.where` | `app/src/main.rt:25` |
-| M8 | contract | `mark.total` | `app/src/main.rt:25` |
-| M9 | contract | `contract.from_trait` | `@rattle/rattle/library/core/src/clone.rt:16` |
-| C12 | contract | `clause.ensures` | `@rattle/rattle/library/core/src/clone.rt:17` |
-| R31 | derived | `claim.functional` |  |
-| R32 | derived | `behavior.total` |  |
-| R33 | derived | `io.confined` |  |
-| R34 | derived | `deduction` |  |
-| F9 | derived | `function.where` | `app/src/main.rt:39` |
-| M10 | contract | `mark.total` | `app/src/main.rt:39` |
-| D3 | contract | `definition` | `app/specs/Lib.antt:28` |
-| C13 | contract | `clause.requires` | `app/src/main.rt:41` |
-| C14 | contract | `clause.ensures` | `app/src/main.rt:42` |
+| R31 | derived | `call.external` | `vec/src/lib.rt:30` |
+| R32 | derived | `claim.functional` |  |
+| R33 | derived | `behavior.total` |  |
+| R34 | derived | `io.confined` |  |
 | R35 | derived | `claim.functional` |  |
 | R36 | derived | `behavior.total` |  |
 | R37 | derived | `io.confined` |  |
-| F10 | derived | `function.where` | `vec/src/lib.rt:91` |
-| A7 | comment | `comment.item` | `vec/src/lib.rt:87` |
-| D4 | contract | `definition` | `vec/specs/Elements.antt:15` |
-| C15 | contract | `clause.total_if` | `vec/src/lib.rt:92` |
-| D5 | contract | `definition` | `vec/specs/Elements.antt:18` |
-| C16 | contract | `clause.panics_only_if` | `vec/src/lib.rt:93` |
-| R38 | derived | `claim.safe` |  |
-| R39 | derived | `behavior.may-panic-may-not-end` |  |
-| R40 | derived | `io.confined` |  |
-| R41 | derived | `deduction` |  |
-| F11 | derived | `function.where` | `vec/src/lib.rt:112` |
-| A8 | comment | `comment.item` | `vec/src/lib.rt:108` |
-| C17 | contract | `clause.total_if` | `vec/src/lib.rt:113` |
-| C18 | contract | `clause.panics_only_if` | `vec/src/lib.rt:114` |
-| R42 | derived | `claim.safe` |  |
-| R43 | derived | `behavior.may-panic-may-not-end` |  |
-| R44 | derived | `io.confined` |  |
-| R45 | derived | `deduction` |  |
-| G2 | derived | `rule` | `rad2v/meaning.py` |
-| D6 | contract | `definition` | `app/specs/Lib.antt:21` |
-| D7 | contract | `definition.logic` | `@rattle/antt/lib/src/List/Defs.antt:36` |
-| D8 | contract | `definition` | `app/specs/Lib.antt:13` |
-| D9 | contract | `definition` | `app/specs/Lib.antt:17` |
-| D10 | contract | `definition` | `app/specs/Lib.antt:24` |
-| D11 | contract | `definition` | `app/specs/Lib.antt:9` |
-| D12 | contract | `definition.logic` | `@rattle/antt/lib/native/src/List.antt:34` |
-| D13 | contract | `definition.logic` | `@rattle/antt/lib/src/Option.antt:25` |
-| R46 | derived | `process.summary` |  |
-| R47 | derived | `step` |  |
-| R48 | derived | `call.resolved` | `app/src/main.rt:58` |
-| R49 | derived | `call.ambiguous` | `app/src/main.rt:59` |
-| R50 | derived | `call.resolved` | `app/src/main.rt:59` |
-| R51 | derived | `call.ambiguous` | `app/src/main.rt:60` |
-| R52 | derived | `call.resolved` | `app/src/main.rt:60` |
-| R53 | derived | `call.ambiguous` | `app/src/main.rt:62` |
-| R54 | derived | `call.ambiguous` | `app/src/main.rt:63` |
-| R55 | derived | `call.ambiguous` | `app/src/main.rt:63` |
-| R56 | derived | `call.ambiguous` | `app/src/main.rt:66` |
-| R57 | derived | `call.ambiguous` | `app/src/main.rt:67` |
-| R58 | derived | `call.ambiguous` | `app/src/main.rt:67` |
-| R59 | derived | `call.ambiguous` | `app/src/main.rt:68` |
-| R60 | derived | `call.ambiguous` | `app/src/main.rt:68` |
-| S1 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
-| R61 | derived | `step` |  |
-| F12 | derived | `function.where` | `app/src/main.rt:32` |
-| C19 | contract | `clause.ensures` | `app/src/main.rt:34` |
-| R62 | derived | `claim.functional` |  |
-| R63 | derived | `behavior.total` |  |
-| R64 | derived | `io.confined` |  |
-| R65 | derived | `call.resolved` | `app/src/main.rt:36` |
-| S2 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
-| R66 | derived | `step` |  |
-| R67 | derived | `call.external` | `vec/src/lib.rt:30` |
-| S3 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
-| R68 | derived | `step.repeat` |  |
-| R69 | derived | `step.repeat` |  |
-| R70 | derived | `process.summary` |  |
-| R71 | derived | `step` |  |
-| R72 | derived | `call.ambiguous` | `vec/src/lib.rt:73` |
-| R73 | derived | `call.ambiguous` | `vec/src/lib.rt:73` |
-| S4 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
-| R74 | derived | `process.summary` |  |
-| R75 | derived | `step` |  |
-| R76 | derived | `call.ambiguous` | `vec/src/lib.rt:83` |
-| R77 | derived | `call.ambiguous` | `vec/src/lib.rt:83` |
-| S5 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
-| R78 | derived | `process.summary` |  |
-| R79 | derived | `step` |  |
-| S6 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
-| R80 | derived | `process.summary` |  |
-| R81 | derived | `step` |  |
-| R82 | derived | `process.summary` |  |
-| R83 | derived | `step` |  |
-| R84 | derived | `call.other` | `vec/src/lib.rt:65` |
-| R85 | derived | `call.resolved` | `vec/src/lib.rt:65` |
-| R86 | derived | `call.ambiguous` | `vec/src/lib.rt:65` |
-| R87 | derived | `call.ambiguous` | `vec/src/lib.rt:65` |
-| S7 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
-| R88 | derived | `step` |  |
-| F13 | derived | `function.where` | `@rattle/rattle/library/core/src/ptr.rt:112` |
-| C20 | contract | `clause.requires*` | `@rattle/rattle/library/core/src/ptr.rt:115` |
-| C21 | contract | `clause.ensures*` | `@rattle/rattle/library/core/src/ptr.rt:116` |
-| C22 | contract | `clause.ensures*` | `@rattle/rattle/library/core/src/ptr.rt:117` |
-| C23 | contract | `clause.ghost` | `@rattle/rattle/library/core/src/ptr.rt:114` |
-| R89 | derived | `claim.functional` |  |
-| R90 | derived | `behavior.total` |  |
-| R91 | derived | `io.confined` |  |
-| S8 | status | `status.library` |  |
-| R92 | derived | `process.summary` |  |
-| R93 | derived | `step` |  |
-| R94 | derived | `call.external` | `vec/src/lib.rt:46` |
-| R95 | derived | `call.resolved` | `vec/src/lib.rt:47` |
-| R96 | derived | `call.ambiguous` | `vec/src/lib.rt:47` |
-| R97 | derived | `call.ambiguous` | `vec/src/lib.rt:47` |
-| R98 | derived | `call.external` | `vec/src/lib.rt:48` |
-| R99 | derived | `call.resolved` | `vec/src/lib.rt:52` |
-| R100 | derived | `call.ambiguous` | `vec/src/lib.rt:52` |
-| R101 | derived | `call.ambiguous` | `vec/src/lib.rt:52` |
-| S9 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
-| R102 | derived | `step` |  |
-| F14 | derived | `function.where` | `@rattle/rattle/library/core/src/ptr.rt:132` |
-| C24 | contract | `clause.requires` | `@rattle/rattle/library/core/src/ptr.rt:135` |
-| C25 | contract | `clause.requires*` | `@rattle/rattle/library/core/src/ptr.rt:136` |
-| C26 | contract | `clause.requires*` | `@rattle/rattle/library/core/src/ptr.rt:137` |
-| C27 | contract | `clause.ensures*` | `@rattle/rattle/library/core/src/ptr.rt:138` |
-| C28 | contract | `clause.ensures*` | `@rattle/rattle/library/core/src/ptr.rt:139` |
-| C29 | contract | `clause.ghost` | `@rattle/rattle/library/core/src/ptr.rt:134` |
-| C30 | contract | `clause.spec` | `@rattle/rattle/library/core/src/ptr.rt:140` |
-| R103 | derived | `claim.functional+effects` |  |
-| R104 | derived | `behavior.total` |  |
-| R105 | derived | `io.confined` |  |
-| S10 | status | `status.library` |  |
-| R106 | derived | `step` |  |
-| F15 | derived | `function.where` | `@rattle/rattle/library/core/src/ptr.rt:123` |
-| C31 | contract | `clause.requires*` | `@rattle/rattle/library/core/src/ptr.rt:125` |
-| C32 | contract | `clause.ensures*` | `@rattle/rattle/library/core/src/ptr.rt:126` |
-| R107 | derived | `claim.functional` |  |
-| R108 | derived | `behavior.total` |  |
-| R109 | derived | `io.confined` |  |
-| S11 | status | `status.library` |  |
-| G3 | derived | `rule` | `rad2v/ingest.py` |
-| S12 | status | `crate_status.success` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
-| S13 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
-| S14 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
-| S15 | status | `crate_status.success` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
-| S16 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
-| S17 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
-| R110 | derived | `prompt.none` |  |
-| G4 | derived | `rule` | `rad2v/templates.py` |
-| G5 | derived | `rule` | `rad2v/templates.py` |
-| G6 | derived | `rule` | `rad2v/templates.py` |
-| G7 | derived | `rule` | `rad2v/templates.py` |
-| G8 | derived | `rule` | `rad2v/story.py` |
-| G9 | derived | `rule` | `rad2v/metrics.py` |
-| G10 | derived | `rule` | `rad2v/metrics.py` |
-| G11 | derived | `rule` | `rad2v/metrics.py` |
-| G12 | derived | `rule` | `rad2v/metrics.py` |
-| G13 | derived | `rule` | `rad2v/metrics.py` |
-| G14 | derived | `rule` | `rad2v/ingest.py` |
-| G15 | derived | `rule` | `rad2v/ingest.py` |
-| G16 | derived | `rule` | `rad2v/metrics.py` |
-| G17 | derived | `rule` | `rad2v/metrics.py` |
-| G18 | derived | `rule` | `rad2v/metrics.py` |
-| G19 | derived | `rule` | `rad2v/metrics.py` |
-| G20 | derived | `rule` | `rad2v/metrics.py` |
-| G21 | derived | `rule` | `rad2v/metrics.py` |
-| G22 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
-| G23 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
-| G24 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
-| G25 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
-| G26 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
+| R38 | derived | `call.external` | `vec/src/lib.rt:46` |
+| R39 | derived | `call.resolved` | `vec/src/lib.rt:47` |
+| R40 | derived | `call.ambiguous` | `vec/src/lib.rt:47` |
+| R41 | derived | `call.ambiguous` | `vec/src/lib.rt:47` |
+| R42 | derived | `call.external` | `vec/src/lib.rt:48` |
+| R43 | derived | `call.resolved` | `vec/src/lib.rt:52` |
+| R44 | derived | `call.ambiguous` | `vec/src/lib.rt:52` |
+| R45 | derived | `call.ambiguous` | `vec/src/lib.rt:52` |
+| R46 | derived | `claim.functional` |  |
+| R47 | derived | `behavior.total` |  |
+| R48 | derived | `io.confined` |  |
+| R49 | derived | `call.other` | `vec/src/lib.rt:65` |
+| R50 | derived | `call.resolved` | `vec/src/lib.rt:65` |
+| R51 | derived | `call.ambiguous` | `vec/src/lib.rt:65` |
+| R52 | derived | `call.ambiguous` | `vec/src/lib.rt:65` |
+| R53 | derived | `claim.functional` |  |
+| R54 | derived | `behavior.total` |  |
+| R55 | derived | `io.confined` |  |
+| R56 | derived | `call.ambiguous` | `vec/src/lib.rt:73` |
+| R57 | derived | `call.ambiguous` | `vec/src/lib.rt:73` |
+| R58 | derived | `claim.functional` |  |
+| R59 | derived | `behavior.total` |  |
+| R60 | derived | `io.confined` |  |
+| R61 | derived | `call.ambiguous` | `vec/src/lib.rt:83` |
+| R62 | derived | `call.ambiguous` | `vec/src/lib.rt:83` |
+| R63 | derived | `claim.functional` |  |
+| R64 | derived | `behavior.total` |  |
+| R65 | derived | `io.confined` |  |
+| R66 | derived | `call.external` | `vec/src/lib.rt:96` |
+| R67 | derived | `call.resolved` | `vec/src/lib.rt:100` |
+| R68 | derived | `call.resolved` | `vec/src/lib.rt:100` |
+| R69 | derived | `call.resolved` | `vec/src/lib.rt:101` |
+| R70 | derived | `call.ambiguous` | `vec/src/lib.rt:101` |
+| R71 | derived | `call.ambiguous` | `vec/src/lib.rt:101` |
+| R72 | derived | `claim.safe` |  |
+| R73 | derived | `behavior.may-panic-may-not-end` |  |
+| R74 | derived | `io.confined` |  |
+| R75 | derived | `call.resolved` | `vec/src/lib.rt:120` |
+| R76 | derived | `call.ambiguous` | `vec/src/lib.rt:120` |
+| R77 | derived | `call.ambiguous` | `vec/src/lib.rt:120` |
+| R78 | derived | `call.external` | `vec/src/lib.rt:123` |
+| R79 | derived | `claim.safe` |  |
+| R80 | derived | `behavior.may-panic-may-not-end` |  |
+| R81 | derived | `io.confined` |  |
+| R82 | derived | `topdown.processes` |  |
+| R83 | derived | `entry.main` |  |
+| R84 | derived | `entry.pub` |  |
+| R85 | derived | `entry.pub` |  |
+| R86 | derived | `entry.pub` |  |
+| R87 | derived | `entry.pub` |  |
+| R88 | derived | `entry.pub` |  |
+| R89 | derived | `entry.pub` |  |
+| X1 | derived | `control.call` | `app/src/main.rt:27` |
+| X2 | derived | `control.end` | `app/src/main.rt:27` |
+| X3 | derived | `control.only_ends` | `app/src/main.rt:25` |
+| X4 | derived | `control.call` | `app/src/main.rt:36` |
+| X5 | derived | `control.end` | `app/src/main.rt:36` |
+| X6 | derived | `control.only_ends` | `app/src/main.rt:32` |
+| X7 | derived | `control.call` | `app/src/main.rt:46` |
+| X8 | derived | `control.call` | `app/src/main.rt:47` |
+| X9 | derived | `control.call` | `app/src/main.rt:47` |
+| X10 | derived | `control.loop` | `app/src/main.rt:46` |
+| X11 | derived | `control.end` | `app/src/main.rt:50` |
+| X12 | derived | `control.only_ends` | `app/src/main.rt:39` |
+| X13 | derived | `control.call` | `app/src/main.rt:58` |
+| X14 | derived | `control.call` | `app/src/main.rt:59` |
+| X15 | derived | `control.call` | `app/src/main.rt:59` |
+| X16 | derived | `control.call` | `app/src/main.rt:60` |
+| X17 | derived | `control.call` | `app/src/main.rt:60` |
+| X18 | derived | `control.call` | `app/src/main.rt:62` |
+| X19 | derived | `control.call` | `app/src/main.rt:63` |
+| X20 | derived | `control.call` | `app/src/main.rt:63` |
+| X21 | derived | `control.call` | `app/src/main.rt:66` |
+| X22 | derived | `control.call` | `app/src/main.rt:67` |
+| X23 | derived | `control.call` | `app/src/main.rt:67` |
+| X24 | derived | `control.call` | `app/src/main.rt:68` |
+| X25 | derived | `control.call` | `app/src/main.rt:68` |
+| X26 | derived | `control.end` | `app/src/main.rt:68` |
+| X27 | derived | `control.only_ends` | `app/src/main.rt:54` |
+| X28 | derived | `control.call` | `vec/src/lib.rt:30` |
+| X29 | derived | `control.end` | `vec/src/lib.rt:30` |
+| X30 | derived | `control.only_ends` | `vec/src/lib.rt:26` |
+| X31 | derived | `control.end` | `vec/src/lib.rt:37` |
+| X32 | derived | `control.only_ends` | `vec/src/lib.rt:33` |
+| X33 | derived | `control.call` | `vec/src/lib.rt:46` |
+| X34 | derived | `control.call` | `vec/src/lib.rt:47` |
+| X35 | derived | `control.call` | `vec/src/lib.rt:47` |
+| X36 | derived | `control.call` | `vec/src/lib.rt:47` |
+| X37 | derived | `control.call` | `vec/src/lib.rt:48` |
+| X38 | derived | `control.call` | `vec/src/lib.rt:52` |
+| X39 | derived | `control.call` | `vec/src/lib.rt:52` |
+| X40 | derived | `control.call` | `vec/src/lib.rt:52` |
+| X41 | derived | `control.end` | `vec/src/lib.rt:54` |
+| X42 | derived | `control.only_ends` | `vec/src/lib.rt:40` |
+| X43 | derived | `control.call` | `vec/src/lib.rt:65` |
+| X44 | derived | `control.call` | `vec/src/lib.rt:65` |
+| X45 | derived | `control.call` | `vec/src/lib.rt:65` |
+| X46 | derived | `control.end` | `vec/src/lib.rt:62` |
+| X47 | derived | `control.end` | `vec/src/lib.rt:65` |
+| X48 | derived | `control.only_ends` | `vec/src/lib.rt:56` |
+| X49 | derived | `control.call` | `vec/src/lib.rt:73` |
+| X50 | derived | `control.call` | `vec/src/lib.rt:73` |
+| X51 | derived | `control.end` | `vec/src/lib.rt:73` |
+| X52 | derived | `control.only_ends` | `vec/src/lib.rt:68` |
+| X53 | derived | `control.call` | `vec/src/lib.rt:83` |
+| X54 | derived | `control.call` | `vec/src/lib.rt:83` |
+| X55 | derived | `control.end` | `vec/src/lib.rt:83` |
+| X56 | derived | `control.only_ends` | `vec/src/lib.rt:77` |
+| X57 | derived | `control.call` | `vec/src/lib.rt:96` |
+| X58 | derived | `control.call` | `vec/src/lib.rt:100` |
+| X59 | derived | `control.call` | `vec/src/lib.rt:100` |
+| X60 | derived | `control.call` | `vec/src/lib.rt:101` |
+| X61 | derived | `control.call` | `vec/src/lib.rt:101` |
+| X62 | derived | `control.call` | `vec/src/lib.rt:101` |
+| X63 | derived | `control.loop` | `vec/src/lib.rt:99` |
+| X64 | derived | `control.end` | `vec/src/lib.rt:104` |
+| X65 | derived | `control.only_ends` | `vec/src/lib.rt:91` |
+| X66 | derived | `control.call` | `vec/src/lib.rt:120` |
+| X67 | derived | `control.call` | `vec/src/lib.rt:120` |
+| X68 | derived | `control.call` | `vec/src/lib.rt:120` |
+| X69 | derived | `control.call` | `vec/src/lib.rt:123` |
+| X70 | derived | `control.loop` | `vec/src/lib.rt:119` |
+| X71 | derived | `control.end` | `vec/src/lib.rt:124` |
+| X72 | derived | `control.only_ends` | `vec/src/lib.rt:112` |
+| V1 | derived | `flow.parameter` | `app/src/main.rt:32` |
+| V2 | derived | `flow.other` | `app/src/main.rt:44` |
+| V3 | derived | `flow.literal` | `app/src/main.rt:45` |
+| V4 | derived | `flow.assign` | `app/src/main.rt:47` |
+| V5 | derived | `flow.assign` | `app/src/main.rt:48` |
+| V6 | derived | `flow.result` | `app/src/main.rt:58` |
+| V7 | derived | `flow.result` | `app/src/main.rt:62` |
+| V8 | derived | `flow.result` | `app/src/main.rt:66` |
+| V9 | derived | `flow.assign` | `app/src/main.rt:67` |
+| V10 | derived | `flow.parameter` | `vec/src/lib.rt:40` |
+| V11 | derived | `flow.other` | `vec/src/lib.rt:45` |
+| V12 | derived | `flow.result` | `vec/src/lib.rt:46` |
+| V13 | derived | `flow.assign` | `vec/src/lib.rt:49` |
+| V14 | derived | `flow.assign` | `vec/src/lib.rt:50` |
+| V15 | derived | `flow.assign` | `vec/src/lib.rt:53` |
+| V16 | derived | `flow.assign` | `vec/src/lib.rt:64` |
+| V17 | derived | `flow.parameter` | `vec/src/lib.rt:68` |
+| V18 | derived | `flow.parameter` | `vec/src/lib.rt:77` |
+| V19 | derived | `flow.other` | `vec/src/lib.rt:95` |
+| V20 | derived | `flow.result` | `vec/src/lib.rt:96` |
+| V21 | derived | `flow.literal` | `vec/src/lib.rt:98` |
+| V22 | derived | `flow.result` | `vec/src/lib.rt:100` |
+| V23 | derived | `flow.assign` | `vec/src/lib.rt:102` |
+| V24 | derived | `flow.other` | `vec/src/lib.rt:116` |
+| V25 | derived | `flow.other` | `vec/src/lib.rt:116` |
+| V26 | derived | `flow.other` | `vec/src/lib.rt:116` |
+| V27 | derived | `flow.literal` | `vec/src/lib.rt:118` |
+| V28 | derived | `flow.assign` | `vec/src/lib.rt:121` |
+| G1 | derived | `rule` | `rad2v/pack.py` |
+| G2 | derived | `rule` | `rad2v/ingest.py` |
+| G3 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
+| G4 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
+| G5 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
+| G6 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
+| G7 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
+| G8 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |

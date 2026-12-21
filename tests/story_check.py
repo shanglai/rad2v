@@ -3,7 +3,7 @@ appears, and every status shows its evidence line.
 
     python -m tests.story_check examples/stories/cat [more folders]
 
-It reads only `STORY.md`, `story.json` and any `STORY.llm.*.md` in each folder, and prints one JSON
+It reads only `STORY.md`, the `.rad2v` viz file and any `STORY.llm.*.md` in each folder, and prints one JSON
 object per folder. It exits 1 when any folder has a problem.
 """
 
@@ -33,6 +33,8 @@ def sentence_lines(markdown):
             continue
         if not started or index or text.startswith("#") or text.startswith("|"):
             continue
+        if re.fullmatch(r"\*\*[^*]+\*\*", text):
+            continue  # A table's caption.
         if text.startswith(">"):
             text = text.lstrip("> ").strip()
             if not text:
@@ -55,10 +57,18 @@ def check_markdown(markdown, ids):
     return {"lines": total, "without_ids": missing, "unresolved": unresolved}
 
 
+def load_pack(folder):
+    """The folder's viz file (`*.rad2v`), read with rad2v's own reader."""
+    from rad2v import pack
+    found = sorted(glob.glob(os.path.join(folder, "*.rad2v")))
+    if len(found) != 1:
+        raise FileNotFoundError(f"{folder}: expected one .rad2v file, found {len(found)}")
+    return pack.read_pack(found[0])
+
+
 def check(folder):
-    with open(os.path.join(folder, "story.json"), encoding="utf-8") as handle:
-        data = json.load(handle)
-    facts = {it["id"]: it for it in data["facts"]}
+    data = load_pack(folder)
+    facts = {it["id"]: it for it in data["signals"]["facts"]}
     ids = set(facts)
     result = {"folder": folder.replace("\\", "/")}
     with open(os.path.join(folder, "STORY.md"), encoding="utf-8") as handle:
@@ -67,17 +77,22 @@ def check(folder):
     for path in sorted(glob.glob(os.path.join(folder, "STORY.llm.*.md"))):
         with open(path, encoding="utf-8") as handle:
             result[os.path.basename(path)] = check_markdown(handle.read(), ids)
-    # Every function appears: its function fact is cited by a sentence of STORY.md.
-    cited = set()
-    for section in data["sections"]:
-        for line in section["lines"]:
-            cited.update(line.get("ids", []))
-    functions = data["functions"]
-    absent = [it["item"] for it in functions if not any(f in cited and facts[f]["kind"] != "status" and f.startswith("F")
-                                                       for f in it["facts"])]
+    # Every unit (sentence or table row) and every feature cites ids that resolve.
+    units = data["renderings"]["units"]
+    result["units"] = {"count": len(units),
+                       "without_ids": sorted(k for k, u in units.items() if not u["ids"]),
+                       "unresolved": sorted(k for k, u in units.items() if any(it not in ids for it in u["ids"]))}
+    features = data["insights"]["features"]
+    result["features"] = {"count": len(features),
+                          "without_ids": [f["id"] for f in features if not f["basis"]],
+                          "unresolved": [f["id"] for f in features if any(it not in ids for it in f["basis"])]}
+    # Every function appears: its function fact is cited by a unit.
+    cited = {it for u in units.values() for it in u["ids"]}
+    functions = data["signals"]["functions"]
+    absent = [it["item"] for it in functions if it["id"] not in cited]
     result["functions"] = {"count": len(functions), "absent": absent}
     # Every status shows its evidence line, or the reason there is none.
-    statuses = [it for it in data["facts"] if it["kind"] == "status"]
+    statuses = [it for it in data["signals"]["facts"] if it["kind"] == "status"]
     bare = [it["id"] for it in statuses if not (it.get("evidence") or "").strip()]
     shown = [it["id"] for it in statuses if it["id"] in cited]
     result["statuses"] = {"count": len(statuses), "without_evidence": bare, "cited": len(shown)}

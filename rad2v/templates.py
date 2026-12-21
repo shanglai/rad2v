@@ -362,6 +362,102 @@ template("model.replaced", DERIVED, "A model sentence that the contradiction lin
          "[The model's sentence was rejected by lint rule L1; the template reads:] It may run forever.")
 
 
+# P3: the control skeleton, values and data flow (derived from the body's source text)
+
+template("control.call", DERIVED, "A call site with its guard and how its result is used",
+         "`{caller}` calls {callee} {when}{checked}.",
+         {"caller": "copy", "callee": "`io::read(INPUT, &mut buffer)`", "when": "in each iteration of `loop`",
+          "checked": "; `?` ends `copy` with its error"},
+         "`copy` calls `io::read(INPUT, &mut buffer)` in each iteration of `loop`; `?` ends `copy` with its error.")
+template("control.end", DERIVED, "A way the function ends: the value and the guard that leads to it",
+         "`{name}` ends with {value} {when}.", {"name": "copy", "value": "`Ok(())`", "when": "when `count == 0`"},
+         "`copy` ends with `Ok(())` when `count == 0`.")
+template("control.loop", DERIVED, "A loop and its exits",
+         "`{name}` repeats `{head}`{condition}; it leaves the loop {exits}.",
+         {"name": "copy", "head": "loop", "condition": ", which has no condition", "exits": "only by `return Ok(())` and 2 `?`"},
+         "`copy` repeats `loop`, which has no condition; it leaves the loop only by `return Ok(())` and 2 `?`.")
+template("control.loop.no_exit", DERIVED, "A loop with no exit",
+         "`{name}` repeats `{head}`, which has no condition, `break`, `return` or `?`: it leaves only by a panic or never.",
+         {"name": "serve", "head": "loop"},
+         "`serve` repeats `loop`, which has no condition, `break`, `return` or `?`: it leaves only by a panic or never.")
+template("control.only_ends", DERIVED, "The ends of a function are all listed",
+         "`{name}` has no other end: {count} in all, each listed above.", {"name": "copy", "count": 3},
+         "`copy` has no other end: 3 in all, each listed above.")
+template("control.opaque", DERIVED, "A statement rad2v could not read soundly",
+         "rad2v could not read this statement of `{name}` soundly ({why}), so it is kept as text: `{text}`.",
+         {"name": "f", "why": "expected `;`, found `$`", "text": "let a = linux::$set(s);"},
+         "rad2v could not read this statement of `f` soundly (expected `;`, found `$`), so it is kept as text: `let a = linux::$set(s);`.")
+template("flow.result", DERIVED, "A variable bound to a call's result, and where it is used",
+         "`{var}` is the result of `{call}`, known only at run time{uses}.",
+         {"var": "count", "call": "io::read(INPUT, &mut buffer)?", "uses": "; it is used in the condition `count == 0`"},
+         "`count` is the result of `io::read(INPUT, &mut buffer)?`, known only at run time; it is used in the condition `count == 0`.")
+template("flow.literal", DERIVED, "A variable bound to a literal",
+         "`{var}` starts as `{value}`{words}{uses}.",
+         {"var": "buffer", "value": "[0; 4096]", "words": " (an array of 4096 copies of `0`)", "uses": ""},
+         "`buffer` starts as `[0; 4096]` (an array of 4096 copies of `0`).")
+template("flow.other", DERIVED, "A variable bound to another expression, a variable or a pattern",
+         "`{var}` is bound to `{value}`{uses}.", {"var": "x", "value": "a + b", "uses": ""}, "`x` is bound to `a + b`.")
+template("flow.parameter", DERIVED, "A parameter and where it is used",
+         "`{var}` is a parameter{uses}.", {"var": "bytes", "uses": "; it is used in the condition `bytes.len() > 0`"},
+         "`bytes` is a parameter; it is used in the condition `bytes.len() > 0`.")
+template("flow.assign", DERIVED, "An assignment and what it reads",
+         "`{target}` is set to `{value}`{reads}{loop}.",
+         {"target": "bytes", "value": "bytes.split_at(written).1", "reads": ", which reads `bytes` and `written`",
+          "loop": "; `bytes` is in the condition of `while bytes.len() > 0`"},
+         "`bytes` is set to `bytes.split_at(written).1`, which reads `bytes` and `written`; `bytes` is in the condition of `while bytes.len() > 0`.")
+template("value.constant", DERIVED, "A constant resolved to its literal value",
+         "`{name}` is `{value}` (`{file}:{line}`).", {"name": "INPUT", "value": "0", "file": "src/main.rt", "line": 10},
+         "`INPUT` is `0` (`src/main.rt:10`).")
+template("value.unresolved", DERIVED, "A constant whose value is not a literal",
+         "`{name}` is `{text}` (`{file}:{line}`), which rad2v does not compute.",
+         {"name": "LIMIT", "text": "1 << 20", "file": "src/lib.rt", "line": 3},
+         "`LIMIT` is `1 << 20` (`src/lib.rt:3`), which rad2v does not compute.")
+template("callee.contract", CONTRACT, "What a callee's contract says of a call, with its parameters bound to the arguments",
+         "The contract of {owner}`{callee}` says, {kind}: {words}{bindings}.",
+         {"owner": "the library's ", "callee": "io::read", "kind": "after each system call",
+          "words": "`specs.io.Own (specs.io.Reads file (length buffer.old) io.old) io.log`", "bindings": ", with `file` = `INPUT` = `0`"},
+         "The contract of the library's `io::read` says, after each system call: `specs.io.Own (specs.io.Reads file (length buffer.old) io.old) io.log`, with `file` = `INPUT` = `0`.")
+template("callee.same_value", DERIVED, "An argument whose value is that of a constant in the callee's file",
+         "`{value}` is the value of `{const}` in the callee's file (`{file}:{line}`).",
+         {"value": "0", "const": "STANDARD_INPUT", "file": "@rattle/rattle/library/std/src/io.rt", "line": 72},
+         "`0` is the value of `STANDARD_INPUT` in the callee's file (`@rattle/rattle/library/std/src/io.rt:72`).")
+
+# P3: features, findings and the top-down story
+
+template("feature.body", CONTRACT, "A clause whose body a content template words",
+         "{lead}{words}.", {"lead": "When it returns: ", "words": "on success, `specs.IsDone io.new` holds; on failure, `specs.HasFailed io.new` holds"},
+         "When it returns: on success, `specs.IsDone io.new` holds; on failure, `specs.HasFailed io.new` holds.")
+template("feature.author", COMMENT, "A feature worded by the author's comment",
+         '{lead}"{text}" (author\'s words, on `{target}`).',
+         {"lead": "After each system call: ", "text": "The output is a prefix of the input, and at most one buffer behind.", "target": "Copying"},
+         'After each system call: "The output is a prefix of the input, and at most one buffer behind." (author\'s words, on `Copying`).')
+template("feature.original", CONTRACT, "A feature shown as its original text",
+         "{lead}`{text}` (original).", {"lead": "It needs: ", "text": "specs.MayStart first size"},
+         "It needs: `specs.MayStart first size` (original).")
+template("feature.unfolded", CONTRACT, "A clause that applies a project definition, worded through the definition's body",
+         "{lead}{words} (`{name}` unfolded once).",
+         {"lead": "When it returns: ", "words": "either the result is `0`, and `IsDone calls` holds, or the result is `1`, and `HasFailed calls` holds", "name": "Exits"},
+         "When it returns: either the result is `0`, and `IsDone calls` holds, or the result is `1`, and `HasFailed calls` holds (`Exits` unfolded once).")
+template("finding.author_only", DERIVED, "A feature that only the author's comment states",
+         "Stated by the author, not backed by a contract: `{target}` has no clause and no code fact beside this comment.",
+         {"target": "level"}, "Stated by the author, not backed by a contract: `level` has no clause and no code fact beside this comment.")
+template("topdown.processes", DERIVED, "The processes of the system",
+         "To do that it has {count} process(es): {list}.", {"count": 1, "list": "`main`"},
+         "To do that it has 1 process(es): `main`.")
+template("topdown.made_of", DERIVED, "The project functions a part calls directly",
+         "`{name}` is made of {parts}.", {"name": "copy", "parts": "`write_all`"}, "`copy` is made of `write_all`.")
+template("part.summary", DERIVED, "A part without a comment: its top-level calls and the values it ends with",
+         "`{name}` calls {calls}, and ends with {ends}.", {"name": "main", "calls": "`copy`", "ends": "`0` or `1`"},
+         "`main` calls `copy`, and ends with `0` or `1`.")
+template("topdown.may", DERIVED, "What a part may do, and its status, in one line",
+         "`{name}` {panics}, {ends}, its IO is {io}; status `{status}` ({grain}).",
+         {"name": "copy", "panics": "never panics", "ends": "may not end", "io": "confined", "status": "verdict", "grain": "crate"},
+         "`copy` never panics, may not end, its IO is confined; status `verdict` (crate).")
+template("topdown.called_by", DERIVED, "Who calls a part, and when",
+         "`{name}` is called by `{caller}` {when}.", {"name": "write_all", "caller": "copy", "when": "in each iteration of `loop`"},
+         "`write_all` is called by `copy` in each iteration of `loop`.")
+
+
 def render(ident, **fields):
     return T[ident]["text"].format(**fields)
 

@@ -39,3 +39,25 @@ sentences (at most 320 characters); Z7, Z9 and Z10 fall outside that cut. [V]
 | Z9 | **partial** C1 (`OnCourse` after each call) and C2 (`Exits`) are facts; the README sentence is not | **partial** :31 clause text | **yes** :35 "After each system call … either wrote nothing yet or read all input and wrote the start of a correct compressed stream" | **partial** :35 "must satisfy the `OnCourse` condition" |
 | Z10 | **partial** R4: `main`'s behavior is `may-not-end` | **partial** (behavior line, not the README sentence) | **partial** template only | **partial** :27 overview "it may run indefinitely" |
 
+
+## P3 (filled after the P3 stories were generated; evidence only, steering and the owner judge)
+
+Same legend. Lines in `examples/stories/zlib-compress/`. No feature of `compress` needed a model
+(0 model slots), so both model stories repeat `STORY.md`'s lines. The crate's own `//!` lines
+now come before the README in the top-down story. [V]
+
+| # | Skeleton (viz file) | `STORY.md` | Model stories |
+|---|---|---|---|
+| Z1 | **yes** A1 (`//!`) | **yes** :7 (top-down, author's words) | same |
+| Z2 | **yes** A1, C4 + A8 (`Exits`); X5, X6 (`main` ends with `cli::CALL_FAILED` when `cli::read_input()` does not match `Some(input)`, else with `cli::write_output(…)`) | **yes** :7, :10; the ends at :20, :25 | same |
+| Z3 | **yes** A1 | **yes** :7 | same |
+| Z4 | **yes** A9 (`///` on `level`); X20–X22 (`level` ends with `digit - b'0'`, `10` or `6`, one per arm) | **yes** :29 (author's words), the ends at :33, :34, :35 | same |
+| Z5 | **yes** A22 + D4 (`Compresses`); C5 on `encode` | **yes** :446 (author's comment), :45 (`encode` guarantees `twin.decode result` is `some input.now`, `Compresses` unfolded once) | same |
+| Z6 | **yes** A3 (README) | **yes** :217 (Appendix A) | same |
+| Z7 | no | no | no |
+| Z8 | **yes** A5 (README) | **yes** :221 (Appendix A) | same |
+| Z9 | **partial** C3 + A7 (`OnCourse`, after each call) and C4 + A8 (`Exits`) are facts; the README sentence is not | **partial** :9, :10 in the authors' words on the definitions | same |
+| Z10 | **partial** M1, R7: `main`'s behavior is `may-not-end` | **partial** :11 ("it may run forever"), not the README sentence | same |
+
+Beside P2: Z1–Z4 moved up into the top-down story; Z2 and Z4 are now also read from the code
+(the ends of `main` and `level`); Z5 is worded by content templates once unfolded.

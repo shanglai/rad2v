@@ -134,6 +134,18 @@ def readme(workspace, folder, words):
         if at in ("", "."):
             return None
         at = os.path.dirname(at)
+    return readme_file(workspace, path, words)
+
+
+def readme_here(workspace, folder, words):
+    """The README in the project's own folder only (P3: a README above it needs `--readme`)."""
+    at = workspace.relative(folder)
+    path = inside("" if at == "." else at, "README.md")
+    return readme_file(workspace, path, words) if workspace.is_file(path) else None
+
+
+def readme_file(workspace, path, words):
+    """Paragraphs of one README, chosen as `readme` describes."""
     lines = workspace.read(path).split("\n")
     paragraphs, current, fenced = [], None, False
     for number, line in enumerate(lines, 1):

@@ -38,8 +38,12 @@ a file's head, and README paragraphs. Nothing checks a comment.
 **confined / unconfined** (rad2v, from Rattle). A function is unconfined when it may do any IO
 (for example a library system call); confined when it does no IO beyond what its IO clauses allow.
 
+**content template** (rad2v). A template that words the *body* of a clause of a common shape, such as `a ≡ b`, `A × B` or `(x : T) → P`, in [rad2v/antt_words.py](../rad2v/antt_words.py). Names and expressions stay as code. A shape it does not know stays original text.
+
 **contract** (fact kind). A clause, a mark, or a definition, quoted verbatim with its file and
 line. The compiler proves code against it when the crate's verdict build succeeds.
+
+**control skeleton** (rad2v). The ordered tree of a function body's steps (sequence, `if`, `match`, loops, calls, `?`, `return`, tail, `break`, `continue`), with each call's *guard*, each *end*, each loop's exits, values and simple data flow. Syntactic: no types, no values through calls.
 
 **crate** (Rattle). The unit of compilation and of proof, declared in `BUILD.bazel`.
 
@@ -55,16 +59,23 @@ file. Logic-library definitions (`std`, `native`) are listed, not unfolded.
 **derived** (fact kind). A rad2v rule applied to other facts: axes, deductions, review prompts,
 calls, sizes. Each names its rule.
 
+**end** (rad2v). One way a function stops: its tail value, a `return`, a `?` (which ends it with the error), a panic macro, or running off its closing brace; each with its *guard*.
+
 **entry point** (rad2v). A binary's `main`, or a public function of a library crate.
 
 **evidence line** (rad2v). The file (relative to the evidence folder), its SHA-256, the command
 and the exit status a status rests on; or "Evidence: none", with the reason.
 
 **fact id** (rad2v). `A` comment, `C` clause, `M` mark or contract source, `D` definition, `S`
-status, `F` function, `K` crate, `R` derived, `G` a rule of rad2v. Numbered by first use.
+status, `F` function, `K` crate, `R` derived, `X` control (call, end, loop), `V` value or data
+flow, `G` a rule of rad2v. Numbered by first use.
+
+**feature** (rad2v). One line about a part, in a group (*does*, *promises*, *needs*, *may*, *status*), with *how* (the code or clause it rests on), its *basis* (fact ids), the source of its wording and its status.
 
 **generated item** (rad2v). A function the compiler made, not the author: `global-extern-*` from
 `#[global_allocator]`, `…-LocalKey-…` from `thread_local!`.
+
+**guard** (rad2v). The conditions under which a step runs, read from the skeleton: "in each iteration of `loop`", "when `count == 0` is false", "on arm `Err(_)` of `match copy()`". Conditions are always quoted, never paraphrased.
 
 **library** (status). A function of Rattle's library: rad2v reads its contract, not its proof
 status ("library: status not ingested").
@@ -75,7 +86,13 @@ status ("library: status not ingested").
 **mark** (Rattle). An attribute on a function or crate: `#[never_panics]`, `#[total]`,
 `#[unconfined]`, `#[partial]`; `#![…]` applies to the whole crate.
 
+**model slot** (rad2v). A feature that no template and no author's comment words. Only these are sent to a model; without one, they show their original text.
+
 **not-run** (status). No captured build covers it, or the build has no outcome for its crate.
+
+**opaque** (rad2v). A statement the skeleton's parser cannot read, shown as its text; nothing is derived from it.
+
+**Pack, Process, Fetch, Render** (rad2v). The four stages: Fetch reads sources and evidence; Process makes signals (facts) and insights (features, the story tree, findings); Pack writes the viz file; Render shows it (viewer, `index.html`, `STORY.md`).
 
 **place** (rad2v). The file and line a compiler diagnostic points at (`--> FILE:LINE:COL`),
 recorded beside rad2v's own line for the function, since the two differ (the compiler's `fn`
@@ -83,6 +100,8 @@ line, rad2v's item start including attributes and doc lines).
 
 **process** (rad2v). The call path from an entry point, step by step, with the contract at each
 step; it stops at Rattle's library and shows a dependency crate's contract, not its inside.
+
+**process map** (rad2v). The viewer's drawing of one function's control skeleton: branches with their condition, loops as a box with a back edge and their exits, calls, `?` exits and ends.
 
 **review prompt** (rad2v). A question for a reader (D01–D08), such as "missing contract". Never a
 verdict on the program. D04 and D06 are hidden by default.
@@ -93,11 +112,17 @@ verdict on the program. D04 and D06 are hidden by default.
 **template** (rad2v). A fixed sentence with an id, one per fact shape, in
 `rad2v/templates.py`, each with a tested example.
 
+**top-down story** (rad2v). Section 1 of `STORY.md`: system, then processes (one per entry point), then parts in call order, then their steps, in fixed sentence patterns with fact ids.
+
 **trial-passed** (status). A per-function trial (`--only PREFIX --no-callees`) passed. Not a
 verdict.
+
+**unit** (rad2v). One rendered sentence or table row in the viz file, with its fact ids and the map steps and diagram nodes it lights up.
 
 **verdict** (status). The function's crate's verdict build succeeded, and the function is not in
 an `unproved` module. The only status shown as "proved", and only at the grain of the crate.
 
 **verdict build** (Rattle). The build of a crate's `verdict` target, in which the compiler proves
 every function of the crate against its contract.
+
+**viz file** (rad2v). `<project>.rad2v`, the product of the Pack stage: one compact JSON file (format `rad2v/0.1`, [FORMAT.md](FORMAT.md)) from which every rendering is made.

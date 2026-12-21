@@ -1,97 +1,132 @@
-# Walkthrough: one claim of `cat`, from source to screen
+# Walkthrough: two claims of `cat`, from source to screen
 
 `cat` copies standard input to standard output. Its copy here is
 `fixtures/standalone/cat`, one of Rattle's test programs set up as a project of its own. Its
-story is in [examples/stories/cat/](../examples/stories/cat/). This page follows one claim,
-"`cat` exits with 0, or with 1 on failure", through every layer, and shows where each word on
-screen comes from. Terms are in [GLOSSARY.md](GLOSSARY.md).
+story is in [examples/stories/cat/](../examples/stories/cat/). This page follows two claims
+through every stage of the pipeline (Fetch, Process, Pack, Render): "`cat` exits with 0, or
+with 1 on failure", which rests on a contract, and "a short write is handled", which rests on
+the code. Terms are in [GLOSSARY.md](GLOSSARY.md).
 
-## 1. The source: a contract
+## 1. Fetch: the source
 
-`fixtures/standalone/cat/src/main.rt:41-44`:
+`fixtures/standalone/cat/src/main.rt:41-50`:
 
 ```rust
 #[never_panics]
 fn main() -> u8
     always io { specs.Own specs.Copying io.log }
     ensures io { specs.Exits result (specs.all_calls io.log) }
+{
+    match copy() {
+        Ok(()) => 0,
+        Err(_) => 1,
+    }
+}
 ```
 
-`ensures io` says what holds of the system calls `main` made, once it returns. `result` is the
-exit status it returns. Nothing in this line says "0" or "1"; that is in the definition.
+and `write_all`, `src/main.rt:13-24`:
 
-## 2. The definition it names
+```rust
+/// A write may take only some of the bytes.
+fn write_all(mut bytes: &[u8]) -> Result<(), Errno>
+    requires io { specs.Behind io.old bytes.now × (length bytes.now ≤ 4096) }
+    always io { specs.Own specs.Copying io.log }
+    ensures io { elim result [ Ok _ ↦ specs.Behind io.new [] | Err _ ↦ specs.HasFailed io.new ] }
+{
+    while bytes.len() > 0 {
+        let written = io::write(OUTPUT, bytes)?;
+        bytes = bytes.split_at(written).1;
+    }
+    Ok(())
+}
+```
 
-`fixtures/standalone/cat/specs/Lib.antt:50-51`:
+`Exits` is a definition, `specs/Lib.antt:50-51`:
 
 ```antt
 abbrev pub Exits : (status : ℕ) → List Exchange → Type 0
 Exits status calls = ((status ≡ 0) × IsDone calls) ⊎ ((status ≡ 1) × HasFailed calls)
 ```
 
-Read: either the status is 0 and the calls end in `IsDone` (the input ended and the output is
-all of it), or the status is 1 and they end in `HasFailed` (the last read of fd 0 or write to
-fd 1 returned an error; `is_copying` at `specs/Lib.antt:18`).
+The captured verdict build of the crate is in the P1 evidence folder (`standalone-cat/verdict/`).
 
-## 3. The facts rad2v makes of them
+## 2. Process: facts
 
-`rad2v story fixtures/standalone/cat --evidence <P1 evidence>/standalone-cat --out examples/stories/cat`
-turns these into facts with ids, in `story.json`:
+`rad2v build fixtures/standalone/cat --evidence <P1 evidence>/standalone-cat --out cat.rad2v`
+makes, among others, these facts (all in `signals.facts` of
+[cat.rad2v](../examples/stories/cat/cat.rad2v)):
 
 | Id | Kind | Template | What |
 |---|---|---|---|
-| C2 | contract | `clause.ensures io` | the clause above, verbatim, with `src/main.rt` and its line |
-| D3 | contract | `definition` | `Exits`, verbatim, at `specs/Lib.antt:50`, depth 0 from the clause |
-| D15, D19 | contract | `definition` | `HasFailed`, `IsDone`, depth 1, which `Exits` uses |
-| S1 | status | `status.verdict` | `main`'s status, with the evidence below |
+| C10 | contract | `clause.ensures io` | the `ensures io` clause above, verbatim, at `src/main.rt:44` |
+| D6 | contract | `definition` | `Exits`, verbatim, at `specs/Lib.antt:50` |
+| X18 | derived | `control.call` | `main` calls `copy()` once, unguarded, as the scrutinee of `match copy()` |
+| X19, X20 | derived | `control.end` | `main` ends with `0` on arm `Ok(())`, and with `1` on arm `Err(_)` (`src/main.rt:47`, `:48`) |
+| X21 | derived | `control.only_ends` | `main` has no other end |
+| X4 | derived | `control.loop` | `write_all` repeats `while bytes.len() > 0`; it leaves the loop when the condition is false, or by one `?` |
+| X2 | derived | `control.call` | `write_all` calls `io::write(OUTPUT, bytes)` in each iteration; `?` ends it with the error |
+| V3, V4 | derived | `flow.result`, `flow.assign` | `written` is the result of `io::write`, used in `bytes.split_at(written).1`, which is assigned to `bytes`, the variable of the loop's condition |
+| A2 | comment | `comment.item` | the author's "A write may take only some of the bytes." |
+| S3, S4 | status | `status.verdict`, `crate_status.success` | the crate's verdict build succeeded, with its evidence line |
 
-The kinds never mix: the author's comment "The input has ended, and the output is all of it."
-above `IsDone` is a separate `comment` fact (A6), because nothing checks a comment.
+The X and V facts come from the **control skeleton** ([rad2v/control.py](../rad2v/control.py)),
+a syntactic reading of each body. Conditions and values are quoted as they are in the source:
+`count == 0` stays `count == 0`. `OUTPUT` is resolved to `1` because it is a constant
+(`src/main.rt:11`); `written` is "known only at run time", because it is.
 
-## 4. The template's sentence
+## 3. Process: the content template
 
-`STORY.md:31`:
+C10's body, `specs.Exits result (specs.all_calls io.log)`, is a bare application, which no
+template words by rule. `Exits` is an `abbrev` whose body has a known shape (`⊎` of `×` of `≡`),
+so rad2v unfolds it once, substituting the arguments, and words the result with content
+templates ([rad2v/antt_words.py](../rad2v/antt_words.py)): `body.or`, `body.both`, `body.eq`.
+The feature says so: "(`Exits` unfolded once)". Names it does not unfold (`IsDone`,
+`HasFailed`) stay code.
 
-> Of the system calls that it made, once it returns, this holds: `specs.Exits result (specs.all_calls io.log)`. [C2]
+## 4. Pack and Render: the top-down story
 
-The template `clause.ensures io` words the clause's kind ("Of the system calls that it made,
-once it returns, this holds:") and quotes the body. It does not paraphrase the body: a rule that
-rewrote AnTT into English would be a second, untested logic. The definition follows at
-`STORY.md:111-120` as the original block, with the names it uses and their ids.
+`STORY.md`, section 1 ([examples/stories/cat/STORY.md](../examples/stories/cat/STORY.md)):
+
+> :10 It promises: of its system calls, once it returns: either both the result is `0` and `IsDone (specs.all_calls io.log)` holds, or both the result is `1` and `HasFailed (specs.all_calls io.log)` holds (`Exits` unfolded once). [C10, D6, D7]
+>
+> :19 `main` ends with `0` on arm `Ok(())` of `match copy()`. [X19]
+>
+> :20 `main` ends with `1` on arm `Err(_)` of `match copy()`. [X20]
+
+The first line is what the contract promises; the next two are what the code does. Both say
+0 and 1, from different facts, and both point at them.
+
+The short write:
+
+> :38 Of `write_all`, its author says: "A write may take only some of the bytes." (author's words) [A2]
+>
+> :39 `write_all` repeats `while bytes.len() > 0`; it leaves the loop when `bytes.len() > 0` is false, or by 1 `?`. [X4]
+>
+> :40 `write_all` calls the library's `io::write(OUTPUT, bytes)` in each iteration of `while bytes.len() > 0`; `?` ends `write_all` with its error (`OUTPUT` is `1` (`src/main.rt:11`)). [X2, V1]
+>
+> :43 `bytes` is set to `bytes.split_at(written).1`, which reads `bytes` and `written`; `bytes` is in the condition of `while bytes.len() > 0`. [V4]
+
+The author's sentence is labelled as theirs; the three lines after it are the code's own
+reading, and they are what backs it: each write drops the bytes it took and the loop goes on
+while some are left.
 
 ## 5. The evidence line
 
-`STORY.md:377`, section 4:
+`STORY.md`, section 3:
 
-> Evidence: `verdict/bep.json`, sha256 `6aaa3392c875`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-cat/verdict/bep.json //:cat`, exit 0. [S6]
+> Evidence: `verdict/bep.json`, sha256 `6aaa3392c875`, from `bazel build … //:cat`, exit 0.
 
 This is where "proved" comes from: the verdict build of crate `.` (the whole of `cat`) succeeded,
-in a captured run whose build event file has that SHA-256. So `main` is proved against C2 at the
-grain of its crate (S1). rad2v does not decide this; it reads it.
+in a captured run whose build event file has that SHA-256. So `main` is proved against C10 at
+the grain of its crate (S3, S4). rad2v does not decide this; it reads it.
 
-## 6. The model's sentence, and its limits
+## 6. A sentence the guards would throw out
 
-With `--llm anthropic`, `STORY.llm.anthropic.md:37` adds, under the template line:
-
-> **model-worded (anthropic, `claude-haiku-4-5`):** Once `main` returns, it exits with status 0 if the input ended and output matches it, or status 1 if a read failed. [C2]
-
-It cites C2, which exists, so the citation check passes, and the lint finds no wording it
-forbids. It is still not quite right: `HasFailed` covers a failed read **or write**. The lint
-cannot see that (it knows words, not meanings), which is why the original text sits one line
-above, and why `STORY.md`, which has no model sentence, is the story of record. Gemini's
-reading of the same definition, "Exits defines the relationship between the exit status and the
-history of system calls" (`STORY.llm.google.md:136`), is true and says almost nothing.
-
-## 7. A sentence the guards threw out
-
-Gemini's overview of `main` (`STORY.llm.google.md:21`) began with sentences that cited nothing,
-such as "It is verified to never panic and operates under strict contracts …". A sentence
-without ids is replaced by the template text of the fact it falls back on, and the header of the
-file counts it: "3 of 40 were replaced by template text (citation: 3)".
-
-The lint's own regression test is a sentence a model really wrote in P1, about Rattle's
-`examples/zlib/sized` `main`, whose contract is only `always io { ⊤ }` and whose behavior is
-`may-panic-may-not-end`:
+No feature of `cat` needed a model: every one is worded by a template or by the author. Where a
+model is used (five clauses of `vec`), each of its sentences must cite ids that exist and pass the
+contradiction lint. The lint's regression test is a sentence a model really wrote in P1, about
+Rattle's `examples/zlib/sized` `main`, whose contract is only `always io { ⊤ }` and whose behavior
+is `may-panic-may-not-end`:
 
 ```python
 from rad2v import lint
@@ -102,12 +137,17 @@ lint.check("This function guarantees that it will always complete its execution 
 # [('L1', 'will always complete', 'behavior of main is not `total`')]
 ```
 
-L1 rejects it: `always io { ⊤ }` promises nothing about ending, and the behavior axis says the
-function may not end. The test is `tests/test_story_p2.py`, `Lint.test_p1_probe_entry_1_is_rejected`.
+The same lint runs over every template sentence of every committed story (`tests/relint.py`):
+0 violations.
 
-## 8. On screen
+## 7. On screen
 
-Open `examples/stories/cat/index.html` (no server, no network). Choose `main` under
-*Crate .*, or step to it in the process strip with Next. The right panel shows four blocks;
-in *contract*, C2 has its original text, its reading, and its source line; in *status*, S1 has
-its evidence line. Toggle the theme with the button at the top right.
+Open [examples/stories/cat/index.html](../examples/stories/cat/index.html) (no server, no
+network). Press → twelve times, or click the `io::read` sentence: the top-down diagram lights
+`copy`, and the process map shows `copy`'s `loop` as a box with its back edge, the
+`let count = io::read(…)` step lit, its `? → Err` exit, the `if count == 0` branch to
+`return Ok(())`, and the `write_all(…)?` call. Click a step in the map, and the sentences about
+it light up on the left. Click a chip such as `X19` to see the fact: its original text, its
+reading and its source line.
+
+![cat in the viewer, light theme](img/cat-light.png)

@@ -1,257 +1,707 @@
-"""A read-only viewer of `story.json`: one HTML file with its CSS, script and data inline.
+"""The viewer of a viz file: one HTML file with its CSS, script and data inline.
 
 It loads nothing: its Content-Security-Policy is `default-src 'none'`, with only inline style and
-script allowed, so a browser refuses any network request it might try. It shows the facts of
-`story.json` and nothing else: the same ids, the same readings and originals as `STORY.md`.
-Left: crates, functions and a strip per entry point's process (shape by step kind, outline by
-status). Right: the selected item, its facts in four blocks by kind, each reading beside its
-original text, and each status with its evidence line. Light and dark themes; every control is a
-button or a link, so the keyboard reaches all of it.
+script allowed, so a browser refuses any network request. It shows the viz file it embeds, or one
+that the user opens (file picker, or drag and drop; a `.rad2v` file, plain or gzip), so one build
+of the page serves any project.
+
+Three linked panes:
+1. Left, the documents as tabs: the story told top-down, the parts, proof, where to look, how to
+   read, definitions. Every sentence and row is a unit with its fact ids as separate chips.
+2. Top right, the top-down diagram of the selected part: system, process, the call path from the
+   entry point to the part, and what the part is made of and calls. Shape by kind, outline by
+   status, dashed for an ambiguous call.
+3. Bottom right, the process map of the selected function: its control skeleton as a flow, with
+   branches and their conditions, loops with a back edge and their exits, calls (a dashed mark for
+   a call that is not waited for), `?` exits and ends. Hovering a step shows its values and where
+   its variables come from.
+Selecting a unit highlights the map steps and diagram nodes it is about; selecting a step or node
+highlights and scrolls to the units about it. Next / Previous (buttons, or the arrow keys) walk the
+selected process's story and its map together. Light and dark themes.
 """
 
 import json
 
 STYLE = r"""
 :root { --bg:#fbfaf7; --panel:#ffffff; --ink:#1d1d1b; --muted:#5d5d58; --line:#d9d6cf; --accent:#2f5d8a;
-  --code:#f2f0ea; --proved:#2e7d4f; --assumed:#a86b00; --failed:#b3261e; --notrun:#7b7b76; --library:#2f5d8a;
-  --dependency:#6b4fa0; --focus:#e0a000; --sel:#e8eef5; }
-:root.dark { --bg:#16181b; --panel:#1e2125; --ink:#e7e5e0; --muted:#a3a19b; --line:#363a40; --accent:#8fb6dd;
-  --code:#25292e; --proved:#6cc38f; --assumed:#e0aa45; --failed:#f08a80; --notrun:#9a9a94; --library:#8fb6dd;
-  --dependency:#b9a2e6; --focus:#ffcc4d; --sel:#28323d; }
-* { box-sizing: border-box; }
-body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-header { display:flex; gap:1rem; align-items:center; justify-content:space-between; padding:.75rem 1.25rem; border-bottom:1px solid var(--line); background:var(--panel); }
-header h1 { font-size:1.15rem; margin:0; }
-header p { margin:0; color:var(--muted); font-size:.85rem; }
-.tools { display:flex; gap:.5rem; }
-button, .link { font:inherit; color:inherit; background:none; border:1px solid var(--line); border-radius:6px; padding:.2rem .6rem; cursor:pointer; }
-button:focus-visible, a:focus-visible { outline:3px solid var(--focus); outline-offset:2px; }
-main { display:grid; grid-template-columns:minmax(260px, 30%) 1fr; min-height:calc(100vh - 60px); }
-nav { border-right:1px solid var(--line); padding:1rem; overflow:auto; max-height:calc(100vh - 60px); position:sticky; top:0; }
-nav h2 { font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:1.2rem 0 .4rem; }
-nav ul { list-style:none; margin:0; padding:0; }
-nav li button { border:none; width:100%; text-align:left; padding:.15rem .4rem; border-radius:4px; font-family:ui-monospace, Consolas, monospace; font-size:.85rem; }
-nav li button[aria-current="true"], .strip button[aria-current="true"] { background:var(--sel); }
-.strip { display:flex; flex-wrap:wrap; gap:3px; align-items:center; margin:.3rem 0 .2rem; }
-.strip button { border:none; padding:2px; border-radius:4px; line-height:0; }
-.strip svg { width:20px; height:20px; display:block; }
-.stepper { display:flex; gap:.4rem; align-items:center; font-size:.85rem; color:var(--muted); }
-.legend { font-size:.8rem; color:var(--muted); display:grid; grid-template-columns:auto 1fr; gap:.1rem .5rem; align-items:center; }
-.legend svg { width:16px; height:16px; }
-section#detail { padding:1rem 1.5rem 3rem; overflow:auto; max-height:calc(100vh - 60px); }
-#detail h2 { margin:.2rem 0 .2rem; font-size:1.2rem; font-family:ui-monospace, Consolas, monospace; }
-#detail .where { color:var(--muted); margin:0 0 1rem; font-size:.9rem; }
-.kind { border:1px solid var(--line); border-radius:8px; background:var(--panel); margin:0 0 1rem; }
-.kind > h3 { margin:0; padding:.5rem .9rem; font-size:.85rem; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:1rem; }
-.kind > h3 span { color:var(--muted); font-weight:normal; }
-.kind.comment > h3 { border-left:4px solid var(--assumed); }
-.kind.contract > h3 { border-left:4px solid var(--accent); }
-.kind.status > h3 { border-left:4px solid var(--proved); }
-.kind.derived > h3 { border-left:4px solid var(--dependency); }
-.fact { display:grid; grid-template-columns:3.2rem 1fr 1fr; gap:.75rem; padding:.55rem .9rem; border-top:1px solid var(--line); }
-.fact:first-of-type { border-top:none; }
-.fact.highlight { background:var(--sel); }
-.fact .id { font-family:ui-monospace, Consolas, monospace; font-size:.8rem; color:var(--muted); }
-.fact .label { font-size:.7rem; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); display:block; }
-.fact pre, .fact code { font-family:ui-monospace, Consolas, monospace; font-size:.82rem; background:var(--code); border-radius:4px; }
-.fact pre { margin:0; padding:.4rem .5rem; white-space:pre-wrap; word-break:break-word; }
-.fact .evidence { grid-column:2 / 4; font-size:.82rem; color:var(--muted); word-break:break-word; }
-.refs { grid-column:2 / 4; font-size:.82rem; }
-.refs button { padding:0 .35rem; margin:0 .15rem .15rem 0; font-family:ui-monospace, Consolas, monospace; font-size:.78rem; }
-.story h3 { margin:1.4rem 0 .4rem; }
-.story p { margin:.35rem 0; }
-.story pre { background:var(--code); padding:.5rem; border-radius:4px; white-space:pre-wrap; font-size:.82rem; }
-.story .ids button { padding:0 .3rem; font-family:ui-monospace, Consolas, monospace; font-size:.75rem; margin-left:.2rem; }
-.empty { color:var(--muted); }
-@media (max-width: 800px) { main { grid-template-columns:1fr; } nav { position:static; max-height:none; border-right:none; border-bottom:1px solid var(--line); } .fact { grid-template-columns:3rem 1fr; } .fact .evidence, .refs { grid-column:2; } }
+  --code:#f0eee8; --proved:#2e7d4f; --assumed:#a86b00; --failed:#b3261e; --notrun:#7b7b76; --library:#2f5d8a;
+  --focus:#e0a000; --sel:#fff1c2; --selline:#c98a00; --chip:#e9eef4; --chipink:#2f4f6f; --end:#7a3e9d; --err:#b3261e; }
+:root.dark { --bg:#16181b; --panel:#1e2125; --ink:#e7e5e0; --muted:#a3a19b; --line:#3a3e45; --accent:#8fb6dd;
+  --code:#262a30; --proved:#6cc38f; --assumed:#e0aa45; --failed:#f08a80; --notrun:#9a9a94; --library:#8fb6dd;
+  --focus:#ffcc4d; --sel:#4a3d12; --selline:#ffcc4d; --chip:#2a3542; --chipink:#b8d0ea; --end:#c79be6; --err:#f08a80; }
+* { box-sizing:border-box; }
+html, body { height:100%; }
+body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { display:flex; gap:.8rem; align-items:center; justify-content:space-between; padding:.45rem .9rem; border-bottom:1px solid var(--line); background:var(--panel); height:50px; }
+header h1 { font-size:1.05rem; margin:0; white-space:nowrap; }
+header p { margin:0; color:var(--muted); font-size:.78rem; }
+.tools { display:flex; gap:.4rem; align-items:center; }
+button, label.button { font:inherit; font-size:.85rem; color:inherit; background:none; border:1px solid var(--line); border-radius:6px; padding:.15rem .55rem; cursor:pointer; }
+button:focus-visible, [tabindex]:focus-visible { outline:3px solid var(--focus); outline-offset:1px; }
+input[type=file] { display:none; }
+main { display:grid; grid-template-columns:minmax(340px, 44%) 1fr; height:calc(100vh - 50px); }
+#left { display:flex; flex-direction:column; border-right:1px solid var(--line); min-height:0; }
+#tabs { display:flex; gap:2px; padding:.35rem .5rem 0; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+#tabs button { border:1px solid var(--line); border-bottom:none; border-radius:6px 6px 0 0; padding:.2rem .6rem; }
+#tabs button[aria-selected="true"] { background:var(--panel); font-weight:600; }
+#doc { overflow:auto; padding:.4rem 1rem 2rem; flex:1; background:var(--panel); }
+#doc h2 { font-size:1rem; margin:1.1rem 0 .4rem; }
+#doc h3 { font-size:.95rem; margin:1rem 0 .3rem; cursor:pointer; }
+#doc h4 { font-size:.9rem; margin:.8rem 0 .2rem; }
+#doc ul { margin:.2rem 0; padding-left:1.1rem; }
+#doc li, #doc p { margin:.15rem 0; }
+.u { cursor:pointer; border-radius:4px; padding:1px 3px; }
+.u:hover { background:var(--code); }
+.u.sel { background:var(--sel); box-shadow:inset 3px 0 0 var(--selline); }
+.u.rel { background:var(--sel); }
+code { background:var(--code); padding:0 .25em; border-radius:3px; font:12.5px/1.4 ui-monospace, Consolas, monospace; }
+pre { background:var(--code); padding:.5rem; border-radius:6px; overflow:auto; font:12px/1.4 ui-monospace, Consolas, monospace; }
+.chips { display:inline-flex; flex-wrap:wrap; gap:3px; margin-left:4px; vertical-align:baseline; }
+.chip { display:inline-block; font:11px/1.3 ui-monospace, Consolas, monospace; background:var(--chip); color:var(--chipink); padding:0 4px; border-radius:8px; cursor:pointer; border:none; }
+.src { font-size:.72rem; color:var(--muted); margin-left:4px; border:1px solid var(--line); border-radius:6px; padding:0 4px; }
+.src.model { color:var(--end); border-color:var(--end); }
+table { border-collapse:collapse; margin:.3rem 0 .6rem; font-size:.82rem; width:100%; }
+th, td { border:1px solid var(--line); padding:.2rem .35rem; vertical-align:top; text-align:left; }
+th { background:var(--code); font-weight:600; }
+caption { text-align:left; font-weight:600; font-size:.8rem; color:var(--muted); padding:.2rem 0; }
+#right { display:grid; grid-template-rows:42% 58%; min-height:0; }
+.pane { position:relative; min-height:0; display:flex; flex-direction:column; }
+.pane + .pane { border-top:1px solid var(--line); }
+.pane h2 { font-size:.78rem; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0; padding:.3rem .6rem; display:flex; justify-content:space-between; align-items:center; gap:.5rem; }
+.pane .canvas { flex:1; overflow:auto; min-height:0; }
+svg text { font:11.5px ui-monospace, Consolas, monospace; fill:var(--ink); }
+svg .label { font:10.5px system-ui, sans-serif; fill:var(--muted); }
+.node, .step { cursor:pointer; }
+.node rect, .node path, .node polygon, .node ellipse, .step rect, .step path, .step polygon { fill:var(--panel); stroke:var(--line); stroke-width:1.4; }
+.node.verdict *:is(rect,path,polygon,ellipse) , .step.verdict rect { stroke:var(--proved); }
+.node.assumed *:is(rect,path,polygon) { stroke:var(--assumed); }
+.node.failed *:is(rect,path,polygon) { stroke:var(--failed); }
+.node.notrun *:is(rect,path,polygon) { stroke:var(--notrun); }
+.node.library *:is(rect,path,polygon) { stroke:var(--library); }
+.node.ambiguous *:is(rect,path,polygon), .step.opaque rect { stroke-dasharray:4 3; }
+.node.current *:is(rect,path,polygon,ellipse) { stroke-width:3; }
+.node.hl *:is(rect,path,polygon,ellipse), .step.hl :is(rect,path,polygon) { fill:var(--sel); stroke:var(--selline); stroke-width:2.6; }
+.step.end rect { stroke:var(--end); }
+.step.loopbox > rect { fill:none; stroke:var(--accent); stroke-dasharray:2 2; }
+.edge { stroke:var(--muted); stroke-width:1.2; fill:none; }
+.edge.back { stroke:var(--accent); }
+.edge.err { stroke:var(--err); stroke-dasharray:3 2; }
+.edge.amb { stroke-dasharray:4 3; }
+.callmark, .step rect.callmark { fill:var(--accent); stroke:none; }
+.spawn { stroke:var(--accent); stroke-dasharray:3 2; fill:none; }
+#stepper { display:flex; gap:.3rem; align-items:center; font-size:.78rem; text-transform:none; letter-spacing:0; }
+#fact { position:absolute; right:.6rem; bottom:.6rem; max-width:60%; max-height:55%; overflow:auto; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:.5rem .7rem; font-size:.8rem; box-shadow:0 4px 18px rgba(0,0,0,.18); display:none; z-index:5; }
+#fact.open { display:block; }
+#drop { position:fixed; inset:0; background:rgba(47,93,138,.18); border:4px dashed var(--accent); display:none; align-items:center; justify-content:center; font-size:1.3rem; z-index:20; }
+#drop.open { display:flex; }
+.muted { color:var(--muted); }
 """
 
 SCRIPT = r"""
-const D = JSON.parse(document.getElementById('data').textContent);
-const F = Object.fromEntries(D.facts.map(f => [f.id, f]));
-const KIND_ORDER = ['comment', 'contract', 'status', 'derived'];
-const KIND_TITLE = {comment: 'Comment', contract: 'Contract', status: 'Status', derived: 'Derived'};
-const SHAPES = {
-  entry: '<circle cx="10" cy="10" r="7"/>',
-  function: '<rect x="3.5" y="3.5" width="13" height="13" rx="1"/>',
-  closure: '<polygon points="10,2.5 17.5,10 10,17.5 2.5,10"/>',
-  library: '<polygon points="10,2.5 17.5,16.5 2.5,16.5"/>',
-  dependency: '<polygon points="6,3 14,3 18,10 14,17 6,17 2,10"/>',
-  repeat: '<circle cx="10" cy="10" r="4"/>'
-};
-const STATUS_COLOR = {verdict: 'var(--proved)', assumed: 'var(--assumed)', 'unanswered-goal': 'var(--failed)',
-  'tactic-failed': 'var(--failed)', 'build-failed': 'var(--failed)', 'trial-passed': 'var(--assumed)',
-  'not-run': 'var(--notrun)', library: 'var(--library)', '': 'var(--notrun)'};
-const el = (tag, attrs = {}, ...kids) => { const n = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) { if (k === 'text') n.textContent = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v); }
-  for (const kid of kids) if (kid != null) n.append(kid); return n; };
-const inline = text => { const span = document.createElement('span');
-  String(text).split('`').forEach((part, i) => span.append(i % 2 ? el('code', {text: part}) : document.createTextNode(part))); return span; };
-const svg = (kind, status) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  s.setAttribute('viewBox', '0 0 20 20'); s.setAttribute('aria-hidden', 'true');
-  s.innerHTML = `<g fill="var(--panel)" stroke="${STATUS_COLOR[status] || 'var(--notrun)'}" stroke-width="2.6">${SHAPES[kind] || SHAPES.function}</g>`; return s; };
-let current = null, stepState = null;
+'use strict';
+let D = null, UNITS = {}, FACTS = {}, FUNS = {}, FEATURES = {}, CTL = {};
+let state = { tab: 'topdown', part: null, fn: null, process: null, unit: null, step: null, walk: [], at: -1 };
+const $ = (id) => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
 
-function setTheme(dark) { document.documentElement.classList.toggle('dark', dark);
-  document.getElementById('theme').textContent = dark ? 'Light theme' : 'Dark theme';
-  try { localStorage.setItem('rad2v-theme', dark ? 'dark' : 'light'); } catch (e) {} }
-
-function factBlock(ids, highlight) {
-  const wrap = el('div');
-  const groups = {};
-  for (const id of ids) { const f = F[id]; if (f) (groups[f.kind] = groups[f.kind] || []).push(f); }
-  for (const kind of KIND_ORDER) {
-    const facts = groups[kind] || [];
-    const box = el('div', {class: 'kind ' + kind}, el('h3', {}, KIND_TITLE[kind], el('span', {text: D.kinds[kind]})));
-    if (!facts.length) box.append(el('div', {class: 'fact'}, el('span'), el('span', {class: 'empty', text: 'No ' + kind + ' fact.'})));
-    for (const f of facts) box.append(factRow(f, highlight && highlight.includes(f.id)));
-    wrap.append(box);
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) { if (v !== null && v !== undefined) e.setAttribute(k, v); }
+  for (const k of kids) { if (k !== null && k !== undefined) e.append(k); }
+  return e;
+}
+function sv(tag, attrs, ...kids) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) { if (v !== null && v !== undefined) e.setAttribute(k, v); }
+  for (const k of kids) { if (k !== null && k !== undefined) e.append(k); }
+  return e;
+}
+// Inline text: `code` and **bold**, nothing else; all text is set as text, never as HTML.
+function inline(text) {
+  const frag = document.createDocumentFragment();
+  const re = /(\*\*[^*]+\*\*|``\s?.+?\s?``|`[^`]+`)/g;
+  let last = 0, m;
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) frag.append(text.slice(last, m.index));
+    const t = m[0];
+    if (t.startsWith('**')) frag.append(el('strong', {}, inline(t.slice(2, -2))));
+    else if (t.startsWith('``')) frag.append(el('code', {}, t.slice(2, -2).trim()));
+    else frag.append(el('code', {}, t.slice(1, -1)));
+    last = m.index + t.length;
   }
-  return wrap;
+  if (last < text.length) frag.append(text.slice(last));
+  return frag;
+}
+function chips(ids) {
+  const box = el('span', { class: 'chips' });
+  for (const id of ids || []) {
+    const b = el('button', { class: 'chip', type: 'button', title: 'fact ' + id }, id);
+    b.addEventListener('click', (ev) => { ev.stopPropagation(); showFact(id); });
+    box.append(b);
+  }
+  return box;
+}
+function short(t, n) { t = String(t || ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
+
+function load(data) {
+  D = data;
+  UNITS = D.renderings.units; FACTS = {}; FUNS = {}; FEATURES = {}; CTL = D.signals.control || {};
+  for (const f of D.signals.facts) FACTS[f.id] = f;
+  for (const f of D.signals.functions) FUNS[f.id] = f;
+  for (const f of D.insights.features) FEATURES[f.id] = f;
+  $('title').textContent = 'rad2v: ' + D.project.title;
+  $('sub').textContent = D.format + ' · crates ' + D.project.crates.join(', ') + ' · ' + D.signals.facts.length + ' facts · ' + Object.keys(UNITS).length + ' units';
+  const procs = D.insights.tree.processes;
+  state.process = procs.length ? procs[0].id : null;
+  const first = procs.length ? procs[0].entry : (D.signals.functions[0] || {}).id;
+  selectPart(first, false);
+  showTab('topdown');
 }
 
-function factRow(f, highlight) {
-  const original = f.original != null ? el('pre', {text: f.original}) : el('span', {class: 'empty', text: '(no original text: the reading is the fact)'});
-  const row = el('div', {class: 'fact' + (highlight ? ' highlight' : ''), id: 'fact-' + f.id},
-    el('span', {class: 'id', text: f.id}),
-    el('div', {}, el('span', {class: 'label', text: 'Original'}), original),
-    el('div', {}, el('span', {class: 'label', text: 'Reading (' + f.template + ')'}), inline(f.reading)));
-  const where = f.source && f.source.file ? f.source.file + (f.source.line ? ':' + f.source.line : '') : null;
-  if (f.evidence) row.append(el('div', {class: 'evidence', text: f.evidence}));
-  else if (where) row.append(el('div', {class: 'evidence', text: 'Source: ' + where + (f.rule ? ' · rule ' + f.rule : '')}));
-  else if (f.rule) row.append(el('div', {class: 'evidence', text: 'Rule: ' + f.rule}));
-  const refs = (f.definitions || []).concat(f.target && F[idOfSubject(f.target)] ? [idOfSubject(f.target)] : []);
-  if (refs.length) { const r = el('div', {class: 'refs'}, 'See: ');
-    for (const id of refs) r.append(el('button', {text: id, title: F[id] ? F[id].reading : id, onclick: () => showFact(id)}));
-    row.append(r); }
-  return row;
+const TABS = [['topdown', 'Story'], ['parts', 'Parts'], ['proof', 'Proof'], ['look', 'Where to look'], ['howto', 'How to read'], ['definitions', 'Definitions']];
+function buildTabs() {
+  const tabs = $('tabs'); tabs.replaceChildren();
+  for (const [key, label] of TABS) {
+    const b = el('button', { type: 'button', role: 'tab', 'aria-selected': 'false', 'data-tab': key }, label);
+    b.addEventListener('click', () => showTab(key));
+    tabs.append(b);
+  }
+}
+function showTab(key) {
+  state.tab = key;
+  for (const b of $('tabs').children) b.setAttribute('aria-selected', b.dataset.tab === key ? 'true' : 'false');
+  renderDoc(key);
+  markUnits();
+}
+function unitEl(id, tag) {
+  const u = UNITS[id];
+  const node = el(tag, { class: 'u', 'data-u': id, tabindex: '0' });
+  node.append(inline(u.text || ''));
+  if (u.source === 'author') node.append(el('span', { class: 'src', title: "the author's words: nothing checks them" }, "author's words"));
+  node.append(chips(u.ids));
+  node.addEventListener('click', () => selectUnit(id, true));
+  node.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') selectUnit(id, true); });
+  return node;
+}
+function renderDoc(key) {
+  const box = $('doc'); box.replaceChildren();
+  const blocks = (D.renderings.documents[key] || []);
+  let list = null;
+  for (const b of blocks) {
+    if (b.t !== 'li') list = null;
+    if (b.t === 'h') {
+      const h = el('h' + Math.min(6, b.level + 0), { 'data-node': b.node || null }, inline(b.text));
+      if (b.node) h.addEventListener('click', () => selectNode(b.node, true));
+      box.append(h);
+    } else if (b.t === 'li') {
+      if (!list) { list = el('ul'); box.append(list); }
+      list.append(unitEl(b.u, 'li'));
+    } else if (b.t === 'p') {
+      box.append(unitEl(b.u, 'p'));
+    } else if (b.t === 'code') {
+      const pre = el('pre', {}, b.text); box.append(pre); box.append(chips(b.ids));
+    } else if (b.t === 'table') {
+      const t = el('table');
+      if (b.caption) t.append(el('caption', {}, b.caption));
+      const head = el('tr'); for (const c of b.cols) head.append(el('th', {}, c));
+      const withIds = !b.cols.includes('Basis');
+      if (withIds) head.append(el('th', {}, 'Ids'));
+      t.append(el('thead', {}, head));
+      const body = el('tbody');
+      for (const r of b.rows) {
+        const u = UNITS[r];
+        const tr = el('tr', { class: 'u', 'data-u': r, tabindex: '0' });
+        u.cells.forEach((c, i) => {
+          const td = el('td');
+          if (b.cols[i] === 'Basis') td.append(chips(u.ids)); else td.append(inline(String(c)));
+          tr.append(td);
+        });
+        if (withIds) { const td = el('td'); td.append(chips(u.ids)); tr.append(td); }
+        tr.addEventListener('click', () => selectUnit(r, true));
+        body.append(tr);
+      }
+      t.append(body); box.append(t);
+    }
+  }
 }
 
-function idOfSubject(item) { const fn = D.functions.find(x => x.item === item);
-  if (fn) return fn.facts.find(id => id.startsWith('F')) || null; return null; }
+// Selection and linking
 
-function mark(button) { document.querySelectorAll('[aria-current="true"]').forEach(b => b.setAttribute('aria-current', 'false'));
-  if (button) button.setAttribute('aria-current', 'true'); }
-
-function showFunction(fn, button, highlight) {
-  mark(button); current = fn;
-  const d = document.getElementById('detail'); d.replaceChildren();
-  d.append(el('h2', {text: fn.name}), el('p', {class: 'where', text: `${fn.kind} in crate ${fn.crate}, ${fn.file}:${fn.line}`}));
-  d.append(factBlock(fn.facts, highlight));
+function unitsAbout(stepKey, nodeKey) {
+  const found = [];
+  for (const [id, u] of Object.entries(UNITS)) {
+    if (stepKey && (u.steps || []).includes(stepKey)) found.push(id);
+    else if (!stepKey && nodeKey && (u.nodes || []).includes(nodeKey)) found.push(id);
+  }
+  return found;
 }
+function selectUnit(id, fromText) {
+  state.unit = id; state.step = null;
+  const u = UNITS[id];
+  const steps = u.steps || [];
+  const fns = steps.map(s => s.split(':')[0]);
+  const nodes = (u.nodes || []).filter(n => FUNS[n]);
+  const fn = fns[0] || nodes[nodes.length > 1 && u.nodes[0] === 'SYS' ? 1 : 0] || null;
+  if (fn && fn !== state.fn) selectPart(fn, false);
+  else drawAll();
+  markUnits();
+  const w = state.walk.indexOf(id); if (w >= 0) state.at = w;
+  updateStepper();
+}
+function selectStep(key) {
+  state.step = key; state.unit = null;
+  drawAll();
+  const about = unitsAbout(key, null);
+  markUnits(about);
+  scrollToUnit(about);
+}
+function selectNode(node, scroll) {
+  if (FUNS[node]) { selectPart(node, false); }
+  state.unit = null; state.step = null; state.nodeSel = node;
+  drawAll();
+  const about = unitsAbout(null, node);
+  markUnits(about);
+  if (scroll) scrollToUnit(about);
+}
+function selectPart(fn, redraw) {
+  state.part = fn; state.fn = FUNS[fn] ? fn : null; state.nodeSel = null;
+  const procs = D.insights.tree.processes.filter(p => p.parts.includes(fn));
+  if (procs.length && !procs.some(p => p.id === state.process)) state.process = procs[0].id;
+  buildWalk();
+  drawAll();
+}
+function scrollToUnit(ids) {
+  for (const id of ids) {
+    const node = $('doc').querySelector('[data-u="' + id + '"]');
+    if (node) { node.scrollIntoView({ block: 'nearest' }); return; }
+  }
+  // Not on this tab: switch to the first tab that has one.
+  for (const [key] of TABS) {
+    const blocks = D.renderings.documents[key] || [];
+    const has = blocks.some(b => ids.includes(b.u) || (b.rows || []).some(r => ids.includes(r)));
+    if (has && key !== state.tab) { showTab(key); markUnits(ids); return scrollToUnit(ids); }
+  }
+}
+function markUnits(related) {
+  related = related || (state.unit ? [state.unit] : []);
+  for (const node of $('doc').querySelectorAll('.u')) {
+    node.classList.toggle('sel', node.dataset.u === state.unit);
+    node.classList.toggle('rel', related.includes(node.dataset.u) && node.dataset.u !== state.unit);
+  }
+  const sel = state.unit && $('doc').querySelector('[data-u="' + state.unit + '"]');
+  if (sel) sel.scrollIntoView({ block: 'nearest' });
+}
+function highlighted() {
+  const steps = new Set(), nodes = new Set();
+  if (state.unit) {
+    const u = UNITS[state.unit];
+    for (const s of u.steps || []) steps.add(s);
+    for (const n of u.nodes || []) nodes.add(n);
+    for (const s of u.steps || []) nodes.add(s.split(':')[0]);
+  }
+  if (state.step) { steps.add(state.step); nodes.add(state.step.split(':')[0]); }
+  if (state.nodeSel) nodes.add(state.nodeSel);
+  return { steps, nodes };
+}
+
+// The walk: the selected process's story, unit by unit
+
+function buildWalk() {
+  const blocks = D.renderings.documents.topdown || [];
+  const proc = D.insights.tree.processes.find(p => p.id === state.process);
+  const walk = [];
+  let inside = !proc;
+  for (const b of blocks) {
+    if (b.t === 'h' && b.node && b.node.startsWith('process:')) inside = proc && b.node === 'process:' + proc.id;
+    else if (inside && b.u) walk.push(b.u);
+  }
+  state.walk = walk; state.at = -1;
+  updateStepper();
+}
+function walkTo(delta) {
+  if (!state.walk.length) return;
+  state.at = Math.max(0, Math.min(state.walk.length - 1, state.at + delta));
+  if (state.tab !== 'topdown') showTab('topdown');
+  selectUnit(state.walk[state.at], true);
+}
+function updateStepper() {
+  const proc = D && D.insights.tree.processes.find(p => p.id === state.process);
+  $('where').textContent = proc ? ('process ' + FUNS[proc.entry].name + ' · ' + (state.at + 1) + '/' + state.walk.length) : 'no process';
+}
+
+// The top-down diagram
+
+function statusClass(fn) {
+  const f = FUNS[fn]; if (!f) return '';
+  const s = f.status || 'not-run';
+  return s === 'verdict' ? 'verdict' : s === 'assumed' ? 'assumed' : (s === 'not-run' || s === 'trial-passed') ? 'notrun' : 'failed';
+}
+function nodeShape(kind, w, h) {
+  if (kind === 'system') return sv('rect', { x: 0, y: 0, width: w, height: h, rx: 14 });
+  if (kind === 'process') return sv('polygon', { points: `10,0 ${w - 10},0 ${w},${h / 2} ${w - 10},${h} 10,${h} 0,${h / 2}` });
+  if (kind === 'library') return sv('polygon', { points: `0,${h} ${w / 2 - 0},0 ${w},${h}`.replace(/(\d+),0 /, (m) => m) });
+  return sv('rect', { x: 0, y: 0, width: w, height: h, rx: 3 });
+}
+function drawNode(svg, n, hl) {
+  const g = sv('g', { class: 'node ' + (n.cls || '') + (hl.nodes.has(n.key) ? ' hl' : '') + (n.key === state.part ? ' current' : ''),
+                      transform: `translate(${n.x},${n.y})`, 'data-node': n.key, tabindex: '0' });
+  let shape;
+  if (n.kind === 'library') shape = sv('path', { d: `M0,${n.h} L10,0 L${n.w - 10},0 L${n.w},${n.h} Z` });
+  else shape = nodeShape(n.kind, n.w, n.h);
+  g.append(shape);
+  g.append(sv('text', { x: n.w / 2, y: n.h / 2 + 4, 'text-anchor': 'middle' }, short(n.label, Math.floor(n.w / 7))));
+  g.append(sv('title', {}, n.title || n.label));
+  g.addEventListener('click', () => { if (n.key && (FUNS[n.key] || n.key === 'SYS' || n.key.startsWith('process:'))) selectNode(n.key, true); });
+  svg.append(g);
+}
+function drawDiagram() {
+  const box = $('diagram'); box.replaceChildren();
+  if (!D) return;
+  const hl = highlighted();
+  const fn = state.part;
+  const proc = D.insights.tree.processes.find(p => p.id === state.process);
+  const nodes = [], edges = [];
+  const W = 132, H = 28, GX = 26, GY = 34;
+  nodes.push({ key: 'SYS', kind: 'system', label: D.project.title, title: 'the system', tier: 0 });
+  if (proc) nodes.push({ key: 'process:' + proc.id, kind: 'process', label: 'process ' + FUNS[proc.entry].name, tier: 1 });
+  // The call path from the entry point to the part (breadth-first over the process's edges).
+  let path = [];
+  if (proc && FUNS[fn] && proc.parts.includes(fn)) {
+    const prev = {}; const queue = [proc.entry]; prev[proc.entry] = null;
+    while (queue.length) { const a = queue.shift(); if (a === fn) break;
+      for (const e of proc.edges) if (e.from === a && !(e.to in prev)) { prev[e.to] = a; queue.push(e.to); } }
+    for (let a = fn; a; a = prev[a]) path.unshift(a);
+  } else if (FUNS[fn]) path = [fn];
+  path.forEach((p, i) => nodes.push({ key: p, kind: 'function', label: FUNS[p].name, tier: 2, col: i, cls: statusClass(p), title: FUNS[p].name + ' · ' + (FUNS[p].status || '') + ' · ' + FUNS[p].behavior }));
+  // What it is made of and calls.
+  const below = [];
+  if (FUNS[fn]) {
+    for (const m of FUNS[fn].made_of || []) below.push({ key: m, kind: 'function', label: FUNS[m].name, cls: statusClass(m), title: FUNS[m].name });
+    const ctl = CTL[fn];
+    const seen = new Set();
+    if (ctl) for (const c of ctl.calls) {
+      const fid = ctl.facts[c.id]; if (!fid) continue;
+      const fact = FACTS[fid]; if (!fact || (fact.target && FUNS[Object.keys(FUNS).find(k => FUNS[k].item === fact.target)])) continue;
+      const amb = fact.text.includes('(ambiguous');
+      const lib = fact.text.includes("the library's");
+      if (!amb && !lib) continue;
+      const key = 'leaf:' + c.callee; if (seen.has(key)) continue; seen.add(key);
+      below.push({ key, kind: lib ? 'library' : 'function', label: c.callee, cls: amb ? 'ambiguous' : 'library', title: fact.text, fact: fid });
+    }
+  }
+  below.slice(0, 12).forEach((b, i) => { b.tier = 3; b.col = i; nodes.push(b); });
+  // Layout: tiers top to bottom, columns left to right.
+  const perTier = {};
+  for (const n of nodes) { perTier[n.tier] = (perTier[n.tier] || 0) + 1; }
+  const widest = Math.max(...Object.values(perTier));
+  const width = Math.max(420, widest * (W + GX) + GX);
+  const counters = {};
+  for (const n of nodes) {
+    const k = counters[n.tier] = (counters[n.tier] || 0) + 1;
+    const count = perTier[n.tier];
+    n.w = n.kind === 'system' ? Math.min(260, width - 40) : W; n.h = H;
+    const span = count * (W + GX) - GX;
+    n.x = n.kind === 'system' ? (width - n.w) / 2 : (width - span) / 2 + (k - 1) * (W + GX);
+    n.y = 12 + n.tier * (H + GY);
+  }
+  const at = (key) => nodes.find(n => n.key === key);
+  const svg = sv('svg', { width, height: 12 + 4 * (H + GY), viewBox: `0 0 ${width} ${12 + 4 * (H + GY)}`, role: 'img', 'aria-label': 'top-down diagram' });
+  const defs = sv('defs'); defs.append(sv('marker', { id: 'arr', viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 7, markerHeight: 7, orient: 'auto' }, sv('path', { d: 'M0,0 L8,4 L0,8 z', fill: 'currentColor', class: 'callmark' })));
+  svg.append(defs);
+  const link = (a, b, cls) => { if (!a || !b) return; svg.append(sv('path', { class: 'edge ' + (cls || ''), d: `M${a.x + a.w / 2},${a.y + a.h} C${a.x + a.w / 2},${a.y + a.h + 16} ${b.x + b.w / 2},${b.y - 16} ${b.x + b.w / 2},${b.y}`, 'marker-end': 'url(#arr)' })); };
+  if (proc) link(at('SYS'), at('process:' + proc.id));
+  if (path.length) link(at(proc ? 'process:' + proc.id : 'SYS'), at(path[0]));
+  for (let i = 1; i < path.length; i++) { const a = at(path[i - 1]), b = at(path[i]);
+    svg.append(sv('path', { class: 'edge', d: `M${a.x + a.w},${a.y + a.h / 2} L${b.x},${b.y + b.h / 2}`, 'marker-end': 'url(#arr)' })); }
+  const cur = at(fn);
+  for (const b of nodes.filter(n => n.tier === 3)) link(cur, b, b.cls === 'ambiguous' ? 'amb' : '');
+  for (const n of nodes) drawNode(svg, n, hl);
+  box.append(svg);
+  $('diagram-title').textContent = 'Top-down: ' + (FUNS[fn] ? FUNS[fn].name : D.project.title);
+}
+
+// The process map
+
+const BW = 250, GAP = 18, PAD = 14;
+function stepOf(fn, id) { return CTL[fn].steps.find(s => s.id === id); }
+function kids(fn, s) { return (s.children || []).map(id => stepOf(fn, id)); }
+function boxHeight(fn, s) { return 26 + 13 * Math.min(3, callsOf(fn, s).length); }
+function callsOf(fn, s) { const ctl = CTL[fn]; return (s.calls || []).map(id => ctl.calls.find(c => c.id === id)).filter(c => c && ctl.facts[c.id]); }
+function measureSeq(fn, list) {
+  let w = 0, h = 0;
+  for (const s of list) { const m = measure(fn, s); w = Math.max(w, m.w); h += m.h + GAP; }
+  return { w: Math.max(w, 60), h: Math.max(0, h - GAP) };
+}
+function measure(fn, s) {
+  if (s._m) return s._m;
+  let m;
+  if (s.kind === 'if' || s.kind === 'match') {
+    const branches = kids(fn, s);
+    let w = 0, h = 0;
+    for (const b of branches) { const inner = measureSeq(fn, kids(fn, b)); b._m = { w: Math.max(inner.w, 110), h: inner.h + 18 }; w += b._m.w + GAP; h = Math.max(h, b._m.h); }
+    if (s.kind === 'if' && branches.length < 2) { w += 110 + GAP; }
+    m = { w: Math.max(BW, w - GAP), h: 34 + GAP + h + GAP };
+  } else if (s.kind === 'let' && (s.children || []).length) {
+    // let-else: the let's box, then a test of the pattern whose `else` block is the "no" branch.
+    let w = 110 + GAP, h = 0;
+    for (const b of kids(fn, s)) { const inner = measureSeq(fn, kids(fn, b)); b._m = { w: Math.max(inner.w, 110), h: inner.h + 18 }; w += b._m.w + GAP; h = Math.max(h, b._m.h); }
+    m = { w: Math.max(BW, w - GAP), h: boxHeight(fn, s) + GAP + 34 + GAP + h + GAP };
+  } else if (s.kind === 'loop') {
+    const inner = measureSeq(fn, kids(fn, s));
+    m = { w: Math.max(BW, inner.w) + 2 * PAD + 18, h: 30 + inner.h + PAD + 18 };
+  } else if (s.kind === 'block' || s.kind === 'then' || s.kind === 'else' || s.kind === 'arm') {
+    const inner = measureSeq(fn, kids(fn, s)); m = { w: inner.w, h: inner.h };
+  } else {
+    m = { w: BW, h: boxHeight(fn, s) };
+  }
+  s._m = m; return m;
+}
+function endsAt(fn, sid) { return (CTL[fn].ends || []).filter(e => e.step === sid); }
+function drawSeq(svg, fn, list, x, y, width, hl) {
+  let cy = y, prev = null;
+  for (const s of list) {
+    const m = measure(fn, s);
+    const sx = x + (width - m.w) / 2;
+    if (prev) svg.append(sv('path', { class: 'edge', d: `M${x + width / 2},${prev} L${x + width / 2},${cy}`, 'marker-end': 'url(#arr2)' }));
+    drawStep(svg, fn, s, sx, cy, m.w, hl);
+    prev = cy + m.h; cy += m.h + GAP;
+  }
+  return cy - GAP;
+}
+function stepGroup(fn, s, extra, hl) {
+  const key = fn + ':' + s.id;
+  const g = sv('g', { class: 'step ' + extra + (hl.steps.has(key) ? ' hl' : ''), 'data-step': key, tabindex: '0' });
+  g.addEventListener('click', (ev) => { ev.stopPropagation(); selectStep(key); });
+  g.append(sv('title', {}, hoverText(fn, s)));
+  return g;
+}
+function hoverText(fn, s) {
+  const ctl = CTL[fn];
+  const lines = ['line ' + s.line + ': ' + s.text];
+  for (const b of ctl.bindings || []) {
+    if (b.step === s.id) {
+      const f = ctl.facts[b.id] && FACTS[ctl.facts[b.id]];
+      lines.push(f ? f.text : (b.name + ' ← ' + JSON.stringify(b.from)));
+    }
+  }
+  for (const v of ctl.values || []) if (v.step === s.id && ctl.facts[v.id]) lines.push(FACTS[ctl.facts[v.id]].text);
+  for (const c of callsOf(fn, s)) lines.push('calls ' + c.text + (c.checked ? ' · ' + c.checked : ''));
+  return lines.join('\n');
+}
+function drawStep(svg, fn, s, x, y, w, hl) {
+  const m = measure(fn, s);
+  if (s.kind === 'if' || s.kind === 'match') {
+    const g = stepGroup(fn, s, '', hl);
+    const label = s.kind === 'if' ? 'if ' + s.cond : 'match ' + s.scrutinee;
+    const dw = Math.min(w, BW);
+    g.append(sv('polygon', { points: `${x + w / 2 - dw / 2},${y + 15} ${x + w / 2},${y} ${x + w / 2 + dw / 2},${y + 15} ${x + w / 2},${y + 30}` }));
+    g.append(sv('text', { x: x + w / 2, y: y + 19, 'text-anchor': 'middle' }, short(label, 34)));
+    svg.append(g);
+    const branches = kids(fn, s);
+    let bx = x + (w - (branches.reduce((a, b) => a + b._m.w + GAP, 0) - GAP + (s.kind === 'if' && branches.length < 2 ? 110 + GAP : 0))) / 2;
+    const top = y + 34 + GAP;
+    const bottoms = [];
+    for (const b of branches) {
+      const label2 = s.kind === 'if' ? (b.kind === 'then' ? 'true' : 'false') : b.pattern + (b.guard_text ? ' if ' + b.guard_text : '');
+      svg.append(sv('path', { class: 'edge', d: `M${x + w / 2},${y + 30} L${bx + b._m.w / 2},${top}`, 'marker-end': 'url(#arr2)' }));
+      const lg = stepGroup(fn, b, '', hl);
+      lg.append(sv('text', { x: bx + b._m.w / 2, y: top + 9, 'text-anchor': 'middle', class: 'label' }, short(label2, 30)));
+      svg.append(lg);
+      const end = drawSeq(svg, fn, kids(fn, b), bx, top + 16, b._m.w, hl);
+      const inner = kids(fn, b); const last = inner[inner.length - 1];
+      if (!last || !['return', 'end', 'break', 'continue'].includes(last.kind)) bottoms.push([bx + b._m.w / 2, Math.max(end, top + 14)]);
+      bx += b._m.w + GAP;
+    }
+    if (s.kind === 'if' && branches.length < 2) {
+      svg.append(sv('path', { class: 'edge', d: `M${x + w / 2},${y + 30} L${bx + 55},${top}` }));
+      svg.append(sv('text', { x: bx + 55, y: top + 9, 'text-anchor': 'middle', class: 'label' }, 'false: go on'));
+      bottoms.push([bx + 55, top + 14]);
+    }
+    const merge = y + m.h - 2;
+    for (const [mx, my] of bottoms) svg.append(sv('path', { class: 'edge', d: `M${mx},${my} L${mx},${merge} L${x + w / 2},${merge}` }));
+    return;
+  }
+  if (s.kind === 'let' && (s.children || []).length) {
+    const bh = boxHeight(fn, s);
+    drawBox(svg, fn, s, x + (w - BW) / 2, y, BW, bh, hl);
+    const dy = y + bh + GAP;
+    svg.append(sv('path', { class: 'edge', d: `M${x + w / 2},${y + bh} L${x + w / 2},${dy}`, 'marker-end': 'url(#arr2)' }));
+    const g = stepGroup(fn, s, '', hl);
+    const dw = Math.min(w, BW);
+    g.append(sv('polygon', { points: `${x + w / 2 - dw / 2},${dy + 15} ${x + w / 2},${dy} ${x + w / 2 + dw / 2},${dy + 15} ${x + w / 2},${dy + 30}` }));
+    g.append(sv('text', { x: x + w / 2, y: dy + 19, 'text-anchor': 'middle' }, short('matches ' + (s.pattern || '') + '?', 34)));
+    svg.append(g);
+    const top = dy + 34 + GAP;
+    let bx = x;
+    const bottoms = [];
+    for (const b of kids(fn, s)) {
+      svg.append(sv('path', { class: 'edge', d: `M${x + w / 2},${dy + 30} L${bx + b._m.w / 2},${top}`, 'marker-end': 'url(#arr2)' }));
+      const lg = stepGroup(fn, b, '', hl);
+      lg.append(sv('text', { x: bx + b._m.w / 2, y: top + 9, 'text-anchor': 'middle', class: 'label' }, 'no: else'));
+      svg.append(lg);
+      const end = drawSeq(svg, fn, kids(fn, b), bx, top + 16, b._m.w, hl);
+      const inner = kids(fn, b); const last = inner[inner.length - 1];
+      if (!last || !['return', 'end', 'break', 'continue'].includes(last.kind)) bottoms.push([bx + b._m.w / 2, Math.max(end, top + 14)]);
+      bx += b._m.w + GAP;
+    }
+    svg.append(sv('path', { class: 'edge', d: `M${x + w / 2},${dy + 30} L${bx + 55},${top}` }));
+    svg.append(sv('text', { x: bx + 55, y: top + 9, 'text-anchor': 'middle', class: 'label' }, 'yes: go on'));
+    bottoms.push([bx + 55, top + 14]);
+    const merge = y + m.h - 2;
+    for (const [mx, my] of bottoms) svg.append(sv('path', { class: 'edge', d: `M${mx},${my} L${mx},${merge} L${x + w / 2},${merge}` }));
+    return;
+  }
+  if (s.kind === 'loop') {
+    const g = stepGroup(fn, s, 'loopbox', hl);
+    g.append(sv('rect', { x: x + 18, y, width: w - 18, height: m.h - 4, rx: 10 }));
+    g.append(sv('text', { x: x + 28, y: y + 17 }, short(s.head || 'loop', 40)));
+    const loop = (CTL[fn].loops || []).find(l => l.step === s.id);
+    const exits = loop ? loop.exits.map(e => e.kind === 'condition' ? 'exit when ' + e.text.replace(/`/g, '') : e.kind === 'try' ? '?' : e.kind).join(' · ') : '';
+    g.append(sv('text', { x: x + 28, y: y + m.h - 10, class: 'label' }, short(exits || 'no exit', 60)));
+    svg.append(g);
+    // The back edge, on the left side.
+    svg.append(sv('path', { class: 'edge back', d: `M${x + 18},${y + m.h - 18} L${x + 6},${y + m.h - 18} L${x + 6},${y + 10} L${x + 18},${y + 10}`, 'marker-end': 'url(#arr2)' }));
+    drawSeq(svg, fn, kids(fn, s), x + 18 + PAD, y + 28, w - 18 - 2 * PAD, hl);
+    return;
+  }
+  if (s.kind === 'block' || s.kind === 'then' || s.kind === 'else' || s.kind === 'arm') {
+    drawSeq(svg, fn, kids(fn, s), x, y, w, hl);
+    return;
+  }
+  drawBox(svg, fn, s, x, y, w, m.h, hl);
+}
+function drawBox(svg, fn, s, x, y, w, h, hl) {
+  const isEnd = s.kind === 'end' || s.kind === 'return';
+  const g = stepGroup(fn, s, (isEnd ? 'end ' : '') + (s.kind === 'opaque' ? 'opaque' : ''), hl);
+  g.append(sv('rect', { x, y, width: w, height: h, rx: isEnd ? h / 2 : 4 }));
+  const head = s.kind === 'end' ? 'ends with ' + (s.value || s.text) : s.kind === 'opaque' ? 'opaque: ' + s.text : s.text;
+  g.append(sv('text', { x: x + 8, y: y + 16 }, short(head, 36)));
+  let ly = y + 16;
+  for (const c of callsOf(fn, s).slice(0, 3)) {
+    ly += 13;
+    const spawned = c.spawned;
+    g.append(sv(spawned ? 'circle' : 'rect', spawned ? { cx: x + 12, cy: ly - 4, r: 3.5, class: 'spawn' } : { x: x + 9, y: ly - 7, width: 6, height: 6, class: 'callmark' }));
+    g.append(sv('text', { x: x + 20, y: ly, class: 'label' }, short('calls ' + c.callee + (c.awaited ? ' (.await)' : '') + (spawned ? ' (not waited for)' : ''), 40)));
+  }
+  svg.append(g);
+  const errs = endsAt(fn, s.id).filter(e => e.kind === 'try' || e.kind === 'panic');
+  errs.forEach((e, i) => {
+    const ey = y + 10 + i * 12;
+    svg.append(sv('path', { class: 'edge err', d: `M${x + w},${ey} L${x + w + 22},${ey}`, 'marker-end': 'url(#arr2)' }));
+    svg.append(sv('text', { x: x + w + 25, y: ey + 4, class: 'label' }, e.kind === 'try' ? '? → Err' : 'panic'));
+  });
+}
+function drawMap() {
+  const box = $('map'); box.replaceChildren();
+  const fn = state.fn;
+  if (!fn || !CTL[fn]) { box.append(el('p', { class: 'muted', style: 'padding:.6rem' }, fn ? 'This function has no body that rad2v read.' : 'Select a function.')); $('map-title').textContent = 'Process map'; return; }
+  const hl = highlighted();
+  for (const s of CTL[fn].steps) delete s._m;
+  const roots = CTL[fn].steps.filter(s => !s.parent);
+  const size = measureSeq(fn, roots);
+  const width = size.w + 120, height = size.h + 70;
+  const svg = sv('svg', { width, height, viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': 'process map of ' + FUNS[fn].name });
+  const defs = sv('defs'); defs.append(sv('marker', { id: 'arr2', viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 6, markerHeight: 6, orient: 'auto' }, sv('path', { d: 'M0,0 L8,4 L0,8 z', class: 'callmark' })));
+  svg.append(defs);
+  svg.append(sv('rect', { x: 10 + size.w / 2 - 40, y: 6, width: 80, height: 18, rx: 9, fill: 'none', stroke: 'currentColor', class: 'edge' }));
+  svg.append(sv('text', { x: 10 + size.w / 2, y: 19, 'text-anchor': 'middle', class: 'label' }, 'start'));
+  svg.append(sv('path', { class: 'edge', d: `M${10 + size.w / 2},24 L${10 + size.w / 2},36`, 'marker-end': 'url(#arr2)' }));
+  drawSeq(svg, fn, roots, 10, 40, size.w, hl);
+  box.append(svg);
+  $('map-title').textContent = 'Process map: ' + FUNS[fn].name + (CTL[fn].opaque && CTL[fn].opaque.length ? ' (' + CTL[fn].opaque.length + ' opaque)' : '');
+  const first = box.querySelector('.step.hl');
+  if (first) first.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+function drawAll() { drawDiagram(); drawMap(); }
+
+// Facts
 
 function showFact(id) {
-  const f = F[id]; if (!f) return; mark(null);
-  const d = document.getElementById('detail'); d.replaceChildren();
-  d.append(el('h2', {text: f.id}), el('p', {class: 'where', text: `${f.kind} fact, template ${f.template}`}));
-  d.append(factBlock([id], [id]));
-  if (f.subject) { const fn = D.functions.find(x => x.item === f.subject);
-    if (fn) d.append(el('p', {}, el('button', {text: 'All facts of ' + fn.name, onclick: () => showFunction(fn, null)}))); }
+  const f = FACTS[id]; const box = $('fact'); box.replaceChildren();
+  if (!f) { box.append('No fact ' + id); box.classList.add('open'); return; }
+  const close = el('button', { type: 'button', style: 'float:right' }, 'Close');
+  close.addEventListener('click', () => box.classList.remove('open'));
+  box.append(close, el('strong', {}, id + ' · ' + f.kind + ' · ' + f.template));
+  box.append(el('p', {}, inline(f.text)));
+  if (f.original) box.append(el('pre', {}, f.original));
+  if (f.at) { const file = D.files[f.at[0]]; box.append(el('p', { class: 'muted' }, 'Source: ' + file.path + (f.at[1] ? ':' + f.at[1] : '') + (file.sha256 ? ' · sha256 ' + file.sha256.slice(0, 12) : ''))); }
+  if (f.evidence) box.append(el('p', { class: 'muted' }, inline(f.evidence)));
+  if (f.rule) box.append(el('p', { class: 'muted' }, 'Rule: ' + f.rule));
+  if (f.steps) { const b = el('button', { type: 'button' }, 'Show in the map'); b.addEventListener('click', () => { const fn = f.steps[0].split(':')[0]; selectPart(fn, false); selectStep(f.steps[0]); }); box.append(b); }
+  box.classList.add('open');
 }
 
-function showCrate(crate, button) {
-  mark(button);
-  const d = document.getElementById('detail'); d.replaceChildren();
-  d.append(el('h2', {text: crate}), el('p', {class: 'where', text: 'Crate'}));
-  d.append(factBlock(D.crate_facts[crate] || []));
-}
+// Theme, file opening, keys
 
-function showStep(process, index, button) {
-  stepState = {process, index};
-  const step = process.steps[index];
-  const fn = {name: step.name, kind: 'step ' + (index + 1) + ' of ' + process.steps.length + ' (' + step.kind + ', ' + step.origin + ')',
-    crate: '', file: '', line: '', facts: [step.fact].concat(step.facts.filter(id => id !== step.fact))};
-  showFunction(fn, button, [step.fact]);
-  const where = document.querySelector('#detail .where');
-  const own = D.functions.find(x => x.item === step.item);
-  where.textContent = fn.kind + (own ? ` · ${own.file}:${own.line}` : '');
-  document.getElementById('stepper-' + process.item).querySelector('output').textContent = `Step ${index + 1} of ${process.steps.length}: ${step.name}`;
+function setTheme(dark) {
+  document.documentElement.classList.toggle('dark', dark);
+  $('theme').textContent = dark ? 'Light theme' : 'Dark theme';
 }
-
-function showStory() {
-  mark(document.getElementById('story-button'));
-  const d = document.getElementById('detail'); d.replaceChildren();
-  const box = el('div', {class: 'story'}, el('h2', {text: 'The story of ' + D.title}));
-  for (const s of D.sections) { box.append(el('h3', {text: s.title}));
-    for (const line of s.lines) {
-      if (line.type === 'heading') { box.append(el('h4', {text: line.text.replace(/`/g, '')})); continue; }
-      if (line.type === 'code') { box.append(el('pre', {text: line.text})); continue; }
-      const p = el('p', {}, inline(line.text));
-      const ids = el('span', {class: 'ids'});
-      for (const id of line.ids) ids.append(el('button', {text: id, title: F[id] ? F[id].reading : id, onclick: () => showFact(id)}));
-      p.append(ids); box.append(p);
-    } }
-  d.append(box);
-}
-
-function build() {
-  document.title = 'rad2v: the story of ' + D.title;
-  document.getElementById('title').textContent = 'The story of ' + D.title;
-  document.getElementById('sub').textContent = `rad2v ${D.rad2v} · crates: ${D.crates.join(', ')} · ${D.facts.length} facts · read-only`;
-  const nav = document.getElementById('nav');
-  nav.append(el('button', {id: 'story-button', class: 'link', text: 'Read the whole story', onclick: showStory}));
-  nav.append(el('h2', {text: 'Processes'}));
-  if (!D.processes.length) nav.append(el('p', {class: 'empty', text: 'No entry point.'}));
-  for (const p of D.processes) {
-    nav.append(el('div', {text: `${p.name} (${p.entry_kind}, ${p.crate})`}));
-    const strip = el('div', {class: 'strip', role: 'toolbar', 'aria-label': 'Steps of ' + p.name});
-    p.steps.forEach((s, i) => { const b = el('button', {'aria-label': `Step ${i + 1}: ${s.name}, ${s.kind}, ${s.status || 'no status'}`, title: `Step ${i + 1}: ${s.name} (${s.kind}, ${s.status || 'no status'})`,
-      onclick: () => showStep(p, i, b), onkeydown: e => { const k = {ArrowRight: 1, ArrowLeft: -1}[e.key];
-        if (k) { e.preventDefault(); const next = strip.children[Math.max(0, Math.min(p.steps.length - 1, i + k))]; next.focus(); next.click(); } }});
-      b.append(svg(s.kind, s.status)); strip.append(b); });
-    nav.append(strip);
-    const stepper = el('div', {class: 'stepper', id: 'stepper-' + p.item},
-      el('button', {text: '◀ Previous', 'aria-label': 'Previous step', onclick: () => go(p, -1)}),
-      el('button', {text: 'Next ▶', 'aria-label': 'Next step', onclick: () => go(p, 1)}), el('output', {'aria-live': 'polite'}));
-    nav.append(stepper);
+async function readFile(file) {
+  let bytes = new Uint8Array(await file.arrayBuffer());
+  if (bytes[0] === 0x1f && bytes[1] === 0x8b && typeof DecompressionStream !== 'undefined') {
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    bytes = new Uint8Array(await new Response(stream).arrayBuffer());
   }
-  const legend = el('div', {class: 'legend'});
-  for (const [k, label] of [['entry', 'entry point'], ['function', 'function of the project'], ['closure', 'closure'], ['library', "Rattle's library"], ['dependency', 'dependency crate'], ['repeat', 'shown above']])
-    legend.append(svg(k, 'not-run'), el('span', {text: label}));
-  for (const [st, label] of [['verdict', 'outline: proved (crate verdict)'], ['assumed', 'outline: assumed or trial only'], ['build-failed', 'outline: not proved'], ['not-run', 'outline: not run'], ['library', 'outline: library, not ingested']])
-    legend.append(svg('function', st), el('span', {text: label}));
-  nav.append(el('h2', {text: 'Legend'}), legend);
-  for (const crate of D.crates) {
-    nav.append(el('h2', {}, el('button', {class: 'link', text: 'Crate ' + crate, onclick: e => showCrate(crate, e.currentTarget)})));
-    const list = el('ul');
-    for (const fn of D.functions.filter(x => x.crate === crate)) {
-      const b = el('button', {text: fn.name, title: `${fn.file}:${fn.line}`, onclick: () => showFunction(fn, b)});
-      list.append(el('li', {}, b)); }
-    nav.append(list);
+  const data = JSON.parse(new TextDecoder().decode(bytes));
+  if (!String(data.format || '').startsWith('rad2v/')) throw new Error('not a rad2v viz file');
+  load(data);
+}
+function setup() {
+  buildTabs();
+  // `#dark`, `#walk=6`, or both: `#dark&walk=6` (the walk opens on its sixth step).
+  const hash = new Map(location.hash.slice(1).split('&').filter(Boolean).map(p => p.split('=')));
+  setTheme(hash.has('dark'));
+  $('theme').addEventListener('click', () => setTheme(!document.documentElement.classList.contains('dark')));
+  $('open').addEventListener('change', (ev) => { const f = ev.target.files[0]; if (f) readFile(f).catch(e => alert(e.message)); });
+  $('prev').addEventListener('click', () => walkTo(-1));
+  $('next').addEventListener('click', () => walkTo(1));
+  document.addEventListener('keydown', (ev) => {
+    if (ev.target.tagName === 'INPUT') return;
+    if (ev.key === 'ArrowRight' || ev.key === 'j') { walkTo(1); ev.preventDefault(); }
+    if (ev.key === 'ArrowLeft' || ev.key === 'k') { walkTo(-1); ev.preventDefault(); }
+    if (ev.key === 'Escape') $('fact').classList.remove('open');
+  });
+  window.addEventListener('dragover', (ev) => { ev.preventDefault(); $('drop').classList.add('open'); });
+  window.addEventListener('dragleave', (ev) => { if (ev.target === $('drop')) $('drop').classList.remove('open'); });
+  window.addEventListener('drop', (ev) => { ev.preventDefault(); $('drop').classList.remove('open');
+    const f = ev.dataTransfer.files[0]; if (f) readFile(f).catch(e => alert(e.message)); });
+  const embedded = $('data').textContent.trim();
+  if (embedded) {
+    load(JSON.parse(embedded));
+    for (let n = Number(hash.get('walk') || 0); n > 0; n--) walkTo(1);
   }
-  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  let saved = null; try { saved = localStorage.getItem('rad2v-theme'); } catch (e) {}
-  setTheme(location.hash === '#dark' || (location.hash !== '#light' && (saved ? saved === 'dark' : prefersDark)));
-  document.getElementById('theme').addEventListener('click', () => setTheme(!document.documentElement.classList.contains('dark')));
-  showStory();
+  else { $('doc').append(el('p', {}, 'Open a .rad2v file (button above, or drop it on the page).')); }
 }
-
-function go(process, delta) {
-  const index = stepState && stepState.process === process ? stepState.index + delta : 0;
-  const i = Math.max(0, Math.min(process.steps.length - 1, index));
-  const strip = document.querySelector(`[aria-label="Steps of ${CSS.escape(process.name)}"]`);
-  showStep(process, i, strip ? strip.children[i] : null);
-}
-
-build();
+setup();
 """
 
 
 def page(data):
-    """The viewer for one story, as text. The same data gives the same bytes."""
-    embedded = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-    # Inside <script>, `</` could end the element; `<!--` could start a comment.
-    embedded = embedded.replace("</", "<\\/").replace("<!--", "<\\!--")
-    title = data.get("title", "")
+    """The viewer with a viz file embedded, as text; `data` None gives the empty viewer that opens
+    a file. The same data gives the same bytes."""
+    embedded = ""
+    title = "viewer"
+    if data is not None:
+        embedded = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        # Inside <script>, `</` could end the element; `<!--` could start a comment.
+        embedded = embedded.replace("</", "<\\/").replace("<!--", "<\\!--")
+        title = data["project"]["title"]
     return (
         "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
         "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; "
         "script-src 'unsafe-inline'; img-src data:\">\n"
         "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
-        f"<title>rad2v: the story of {escape(title)}</title>\n<style>{STYLE}</style>\n</head>\n<body>\n"
-        "<header><div><h1 id=\"title\"></h1><p id=\"sub\"></p></div>"
-        "<div class=\"tools\"><button id=\"theme\" type=\"button\">Dark theme</button></div></header>\n"
-        "<main><nav id=\"nav\" aria-label=\"Project\"></nav><section id=\"detail\" aria-live=\"polite\"></section></main>\n"
+        f"<title>rad2v: {escape(title)}</title>\n<style>{STYLE}</style>\n</head>\n<body>\n"
+        "<header><div><h1 id=\"title\">rad2v</h1><p id=\"sub\"></p></div>"
+        "<div class=\"tools\"><label class=\"button\" for=\"open\">Open a .rad2v file</label><input type=\"file\" id=\"open\" accept=\".rad2v,.json,.gz\">"
+        "<button id=\"theme\" type=\"button\">Dark theme</button></div></header>\n"
+        "<main><section id=\"left\" aria-label=\"Story and parts\"><div id=\"tabs\" role=\"tablist\"></div><div id=\"doc\"></div></section>"
+        "<section id=\"right\"><div class=\"pane\"><h2><span id=\"diagram-title\">Top-down</span></h2><div class=\"canvas\" id=\"diagram\"></div></div>"
+        "<div class=\"pane\"><h2><span id=\"map-title\">Process map</span><span id=\"stepper\"><button id=\"prev\" type=\"button\" title=\"Previous (←)\">◀ Previous</button>"
+        "<span id=\"where\"></span><button id=\"next\" type=\"button\" title=\"Next (→)\">Next ▶</button></span></h2>"
+        "<div class=\"canvas\" id=\"map\"></div><div id=\"fact\" role=\"dialog\" aria-label=\"fact\"></div></div></section></main>\n"
+        "<div id=\"drop\">Drop a .rad2v file to open it</div>\n"
         f"<script type=\"application/json\" id=\"data\">{embedded}</script>\n"
         f"<script>{SCRIPT}</script>\n</body>\n</html>\n"
     )

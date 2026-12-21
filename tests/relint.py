@@ -1,37 +1,27 @@
-"""Gate K3 on committed stories: re-lint every sentence of each `STORY.llm.*.md` and `STORY.md`.
+"""Gate M7 on written viz files: lint every sentence each rendering shows, template's or model's.
 
-    python -m tests.relint PROJECT STORY_FOLDER [--evidence E] [--rattle R]
+    python -m tests.relint examples/stories/cat/cat.rad2v [more files]
 
-Prints one JSON line per file with its violations; exits 1 if any file has one.
+It reads only the viz file: the subjects of each sentence come from its facts and functions.
+Prints one JSON line per rendering with its violations; exits 1 if any has one.
 """
 
-import argparse
-import glob
 import json
-import os
 import sys
 
-from rad2v import story as story_module
-from rad2v import wording
+from rad2v import pack, wording
 
 
 def main(arguments=None):
     sys.stdout.reconfigure(encoding="utf-8")
-    options = argparse.ArgumentParser()
-    options.add_argument("project")
-    options.add_argument("folder")
-    options.add_argument("--evidence")
-    options.add_argument("--rattle")
-    given = options.parse_args(arguments)
-    story = story_module.build(given.project, given.evidence, given.rattle, jobs=1)
-    with open(os.path.join(given.folder, "story.json"), encoding="utf-8") as handle:
-        data = json.load(handle)
     bad = 0
-    for path in [os.path.join(given.folder, "STORY.md")] + sorted(glob.glob(os.path.join(given.folder, "STORY.llm.*.md"))):
-        with open(path, encoding="utf-8") as handle:
-            found = wording.relint(story, data, handle.read())
-        bad += len(found)
-        print(json.dumps({"file": path.replace("\\", "/"), "violations": len(found), "found": found}, ensure_ascii=False))
+    for path in (arguments if arguments is not None else sys.argv[1:]):
+        data = pack.read_pack(path)
+        for provider in [None] + sorted(data.get("model") or {}):
+            found = wording.lint_pack(data, provider)
+            bad += len(found)
+            print(json.dumps({"file": path.replace("\\", "/"), "provider": provider, "violations": len(found), "found": found},
+                             ensure_ascii=False))
     return 1 if bad else 0
 
 
