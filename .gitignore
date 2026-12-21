@@ -32,9 +32,16 @@ out/
 .llm_cache/
 llm_cache/
 
-# Third-party clones (they belong outside this tree; listed as a safety net)
+# Third-party clones and downloaded evidence (they belong outside this tree; listed as a safety net)
 rattle-src/
 rattle/
+rattle-evidence/
+*.tar.zst
+
+# Bazel outputs and local settings of the standalone fixtures
+bazel-*
+MODULE.bazel.lock
+user.bazelrc
 
 # Local agent settings
 .claude/settings.local.json

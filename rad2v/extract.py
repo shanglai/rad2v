@@ -15,7 +15,7 @@ from . import __version__, antt, bazel, metrics, store
 from .contracts import IO_KINDS, effective_mark, squeeze
 from .lexer import antt_names
 from .parser import MARKS, FileParser, Scope, inner_dialect
-from .workspace import Names, Workspace, find_workspace, use_tree
+from .workspace import Names, Workspace, find_rattle, find_workspace, inside, use_tree
 
 CRATE_RULES = ("rattle_library", "rattle_binary", "program_test")
 FUNCTIONS = ("fn", "async fn", "asm fn", "closure", "async block")
@@ -24,11 +24,16 @@ FUNCTIONS = ("fn", "async fn", "asm fn", "closure", "async block")
 # Crates
 
 
-def discover(workspace, folders):
-    """Every crate that a `BUILD.bazel` below `folders` declares, and the packages' other rules."""
+def discover(workspace, folders, top_only=False):
+    """Every crate that a `BUILD.bazel` below `folders` declares, and the packages' other rules.
+    With `top_only`, only the `BUILD.bazel` in each folder itself.
+    """
     crates, rules = [], []
     for folder in folders:
-        for build in workspace.files(folder, ("BUILD.bazel",)):
+        builds = workspace.files(folder, ("BUILD.bazel",))
+        if top_only:
+            builds = [it for it in builds if it == f"{folder}/BUILD.bazel"]
+        for build in builds:
             package = os.path.dirname(build)
             groups = {}
             for rule in bazel.read_rules(workspace.read(build), workspace.full(package)):
@@ -57,15 +62,18 @@ def describe_crate(workspace, package, name, rules, is_shared):
     stem, root = "lib" if kind == "library" else "main", None
     given = rules[0]["attributes"].get("root")
     if isinstance(given, str):
-        root = f"{package}/{given.lstrip(':')}"
+        root = inside(package, given.lstrip(':'))
     else:
         for ending in ("rt", "rs"):
-            if workspace.is_file(f"{package}/src/{stem}.{ending}"):
-                root = f"{package}/src/{stem}.{ending}"
+            if workspace.is_file(inside(package, f"src/{stem}.{ending}")):
+                root = inside(package, f"src/{stem}.{ending}")
                 break
     proved = [rule["attributes"].get("proved", True) for rule in rules]
+    # `bazel/rules.bzl`'s `_defaults` adds `//library/core` unless `uses_core = False`.
+    uses_core = all(rule["attributes"].get("uses_core", True) is not False for rule in rules)
     return {
-        "id": f"{package}:{name}" if is_shared else package,
+        "origin": "project", "uses_core": uses_core,
+        "id": f"{package or '.'}:{name}" if is_shared else package or ".",
         "name": name, "package": package, "kind": kind, "root": root,
         "rule_kinds": sorted({rule["kind"] for rule in rules}),
         "rule_names": [rule["attributes"]["name"] for rule in rules],
@@ -79,12 +87,18 @@ def describe_crate(workspace, package, name, rules, is_shared):
     }
 
 
-def label_package(label, package):
-    """The package of `//a/b:c`, and the target's name."""
-    label = re.sub(r"^@[\w.-]*", "", label)
+def label_package(label, package, workspace=None):
+    """The package of `//a/b:c`, and the target's name. A label in Rattle's module, `@rattle//a`,
+    is a package of Rattle's `rattle/` folder.
+    """
+    repository = re.match(r"^@@?([\w.+-]*)", label)
+    label = label[repository.end():] if repository else label
     if label.startswith("//"):
         path, _, target = label[2:].partition(":")
-        return path, target or path.rsplit("/", 1)[-1]
+        target = target or path.rsplit("/", 1)[-1]
+        if repository and repository.group(1).rstrip("+") == "rattle" and workspace:
+            return workspace.rattle(path), target
+        return path, target
     return package, label.lstrip(":")
 
 
@@ -132,9 +146,10 @@ def read_files(workspace, crate):
                     "start": child["start"],
                 })
         if not waiting:
-            for left in workspace.files(f"{crate['package']}/src", (".rt", ".rs")):
+            source = inside(crate["package"], "src")
+            for left in workspace.files(source, (".rt", ".rs")):
                 if left not in done:
-                    inner = left[len(crate["package"]) + 5:-3].split("/")
+                    inner = left[len(source) + 1:-3].split("/")
                     waiting.append((left, inner, left[:-3], "rattle", False, False))
                     break
     return files
@@ -149,9 +164,10 @@ _REFERENCE = re.compile(r"(?:^|\.)([^.]+)-(needs|goal|given)\Z")
 def read_proofs(workspace, crate):
     """What `proofs/` declares, and which function's goals each declaration answers."""
     answers, files, tactics = [], [], []
-    for path in workspace.files(f"{crate['package']}/proofs", (".antt",)):
+    proofs = inside(crate["package"], "proofs")
+    for path in workspace.files(proofs, (".antt",)):
         parsed = workspace.parsed(path)
-        inner = path[len(crate["package"]) + len("/proofs/"):-len(".antt")]
+        inner = path[len(proofs) + 1:-len(".antt")]
         is_given = inner == "Invariants" or inner.startswith("Invariants/")
         files.append({
             "crate": crate["id"], "path": path, "module": inner, "given": is_given,
@@ -215,7 +231,7 @@ def preparse(workspace, crates, jobs):
     paths = set()
     for crate in crates:
         for folder in ("specs", "proofs", "lemmas"):
-            for path in workspace.files(f"{crate['package']}/{folder}", (".antt",)):
+            for path in workspace.files(inside(crate["package"], f"{folder}"), (".antt",)):
                 paths.add(workspace.target(path))
     work = [(path, workspace.read(path)) for path in sorted(paths)]
     if jobs > 1 and len(work) > 50:
@@ -225,11 +241,20 @@ def preparse(workspace, crates, jobs):
 
 
 class Extraction:
-    def __init__(self, workspace, folders, revision="", jobs=1):
+    def __init__(self, workspace, folders, revision="", jobs=1, library=True):
         self.workspace = workspace
         self.folders = [workspace.relative(it) for it in folders]
         self.facts = {name: [] for name in store.TABLES}
         self.crates, rules = discover(workspace, self.folders)
+        own = {it["package"] for it in self.crates}
+        self.library_folders = []
+        if library:
+            # Rattle's library is read as a dependency: its contracts, marks and trait methods.
+            self.library_folders = [it for it in workspace.library_folders() if it not in own]
+            found, _ = discover(workspace, self.library_folders, top_only=True)
+            for crate in found:
+                crate["origin"] = "library"
+            self.crates += found
         if jobs:
             workspace._parsed.update(preparse(workspace, self.crates, jobs))
         self.by_package = {}
@@ -240,6 +265,7 @@ class Extraction:
         self.names, self.uses = {}, {}
         self.facts["meta"] = [
             {"key": "folders", "value": " ".join(self.folders)},
+            {"key": "library", "value": " ".join(self.library_folders)},
             {"key": "revision", "value": revision},
             {"key": "tool", "value": f"rad2v {__version__}"},
         ]
@@ -254,14 +280,46 @@ class Extraction:
             self.read_spec_definitions(crate)
         self.mark_used_specs()
         metrics.compute(self)
+        self.keep_library_small()
         return self.facts
+
+    def keep_library_small(self):
+        """Keeps of the library what a project's facts need: its crates, files, items, clauses,
+        functions and proof answers, each with `origin = library`. Its calls, ghosts and the rest
+        are dropped, and no total counts them.
+        """
+        library = {it["id"] for it in self.crates if it["origin"] == "library"}
+        items = {it["id"] for it in self.facts["items"] if it["crate"] in library}
+        for table in ("crates", "files", "items", "clauses", "functions", "proof_answers"):
+            for row in self.facts[table]:
+                crate = row["id"] if table == "crates" else row.get("crate")
+                if table == "clauses":
+                    crate = None
+                    row["origin"] = "library" if row["item"] in items else "project"
+                else:
+                    row["origin"] = "library" if crate in library else "project"
+        dropped = 0
+        for table, key in (("calls", "caller"), ("ghosts", "crate"), ("spec_references", "crate"),
+                           ("spec_definitions", "crate"), ("proof_files", "crate"),
+                           ("default_tactics", "crate"), ("diagnostics", "crate")):
+            rows = self.facts[table]
+            kept = [it for it in rows if (it[key] not in items if key == "caller" else it[key] not in library)]
+            dropped += len(rows) - len(kept)
+            self.facts[table] = kept
+        self.facts["meta"].append({"key": "library rows dropped", "value": str(dropped)})
 
     def link_deps(self, crate):
         crate["dep_crates"] = []
-        for label in crate["deps"] + crate["test_deps"]:
-            for package, target in self.real_targets(*label_package(label, crate["package"])):
+        labels = crate["deps"] + crate["test_deps"]
+        if crate.get("uses_core") and crate["kind"] != "loose":
+            labels = labels + ["@rattle//library/core"]
+        for label in labels:
+            if crate["origin"] == "library" and label.startswith("//"):
+                # The library's own labels are in Rattle's module.
+                label = "@rattle" + label
+            for package, target in self.real_targets(*label_package(label, crate["package"], self.workspace)):
                 found = self.by_package.get((package, target.split(".")[0]))
-                if found:
+                if found and found["id"] != crate["id"]:
                     crate["dep_crates"].append(found["id"])
         crate["dep_crates"] = sorted(set(crate["dep_crates"]))
 
@@ -274,7 +332,7 @@ class Extraction:
                     actual = re.findall(r"[:,] '([^']+)'", actual["unresolved"])
                 else:
                     actual = [actual] if actual else []
-                return [found for it in actual for found in self.real_targets(*label_package(it, package))]
+                return [found for it in actual for found in self.real_targets(*label_package(it, package, self.workspace))]
         return [(package, target)]
 
     def crates_below(self, crate):
@@ -332,7 +390,7 @@ class Extraction:
 
     def read_limits(self, crate):
         """The modules that `specs/Allows.antt` limits."""
-        path = f"{crate['package']}/specs/Allows.antt"
+        path = inside(crate["package"], f"specs/Allows.antt")
         if not self.workspace.is_file(path):
             return []
         return sorted(set(re.findall(r'\(\s*"([^"]*)"\s*,', self.workspace.read(path))))
@@ -441,7 +499,7 @@ class Extraction:
 
     def add_references(self, crate, owner, kind, text, file, line, imports, module):
         """The definitions of `specs/` that a clause names, directly or by a `ghost` import."""
-        names, library = self.names_for(crate), f"{crate['package']}/specs/Lib.antt"
+        names, library = self.names_for(crate), inside(crate["package"], f"specs/Lib.antt")
         local = {}
         for where, name, form, path, outer in imports:
             if module[:len(where)] == where:
@@ -455,7 +513,7 @@ class Extraction:
             if first in ("specs", "ForTests") and rest:
                 via, base = first, library
                 if first == "ForTests":
-                    base = f"{crate['package']}/specs/ForTests.antt"
+                    base = inside(crate["package"], f"specs/ForTests.antt")
                 found = {"status": "unresolved"}
                 if self.workspace.is_file(base):
                     found = names.dotted(base, rest)
@@ -485,13 +543,14 @@ class Extraction:
         for rule in self.facts["rules"]:
             source = rule["attributes"].get("src")
             if rule["kind"] == "errors_test" and isinstance(source, str):
-                tested.add(f"{rule['package']}/{source.lstrip(':')}")
+                tested.add(inside(rule["package"], source.lstrip(":")))
         for folder in self.folders:
             for path in self.workspace.files(folder, (".rt", ".rs")):
                 if path in known:
                     continue
                 crate = {
                     "id": f"loose:{path}", "name": os.path.basename(path)[:-3], "kind": "loose",
+                    "origin": "project", "uses_core": False,
                     "package": os.path.dirname(path), "root": path, "proved": False,
                     "rule_kinds": ["errors_test"] if path in tested else [], "rule_names": [],
                     "deps": [], "test_deps": [], "unproved": [], "unproved_tests": [], "axioms": [],
@@ -518,7 +577,7 @@ class Extraction:
         if crate["kind"] == "loose":
             return
         for folder in ("specs", "lemmas"):
-            for path in self.workspace.files(f"{crate['package']}/{folder}", (".antt",)):
+            for path in self.workspace.files(inside(crate["package"], f"{folder}"), (".antt",)):
                 for it in self.workspace.parsed(path)["declarations"]:
                     self.facts["spec_definitions"].append({
                         "crate": crate["id"], "file": path, "name": it["name"], "kind": it["kind"],
@@ -535,7 +594,7 @@ class Extraction:
 
         def crate_of(path):
             for package, name in packages:
-                if path.startswith(package + "/"):
+                if not package or path.startswith(package + "/"):
                     return by_id[name]
             return None
 
@@ -582,7 +641,7 @@ class Extraction:
                 continue
             found = set()
             for folder in ("proofs", "specs", "lemmas"):
-                for path in self.workspace.files(f"{crate['package']}/{folder}", (".antt",)):
+                for path in self.workspace.files(inside(crate["package"], f"{folder}"), (".antt",)):
                     parsed = self.workspace.parsed(path)
                     for it in parsed["imports"]:
                         found.update(outer for outer, _ in it["names"])
@@ -596,10 +655,13 @@ class Extraction:
         return cited
 
 
-def extract(folders, revision="", jobs=1):
-    """The facts of every crate in `folders`, as {table: rows}."""
-    workspace = Workspace(find_workspace(folders[0]))
-    return Extraction(workspace, folders, revision, jobs).run()
+def extract(folders, revision="", jobs=1, rattle=None, library=True):
+    """The facts of every crate in `folders`, as {table: rows}. `rattle` is Rattle's `rattle/`
+    folder; by default the folder that holds the project, or the one its `MODULE.bazel` overrides.
+    """
+    root = find_workspace(folders[0])
+    workspace = Workspace(root, rattle or find_rattle(root))
+    return Extraction(workspace, folders, revision, jobs, library).run()
 
 
 def uses_of(parser):
@@ -616,11 +678,14 @@ def main(arguments=None):
     options.add_argument("--out", default="out/facts", help="the outputs' path, without an ending")
     options.add_argument("--revision", default="", help="the source's revision, to record")
     options.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1))
+    options.add_argument("--rattle", help="Rattle's `rattle/` folder, if the project isn't inside it "
+                         "and its MODULE.bazel doesn't override `rattle` with a local path")
+    options.add_argument("--no-library", action="store_true", help="don't read Rattle's library")
     given = options.parse_args(arguments)
-    for folder in given.folders:
+    for folder in given.folders + ([given.rattle] if given.rattle else []):
         if not os.path.isdir(folder):
             options.error(f"no folder {folder}")
-    facts = extract(given.folders, given.revision, given.jobs)
+    facts = extract(given.folders, given.revision, given.jobs, given.rattle, not given.no_library)
     for line in store.write(facts, given.out):
         print(line)
     return 0

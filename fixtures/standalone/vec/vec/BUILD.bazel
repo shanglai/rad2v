@@ -1,0 +1,12 @@
+# Copyright 2026 Anthropic PBC
+# SPDX-License-Identifier: Apache-2.0
+#
+# Modified by the rad2v project: loads the rules from @rattle, and names std from there.
+# See ../../NOTICE.
+
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "vec",
+    deps = ["@rattle//library/std"],
+)

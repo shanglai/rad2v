@@ -1,0 +1,12 @@
+# Copyright 2026 Anthropic PBC
+# SPDX-License-Identifier: Apache-2.0
+#
+# Modified by the rad2v project, from Rattle's tests/outside/.bazelrc. See ../NOTICE.
+
+# Two options of Rattle's own .bazelrc. Its third, `--@rules_rust//rust/toolchain/channel=nightly`,
+# names a repository that a module using Rattle can't see, so Bazel refuses it here.
+build --incompatible_strict_action_env
+build --sandbox_default_allow_network=false
+
+# Rattle's folder: `common --override_module=rattle=PATH`. This file isn't tracked.
+try-import %workspace%/user.bazelrc

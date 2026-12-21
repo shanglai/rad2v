@@ -8,34 +8,36 @@ import sqlite3
 # Each table's columns. Every row has all of them, and a list or dict is stored as JSON text.
 TABLES = {
     "meta": "key value",
-    "crates": "id name package kind root rule_kinds rule_names deps test_deps dep_crates proved "
+    "crates": "id origin uses_core name package kind root rule_kinds rule_names deps test_deps dep_crates proved "
     "unproved unproved_tests axioms o3 optimize_too foreign_deps has_foreign marks settings dialect "
     "unconfined limited_modules default_tactics",
     "rules": "package file line kind name attributes",
-    "files": "crate path module dialect reachable bytes sha256 link_target",
-    "items": "id crate file module name path kind line start end header_end visibility modifiers "
+    "files": "origin crate path module dialect reachable bytes sha256 link_target",
+    "items": "id origin crate file module name path kind line start end header_end visibility modifiers "
     "attributes dialect container_kind container trait subject owner in_macro generics parameters "
     "result where_text has_body foreign abi marks panics ends io mark_source is_test should_panic "
     "ignored cfg_test reachable loops proves closures",
-    "clauses": "id item position kind name text line start end",
+    "clauses": "id origin item position kind name text line start end",
     "spec_references": "owner owner_kind crate name via status definition_file definition_name "
     "definition_line file line",
     "spec_definitions": "crate file name kind public modifiers folder line signature holes "
     "link_target use",
     "calls": "caller position kind name line start on_self resolution target candidates approximate",
-    "proof_answers": "crate name file line holes style fields kind target item match",
+    "proof_answers": "origin crate name file line holes style fields kind target item match",
     "proof_files": "crate path module given holes declarations",
     "default_tactics": "crate name file line",
     "ghosts": "id crate file module form owner name part text line start end",
     "diagnostics": "crate file line message",
-    "functions": "item crate module has_contract contract_source contract_item functional "
-    "spec_names answers answer_holes answer_styles covered_by tests level deductions panics ends io",
-    "modules": "crate module functions public with_contract functional with_answer tested levels",
+    "functions": "item origin crate module has_contract contract_source contract_item functional "
+    "spec_names answers answer_holes answer_styles covered_by tests claim behavior deductions panics "
+    "ends io",
+    "modules": "crate module functions public with_contract functional with_answer tested claims "
+    "behaviors",
     "crate_metrics": "crate functions public with_contract functional with_answer tested tests "
-    "levels deductions findings",
-    "findings": "rule category crate subject file line detail",
+    "claims behaviors deductions review_prompts",
+    "review_prompts": "rule category crate subject file line detail shown",
     "processes": "id crate entry_kind item steps external_calls ambiguous_calls is_cut",
-    "process_steps": "process position depth item clauses level note",
+    "process_steps": "process position depth item clauses claim behavior note",
 }
 TABLES = {name: columns.split() for name, columns in TABLES.items()}
 
@@ -51,7 +53,7 @@ def ordered(facts):
         rows = facts[table]
         for row in rows:
             if set(row) != set(columns):
-                raise ValueError(f"{table}: wrong columns {sorted(set(row) ^ set(columns))}")
+                raise ValueError(f"{table}: columns differ from the schema: {sorted(set(row) ^ set(columns))}")
         found[table] = sorted(rows, key=lambda row: [_encoded(row[name]) for name in columns])
     return found
 

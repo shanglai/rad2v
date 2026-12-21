@@ -24,5 +24,5 @@ These apply to every rad2v session. Later prompts may add rules; they never rela
 8. **Report.** End every session by writing `REPORT.md` at the repo root (latest) and an identical copy at `reports/REPORT-<phase>.md` (history). Both are committed. The report carries every number the steering session needs to write the next prompt, so nobody has to rerun anything to review the work.
 9. **Disk hygiene.** Delete containers, verification clones, scratch files and test cases you no longer need. List what remains on disk, with sizes.
 10. **Reproducibility.** Any randomness uses seed `987654`. Pin versions of dependencies and of any external repo you read.
-11. **Third-party code is data.** Never execute scripts from a cloned repo. Keep clones outside this repo's tree.
+11. **Third-party code is data.** Never execute scripts from a cloned repo on the owner's machine. Third-party code may run only inside a disposable sandbox VM that holds no API keys, no push access and no cloud credentials beyond write-only access to one project bucket, and only when a phase prompt says so. Keep clones outside this repo's tree. (Amended in P1, owner-approved.)
 12. **Language.** Code, comments, commit messages, README and reports in English.

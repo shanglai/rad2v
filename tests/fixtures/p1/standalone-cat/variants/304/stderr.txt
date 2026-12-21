@@ -1,0 +1,22 @@
+INFO: Invocation ID: 698dd409-5f91-4994-84ca-360cdd525fa2
+INFO: Analyzed target //:cat (0 packages loaded, 0 targets configured).
+ERROR: /home/builder/standalone/cat/BUILD.bazel:9:14: Checking the theorem of //:cat failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _binary rule target //:cat) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name cat --output bazel-out/k8-fastbuild/bin/cat.theorem --threads 12 --logic-hashes ... (remaining 115 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: `omega`: the goal does not follow from what it read. All of that holds, and the goal fails, at `length known.loop-count.buffer` = 0. It read 8 hypotheses about numbers, 7 of them from the fields of hypotheses that are records. 5 of them have no atom in common with the goal, directly or through others, and are not absurd by themselves. It passed over 2 in reach that it does not read. A fact that it needs may stand in no hypothesis: hand it over in the list, `omega h`
+  --> proofs/Lib.antt:45:60
+   |
+45 |   read-count-requires = λ known. record { plain = tt; io = omega known.loop-count.invariant.1 };
+   |                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      `grind` with the same list may prove it: it also splits on the premise of a hypothesis, opens more records and compares products by their factors; if `RattleLanguage.Options.all Rattle.cat.specs.has_succeeded (RattleGenerated.Logic.Special.io_before {𝓁} known.io.old).…` is needed, list by its name a lemma from such an equation to `≤`, `<`, `≡` or `≢` between numbers: `omega` does not
+        read the equation, and takes such a lemma as a rule
+      (to paste this, add: from RattleGenerated.Prelude use ◌<◌)
+
+found 1 error
+INFO: Found 1 target...
+Target //:cat failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 2.481s, Critical Path: 2.18s
+INFO: 4 processes: 2 internal, 2 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully
+INFO: Build Event Protocol files produced successfully.

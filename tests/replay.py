@@ -202,9 +202,10 @@ class Replay:
             title = arguments[1] if first != "refuses" else "each of " + ", ".join(arguments[1:])
             expected = "proves" if first == "proves" else "fails"
             problem = self.problem or (None if self.edits else "no edit to a file")
-            self.variants.append(Variant(
-                self.script, self.check, program, title, expected, dict(self.edits), problem,
-            ))
+            variant = Variant(self.script, self.check, program, title, expected, dict(self.edits), problem)
+            # What the first error must say, for `fails`: the script checks each as a substring.
+            variant.reasons = arguments[2:] if first == "fails" else []
+            self.variants.append(variant)
             self.reset()
         elif first in self.functions:
             self.call(first, arguments, variables)

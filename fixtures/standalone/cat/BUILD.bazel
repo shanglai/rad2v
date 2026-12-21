@@ -1,0 +1,12 @@
+# Copyright 2026 Anthropic PBC
+# SPDX-License-Identifier: Apache-2.0
+#
+# Modified by the rad2v project: `program_test` from Rattle's tests/programs/cat/BUILD.bazel is
+# Rattle's own test macro, so this uses `rattle_binary`, as Rattle's tests/outside does. See ../NOTICE.
+
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "cat",
+    deps = ["@rattle//library/std"],
+)

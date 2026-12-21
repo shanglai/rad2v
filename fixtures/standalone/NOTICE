@@ -1,0 +1,31 @@
+Standalone Rattle projects used by rad2v's tests
+
+The sources here come from Rattle, https://github.com/anthropics/rattle, at commit
+3237c1496bb7566637d2bacf51c67d8c984d4e56, Copyright 2026 Anthropic PBC, licensed under the
+Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0). rad2v is not
+affiliated with or endorsed by Anthropic.
+
+cat/
+  src/, specs/, proofs/: copied unchanged from rattle/tests/programs/cat.
+  BUILD.bazel: new. Rattle's tests/programs/cat/BUILD.bazel uses `program_test` from Rattle's
+    own tests/defs.bzl; this file uses `rattle_binary` from @rattle//bazel:rules.bzl, with the
+    same `deps`, as rattle/tests/outside/BUILD.bazel does. The program's test (input and
+    expected output `src/main.rt`, exit status 0) isn't a Bazel target here.
+  MODULE.bazel: new, modelled on rattle/tests/outside/MODULE.bazel, without its
+    `local_path_override`: Rattle's folder is given by `--override_module` in `user.bazelrc`.
+  .bazelrc: modelled on rattle/tests/outside/.bazelrc, with three options of rattle/.bazelrc.
+  .bazelversion: the same as Rattle's, 9.3.1.
+
+vec/
+  app/src, app/specs, app/proofs, vec/src, vec/specs, vec/proofs: copied unchanged from
+    rattle/tests/programs/vec/app and rattle/tests/programs/vec/vec.
+  app/BUILD.bazel: new; `rattle_binary` in place of `program_test` (the program's test, exit
+    status 33, isn't a Bazel target here), with deps `//vec` and `@rattle//library/std`.
+  vec/BUILD.bazel: the same rule as Rattle's, loaded from @rattle, with `@rattle//library/std`.
+  vec/src/lib.rt: Rattle's tests/programs/vec/vec/src/lib.rt is a symbolic link to
+    rattle/third_party/nomicon/tests/programs/vec/vec/src/lib.rt; that file is copied here
+    unchanged, with its own header. Rattle's NOTICE gives its origin: it is close to code of
+    The Rustonomicon, MIT or Apache-2.0, Copyright (c) 2010 The Rust Project Developers.
+    vec/third_party_nomicon/ holds that project's LICENSE-APACHE and LICENSE-MIT, copied
+    unchanged from rattle/third_party/nomicon.
+  MODULE.bazel, .bazelrc, .bazelversion: as for cat/.

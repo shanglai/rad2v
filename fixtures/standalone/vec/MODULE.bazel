@@ -1,0 +1,15 @@
+# Copyright 2026 Anthropic PBC
+# SPDX-License-Identifier: Apache-2.0
+#
+# Modified by the rad2v project: a standalone Bazel module for Rattle's tests/programs/vec,
+# modelled on Rattle's tests/outside. See ../NOTICE.
+
+"""A project that uses Rattle from its own Bazel module.
+
+Rattle's folder is a setting, not a path written here: `user.bazelrc` (not tracked) holds
+`common --override_module=rattle=/path/to/rattle-repo/rattle`. See ../README.md.
+"""
+
+module(name = "standalone_vec")
+
+bazel_dep(name = "rattle")

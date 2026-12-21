@@ -1,6 +1,8 @@
-"""Metrics, statuses and discrepancy candidates, each computed from facts by a rule stated here.
+"""Metrics, the two axes of each function, and review prompts, each computed from facts by a rule
+stated here.
 
-None of them says that code meets its contract. Only Rattle's compiler decides that.
+None of them says that code meets its contract. Only Rattle's compiler decides that. A review prompt
+is a question for a reader, never a verdict on the program.
 """
 
 import re
@@ -9,18 +11,30 @@ from .contracts import IO_KINDS, effective_mark, is_functional, names_limit
 
 FUNCTIONS = ("fn", "async fn", "asm fn", "closure", "async block")
 
-# From least to most. A function has the last level whose rule holds. The rules are independent, so
-# a function with a functional contract may still panic: its deductions say so.
-LEVELS = {
-    "unproved-build": "No build rule of its crate proves it: `proved = False`, or a file of no crate.",
-    "safe-only": "Nothing below holds. Rattle's default promise: safe if it runs.",
-    "never-panics": "Its effective mark is that it never panics, and not that it always ends.",
-    "total": "Its effective mark is that it never panics and always ends.",
+# Two independent axes. `claim` is what its contract states beyond safety; `behavior` is what it
+# promises of panics and ending. Each value names the line of Rattle's `docs/REFERENCE.md` (at the
+# pinned commit) that its rule rests on. The first rule that holds, from the top, gives the value.
+CLAIMS = {
+    "none": "No build proves it: its crate's rule has `proved = False`, it is in a file of no "
+    "crate, or its module is in the rule's `unproved` or `unproved_tests` (REFERENCE.md:54; "
+    "`bazel/rules.bzl`).",
+    "functional+effects": "`functional`, and confined, with a clause on IO or a limit: `requires "
+    "io`, `always io`, `ensures io`, a `spec` with `this-clauses`, or an entry for its module in "
+    "`specs/Allows.antt` (REFERENCE.md:193-197).",
     "functional": "A clause states a result: an `ensures`, `ensures io` or `ensures*` other than "
-    "`⊤`, or a `spec` that is more than a limit.",
-    "functional+effects": "`functional`, and it's confined, with a clause on IO or a limit: "
-    "`requires io`, `always io`, `ensures io`, a `spec` with `this-clauses`, or an entry for its "
-    "module in `specs/Allows.antt`.",
+    "`⊤`, or a `spec` that is more than a limit (REFERENCE.md:131-132, 189, 195-196).",
+    "safe": "Nothing above: Rattle's default promise, no undefined behavior and no IO of its own "
+    "(REFERENCE.md:130).",
+}
+BEHAVIORS = {
+    "total": "Its effective mark says that it never panics and always ends (REFERENCE.md:134, 143).",
+    "may-not-end": "It never panics, but may not end: `#[never_panics]`, `#![never_panics]` or "
+    "`panics_only_if { ⊥ }` without `total_if { ⊤ }` (REFERENCE.md:133, 191).",
+    "may-panic": "It ends if it doesn't panic: `total_if { ⊤ }` with no promise against panics "
+    "(REFERENCE.md:190-191).",
+    "may-panic-may-not-end": "Nothing above: the default, which may panic or never return "
+    "(REFERENCE.md:130). A condition in `total_if` or `panics_only_if` counts as `may`, and adds "
+    "the deduction `conditional`.",
 }
 
 DEDUCTIONS = {
@@ -29,12 +43,13 @@ DEDUCTIONS = {
     "foreign-in-crate": "Its crate declares foreign functions or links foreign code.",
     "unproved-module": "Its crate's `unproved` or `unproved_tests` covers it.",
     "holes": "An answer for it has a hole.",
-    "unconfined": "It may do any IO.",
-    "may-panic": "It has a functional contract, but may panic.",
-    "may-not-end": "It has a functional contract, but may run forever.",
-    "conditional": "It panics, or ends, only under a condition that its clauses state.",
+    "unconfined": "It may do any IO (REFERENCE.md:135, 139).",
+    "conditional": "It panics, or ends, only under a condition that its clauses state "
+    "(REFERENCE.md:190-191).",
     "macro-template": "It is in a `macro_rules!` body, so each expansion differs.",
-    "external-trait": "Its contract is in a trait that the corpus lacks, and isn't counted.",
+    "external-trait": "Its contract is in a trait that neither the project nor Rattle's library "
+    "has, and isn't counted.",
+    "library-trait": "Its contract comes from a trait of Rattle's library.",
 }
 
 RULES = {
@@ -48,7 +63,7 @@ RULES = {
     "D08": "The crate is `#![total]`, but its `main` is unconfined.",
 }
 
-# What kind of disagreement each rule finds. None of them means that a program is wrong.
+# What each rule asks a reader to look at. None of them is a verdict on the program.
 CATEGORIES = {
     "missing contract": ("D01",),
     "missing answer": ("D06",),
@@ -59,6 +74,8 @@ CATEGORIES = {
     "conflicting claims": ("D08",),
 }
 CATEGORY_OF = {rule: name for name, rules in CATEGORIES.items() for rule in rules}
+# Prompts that a viewer hides unless asked: D04 is mostly lemmas that proofs use.
+HIDDEN_BY_DEFAULT = ("D04",)
 
 MAX_DEPTH, MAX_STEPS = 12, 200
 
@@ -77,6 +94,7 @@ class Metrics:
     def __init__(self, extraction):
         self.extraction, self.facts = extraction, extraction.facts
         self.crates = {it["id"]: it for it in extraction.crates}
+        self.library = {it for it, crate in self.crates.items() if crate.get("origin") == "library"}
         self.items = [it for it in self.facts["items"] if it["kind"] in FUNCTIONS]
         self.by_id = {it["id"]: it for it in self.items}
         self.of_crate, self.paths, self.methods = {}, {}, {}
@@ -105,8 +123,9 @@ class Metrics:
         self.build_processes()
 
     def find(self, rule, crate, subject, file, line, detail):
-        self.facts["findings"].append({
-            "rule": rule, "category": CATEGORY_OF[rule], "crate": crate, "subject": subject, "file": file, "line": line, "detail": detail,
+        self.facts["review_prompts"].append({
+            "rule": rule, "category": CATEGORY_OF[rule], "crate": crate, "subject": subject,
+            "file": file, "line": line, "detail": detail, "shown": rule not in HIDDEN_BY_DEFAULT,
         })
 
     # Proofs
@@ -164,10 +183,13 @@ class Metrics:
         library = self.extraction.workspace.library_names()
         for call in self.facts["calls"]:
             call["approximate"], call["target"], call["candidates"] = True, None, 0
+            caller, name = self.by_id[call["caller"]], call["name"]
+            if caller["crate"] in self.library:
+                call["resolution"] = "not resolved: in the library"
+                continue
             if call["kind"] in ("macro", "constructor"):
                 call["resolution"] = call["kind"]
                 continue
-            caller, name = self.by_id[call["caller"]], call["name"]
             by_name = call["kind"] == "method" or name.startswith("<..>")
             found = []
             if call["on_self"]:
@@ -248,11 +270,15 @@ class Metrics:
         if own or not item["trait"]:
             return own, "own" if own else "none", item["id"] if own else None
         trait = last_word(item["trait"])
-        for crate in self.below[item["crate"]]:
+        crates = self.below[item["crate"]]
+        # A trait of the library that a crate's code names without its crate's own deps, such as
+        # `Drop`, is in `core`, which every crate has unless `uses_core = False`.
+        crates = crates + sorted(self.library - set(crates))
+        for crate in crates:
             for it in self.methods.get((crate, item["name"]), []):
                 if it["container_kind"] == "trait" and it["container"] == trait:
                     found = self.clauses.get(it["id"], [])
-                    return found, "trait" if found else "none", it["id"] if found else None
+                    return found, "trait" if found else "trait without clauses", it["id"]
         return [], "external trait", None
 
     def measure_functions(self):
@@ -284,23 +310,22 @@ class Metrics:
                 "covered_by": self.covered_by(item), "tests": len(tests.get(item["id"], ())),
                 "panics": promise["panics"], "ends": promise["ends"], "io": promise["io"],
             }
-            row["level"] = self.level(item, crate, clauses, row)
             row["deductions"] = self.deductions(item, crate, row)
+            row["claim"] = self.claim(item, crate, clauses, row)
+            row["behavior"] = behavior(row)
             self.rows[item["id"]] = row
             self.facts["functions"].append(row)
 
-    def level(self, item, crate, clauses, row):
-        if not crate["proved"]:
-            return "unproved-build"
+    def claim(self, item, crate, clauses, row):
+        if not crate["proved"] or "unproved-module" in row["deductions"]:
+            return "none"
         if row["functional"]:
             limits = item["module"] in crate["limited_modules"] or any(
                 it["kind"] in IO_KINDS or (it["kind"] == "spec" and names_limit(it["text"]))
                 for it in clauses
             )
             return "functional+effects" if limits and row["io"] == "confined" else "functional"
-        if row["panics"] == "never":
-            return "total" if row["ends"] == "always" else "never-panics"
-        return "safe-only"
+        return "safe"
 
     def deductions(self, item, crate, row):
         names = [item["module"], item["path"].replace("-", "::")]
@@ -316,11 +341,12 @@ class Metrics:
             "unproved-module": unproved,
             "holes": row["answer_holes"] > 0,
             "unconfined": row["io"] == "unconfined",
-            "may-panic": row["functional"] and row["panics"] == "may",
-            "may-not-end": row["functional"] and row["ends"] == "may",
             "conditional": "conditional" in (row["panics"], row["ends"]),
             "macro-template": item["in_macro"] == "rules",
             "external-trait": row["contract_source"] == "external trait",
+            "library-trait": bool(row["contract_item"]) and row["contract_source"].startswith("trait")
+            and self.by_id[row["contract_item"]]["crate"] in self.library
+            and item["crate"] not in self.library,
         }
         return [name for name in DEDUCTIONS if found[name]]
 
@@ -331,9 +357,11 @@ class Metrics:
             row, where = self.rows[item["id"]], (item["file"], item["line"])
             if self.crates[item["crate"]]["kind"] == "loose" or item["in_macro"] == "rules":
                 continue
+            if item["crate"] in self.library:
+                continue
             is_public = item["visibility"] == "pub" and not item["foreign"]
-            if is_public and row["contract_source"] == "none":
-                detail = f"level {row['level']}, {row['io']}, in a {self.crates[item['crate']]['kind']}"
+            if is_public and row["contract_source"] in ("none", "trait without clauses"):
+                detail = f"claim {row['claim']}, {row['behavior']}, {row['io']}, in a {self.crates[item['crate']]['kind']}"
                 self.find("D01", item["crate"], item["path"], *where, detail)
             own = [it["kind"] for it in self.clauses.get(item["id"], []) if it["kind"] != "for"]
             if own and item["has_body"] and not row["answers"] and not row["covered_by"]:
@@ -344,10 +372,14 @@ class Metrics:
         seen = set()
         for it in self.facts["spec_references"]:
             key = (it["crate"], it["name"], it["owner"])
+            if it["crate"] in self.library:
+                continue
             if it["status"] in ("missing", "unresolved") and key not in seen:
                 seen.add(key)
                 self.find("D02", it["crate"], it["name"], it["file"], it["line"], f"{it['status']}, via {it['via']}")
         for it in self.facts["spec_definitions"]:
+            if it["crate"] in self.library:
+                continue
             inner = it["file"].rsplit("/", 1)[-1]
             # An operator such as `◌∼◌` is used as `a ∼ b`, which isn't matched to its name.
             # The compiler itself reads `main-lock_limit`.
@@ -358,6 +390,8 @@ class Metrics:
                 detail = f"{'pub ' if it['public'] else ''}{it['kind']}"
                 self.find(rule, it["crate"], it["name"], it["file"], it["line"], detail)
         for it in self.facts["proof_answers"]:
+            if it["crate"] in self.library:
+                continue
             if it["match"] in ("none", "maybe macro"):
                 detail = f"answers `{it['target']}`"
                 if it["match"] == "maybe macro":
@@ -367,6 +401,8 @@ class Metrics:
         for it in self.facts["rules"]:
             builds.setdefault((it["package"], it["name"]), it)
         for crate in self.crates.values():
+            if crate["id"] in self.library:
+                continue
             for module in crate["unproved_tests"]:
                 rule = builds[crate["package"], crate["rule_names"][0]]
                 self.find("D07", crate["id"], module, rule["file"], rule["line"], "in `unproved_tests`")
@@ -379,16 +415,19 @@ class Metrics:
     def summarize(self):
         modules, crates = {}, {}
         for item in self.items:
+            if item["crate"] in self.library:
+                continue
             row = self.rows[item["id"]]
             modules.setdefault((item["crate"], item["module"]), []).append((item, row))
             crates.setdefault(item["crate"], []).append((item, row))
 
         def totals(pairs):
-            levels = {}
+            claims, behaviors = {}, {}
             for _, row in pairs:
-                levels[row["level"]] = levels.get(row["level"], 0) + 1
+                claims[row["claim"]] = claims.get(row["claim"], 0) + 1
+                behaviors[row["behavior"]] = behaviors.get(row["behavior"], 0) + 1
             return {
-                "functions": len(pairs), "levels": levels,
+                "functions": len(pairs), "claims": claims, "behaviors": behaviors,
                 "public": sum(item["visibility"] == "pub" for item, _ in pairs),
                 "with_contract": sum(row["has_contract"] for _, row in pairs),
                 "functional": sum(row["functional"] for _, row in pairs),
@@ -398,18 +437,20 @@ class Metrics:
 
         for (crate, module), pairs in modules.items():
             self.facts["modules"].append({"crate": crate, "module": module, **totals(pairs)})
-        findings = {}
-        for it in self.facts["findings"]:
-            counts = findings.setdefault(it["crate"], {})
+        prompts = {}
+        for it in self.facts["review_prompts"]:
+            counts = prompts.setdefault(it["crate"], {})
             counts[it["rule"]] = counts.get(it["rule"], 0) + 1
         for crate in self.crates:
+            if crate in self.library:
+                continue
             pairs, deductions = crates.get(crate, []), {}
             for _, row in pairs:
                 for name in row["deductions"]:
                     deductions[name] = deductions.get(name, 0) + 1
             self.facts["crate_metrics"].append({
                 "crate": crate, **totals(pairs), "tests": sum(item["is_test"] for item, _ in pairs),
-                "deductions": deductions, "findings": findings.get(crate, {}),
+                "deductions": deductions, "review_prompts": prompts.get(crate, {}),
             })
 
     # Processes
@@ -420,7 +461,7 @@ class Metrics:
             self.calls.setdefault(it["caller"], []).append(it)
         for item in self.items:
             crate = self.crates[item["crate"]]
-            if crate["kind"] == "loose" or item["in_macro"] == "rules":
+            if crate["kind"] == "loose" or item["in_macro"] == "rules" or item["crate"] in self.library:
                 continue
             kind = None
             if item["is_test"]:
@@ -442,12 +483,15 @@ class Metrics:
                 return
             row, is_repeat = self.rows[name], name in seen
             holder = row["contract_item"]
+            # The skeleton stops at Rattle's library: its step shows the contract, not the inside.
+            in_library = row["crate"] in self.library
             steps.append({
                 "process": entry["id"], "position": len(steps), "depth": depth, "item": name,
                 "clauses": [it["id"] for it in self.clauses.get(holder, [])],
-                "level": row["level"], "note": "repeat" if is_repeat else "",
+                "claim": row["claim"], "behavior": row["behavior"],
+                "note": "repeat" if is_repeat else "library" if in_library else "",
             })
-            if is_repeat:
+            if is_repeat or in_library:
                 return
             seen.add(name)
             for call in self.calls.get(name, []):
@@ -463,3 +507,15 @@ class Metrics:
             "steps": len(steps), "external_calls": counts["external"],
             "ambiguous_calls": counts["ambiguous"], "is_cut": counts["cut"],
         })
+
+
+def behavior(row):
+    """The `BEHAVIORS` value of a row's effective `panics` and `ends`."""
+    never_panics, always_ends = row["panics"] == "never", row["ends"] == "always"
+    if never_panics and always_ends:
+        return "total"
+    if never_panics:
+        return "may-not-end"
+    if always_ends:
+        return "may-panic"
+    return "may-panic-may-not-end"

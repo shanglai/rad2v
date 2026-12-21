@@ -76,9 +76,14 @@ def offsets(text):
     return lambda at: at + sums[bisect.bisect_left(places, at)]
 
 
+def project_only(facts):
+    """The project's rows: Rattle's library, read as a dependency, isn't the corpus."""
+    return {table: [it for it in rows if it.get("origin", "project") == "project"] for table, rows in facts.items()}
+
+
 def g1(root, _):
     folders = [os.path.join(root, it) for it in CORPUS]
-    facts = extract.extract(folders, jobs=4)
+    facts = project_only(extract.extract(folders, jobs=4))
     workspace = Workspace(root)
     items, clauses = collections.defaultdict(list), {}
     by_id = {it["id"]: it for it in facts["items"]}
@@ -185,7 +190,7 @@ def g2(root, _):
 def g3(root, _):
     """The sample to check by hand: each function's source, beside what was extracted."""
     folders = [os.path.join(root, it) for it in CORPUS]
-    facts = extract.extract(folders, jobs=4)
+    facts = project_only(extract.extract(folders, jobs=4))
     rows = {it["item"]: it for it in facts["functions"]}
     items = sorted(
         (it for it in facts["items"] if it["id"] in rows and it["crate"][:6] != "loose:"),
@@ -209,7 +214,7 @@ def g3(root, _):
                 for a in facts["proof_answers"] if a["item"] == it["id"]
             ],
             **{name: row[name] for name in (
-                "level", "deductions", "covered_by", "contract_source", "panics", "ends", "io", "functional",
+                "claim", "behavior", "deductions", "covered_by", "contract_source", "panics", "ends", "io", "functional",
             )},
         })
     return {"sample": found}
@@ -243,12 +248,13 @@ def package_group(path):
 
 
 def states(facts):
-    """What the static tier says: its alarms, each function's status, and what each item claims."""
-    alarms = collections.Counter(
-        (it["rule"], it["category"], it["crate"], it["subject"]) for it in facts["findings"]
+    """What the static tier says: its review prompts, each function's status, and what each item claims."""
+    facts = project_only(facts)
+    prompts = collections.Counter(
+        (it["rule"], it["category"], it["crate"], it["subject"]) for it in facts["review_prompts"]
     )
-    alarms.update(("parse", "syntax", it["file"], it["message"]) for it in facts["diagnostics"])
-    shown = ("level", "deductions", "panics", "ends", "io", "has_contract", "functional")
+    prompts.update(("parse", "syntax", it["file"], it["message"]) for it in facts["diagnostics"])
+    shown = ("claim", "behavior", "deductions", "panics", "ends", "io", "has_contract", "functional")
     rows = {it["item"]: tuple(str(it[name]) for name in shown) for it in facts["functions"]}
     claims = {it["id"]: [tuple(it["marks"])] for it in facts["items"]}
     for it in facts["clauses"]:
@@ -258,7 +264,7 @@ def states(facts):
         key = "ghost|" + "|".join([it["file"], it["owner"], it["name"], it["part"]])
         claims.setdefault(key, []).append(it["text"])
     crates = {it["id"]: it["settings"] for it in facts["crates"]}
-    return alarms, rows, claims, crates
+    return prompts, rows, claims, crates
 
 
 def touched(edits, old, new):
@@ -287,11 +293,11 @@ def _study(task):
     workspace = Workspace(root)
     full = [workspace.full(it) for it in folders]
     old = states(extract.Extraction(workspace, full).run())
-    alarms, rows = old[:2]
+    prompts, rows = old[:2]
     results = []
     for index, edits in variants:
         new = states(extract.Extraction(workspace.edited(edits), full, jobs=0).run())
-        new_alarms, new_rows = new[:2]
+        new_prompts, new_rows = new[:2]
         paths = {it.split("|")[0] + "|" + it.split("|")[-1] for it in rows}
         flags = [
             {
@@ -299,7 +305,7 @@ def _study(task):
                 "on": "code that the edit adds" if f"{crate}|{subject}" in new_rows
                 and f"{crate}|{subject}" not in paths else "code that was there",
             }
-            for rule, category, crate, subject in sorted((new_alarms - alarms).elements())
+            for rule, category, crate, subject in sorted((new_prompts - prompts).elements())
         ]
         changed = sum(new_rows.get(name) != row for name, row in rows.items() if name in new_rows)
         added, gone = len(set(new_rows) - set(rows)), len(set(rows) - set(new_rows))
@@ -339,7 +345,7 @@ def g4(root, _):
             kind = " + ".join(parts)
             kinds.setdefault(kind, collections.defaultdict(collections.Counter))[it.expected][outcome] += 1
             for flag in flags:
-                total[f"alarms: {flag['category']}, on {flag['on']}"] += 1
+                total[f"review prompts: {flag['category']}, on {flag['on']}"] += 1
             row.update(flags=flags, changed=changed, added=added, gone=gone, touched=parts)
         rows.append(row)
     kinds = {kind: {name: dict(it) for name, it in found.items()} for kind, found in kinds.items()}

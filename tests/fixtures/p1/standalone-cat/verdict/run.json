@@ -1,0 +1,22 @@
+{
+ "command": [
+  "bazel",
+  "build",
+  "--color=no",
+  "--curses=no",
+  "--noshow_progress",
+  "--keep_going",
+  "--build_event_json_file=/home/builder/evidence/standalone-cat/verdict/bep.json",
+  "//:cat"
+ ],
+ "cwd": "~/standalone/cat",
+ "exit": 0,
+ "kind": "verdict-build",
+ "project": "standalone-cat",
+ "seconds": 250.599,
+ "started": "2026-12-21T03:10:07Z",
+ "targets": [
+  "//:cat"
+ ],
+ "timed_out": false
+}

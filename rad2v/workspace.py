@@ -3,11 +3,67 @@
 import ast
 import hashlib
 import os
+import posixpath
 import re
 
 from . import antt
 
 _ROOT_FILES = ("MODULE.bazel", "WORKSPACE", "WORKSPACE.bazel")
+
+# A path in Rattle's repository, when that is outside the project, starts with this. The rest is
+# relative to the repository's root, the folder that holds `rattle/`, `antt/` and `x86-model/`.
+RATTLE = "@rattle/"
+
+# Rattle's own crates that a project's crate may depend on: `README.md`'s "core, alloc, std and the
+# allocators", with the crates that `std` depends on.
+LIBRARY_CRATES = ("core", "alloc", "std", "os", "heap", "global", "access", "arena", "bump")
+
+
+def inside(package, path):
+    """`path` below a package. The package at a module's root is ``."""
+    return f"{package}/{path}" if package else path
+
+
+def is_rattle_folder(folder):
+    """Whether `folder` is the `rattle/` folder of Rattle's repository."""
+    return all(os.path.exists(os.path.join(folder, it)) for it in ("library/core", "bazel/rules.bzl"))
+
+
+def find_rattle(root):
+    """Rattle's `rattle/` folder for a project: the project itself, if it is that folder or inside
+    it; else `--override_module=rattle=PATH` in its `user.bazelrc` or `.bazelrc`; else the `path` of
+    `local_path_override(module_name = "rattle", ...)` in its `MODULE.bazel`. None if none says.
+    """
+    at = os.path.abspath(root)
+    while True:
+        if is_rattle_folder(at):
+            return at
+        above = os.path.dirname(at)
+        if above == at:
+            break
+        at = above
+    for name in ("user.bazelrc", ".bazelrc"):
+        settings = os.path.join(root, name)
+        if os.path.isfile(settings):
+            with open(settings, encoding="utf-8") as file:
+                for line in file:
+                    found = re.match(r"\s*\w+\s+.*--override_module[= ]rattle=(\S+)", line)
+                    if found:
+                        path = os.path.normpath(os.path.join(root, os.path.expanduser(found.group(1))))
+                        if is_rattle_folder(path):
+                            return path
+    module = os.path.join(root, "MODULE.bazel")
+    if os.path.isfile(module):
+        with open(module, encoding="utf-8") as file:
+            text = file.read()
+        for call in re.finditer(r"local_path_override\s*\((.*?)\)", text, re.S):
+            name = re.search(r'module_name\s*=\s*"([^"]+)"', call.group(1))
+            path = re.search(r'path\s*=\s*"([^"]+)"', call.group(1))
+            if name and path and name.group(1) == "rattle":
+                found = os.path.normpath(os.path.join(root, path.group(1)))
+                if is_rattle_folder(found):
+                    return found
+    return None
 
 
 def find_workspace(folder):
@@ -25,8 +81,15 @@ def find_workspace(folder):
 class Workspace:
     """Reads files under a root."""
 
-    def __init__(self, root):
+    def __init__(self, root, rattle=None):
+        """`rattle` is Rattle's `rattle/` folder, if the project isn't inside it."""
         self.root = os.path.abspath(root)
+        self.rattle_root = os.path.abspath(rattle) if rattle else None
+        inside = self.rattle_root and (self.rattle_root + os.sep).startswith(self.root + os.sep)
+        if self.rattle_root and (self.root == self.rattle_root or inside):
+            self.rattle_root = None
+        # The repository that holds `rattle/`, which `RATTLE` paths start from.
+        self.repository = os.path.dirname(self.rattle_root) if self.rattle_root else None
         self.overlay, self._texts, self._parsed = {}, {}, {}
         # What the disk says, which doesn't change during a run.
         self._is_file, self._targets, self._files = {}, {}, {}
@@ -35,6 +98,7 @@ class Workspace:
     def edited(self, overlay):
         """The same workspace with other text for some files, to study an edit in memory."""
         found = Workspace(self.root)
+        found.rattle_root, found.repository = self.rattle_root, self.repository
         found.overlay = overlay
         found._logic, found._library = self._logic, self._library
         found._is_file, found._targets, found._files = self._is_file, self._targets, self._files
@@ -43,10 +107,27 @@ class Workspace:
         return found
 
     def relative(self, path):
-        return os.path.relpath(path, self.root).replace(os.sep, "/")
+        full = os.path.abspath(path)
+        if self.repository and not (full + os.sep).startswith(self.root + os.sep):
+            if (full + os.sep).startswith(self.repository + os.sep):
+                return RATTLE + os.path.relpath(full, self.repository).replace(os.sep, "/")
+        return os.path.relpath(full, self.root).replace(os.sep, "/")
 
     def full(self, path):
+        if path.startswith(RATTLE):
+            return os.path.normpath(os.path.join(self.repository, path[len(RATTLE):]))
         return os.path.normpath(os.path.join(self.root, path))
+
+    def rattle(self, path):
+        """A path below Rattle's `rattle/` folder, as this workspace writes it."""
+        if self.repository:
+            return RATTLE + posixpath.normpath("rattle/" + path)
+        return posixpath.normpath(path)
+
+    def library_folders(self):
+        """The folders of Rattle's library crates that exist."""
+        return [it for it in (self.rattle(f"library/{name}") for name in LIBRARY_CRATES)
+                if os.path.isdir(self.full(it))]
 
     def is_file(self, path):
         if path in self.overlay:
@@ -119,24 +200,25 @@ class Workspace:
         """The folder of an AnTT library, from the table in Rattle's `bazel/BUILD.bazel`."""
         if self._logic is None:
             self._logic = {
-                "std": "../antt/lib/src", "native": "../antt/lib/native/src",
-                "X86": "../x86-model/x86/antt/X86",
-                "X86User": "../x86-model/x86-user/antt/X86User",
+                "std": self.rattle("../antt/lib/src"), "native": self.rattle("../antt/lib/native/src"),
+                "X86": self.rattle("../x86-model/x86/antt/X86"),
+                "X86User": self.rattle("../x86-model/x86-user/antt/X86User"),
             }
-            if self.is_file("bazel/BUILD.bazel"):
-                for node in ast.walk(ast.parse(self.read("bazel/BUILD.bazel"))):
+            table = self.rattle("bazel/BUILD.bazel")
+            if self.is_file(table):
+                for node in ast.walk(ast.parse(self.read(table))):
                     if isinstance(node, ast.Dict):
                         for key, value in zip(node.keys, node.values):
                             label, name = getattr(key, "value", None), getattr(value, "value", None)
                             if isinstance(label, str) and isinstance(name, str) and label[:2] == "//":
-                                self._logic.setdefault(name, label[2:].replace(":", "/") + "/src")
+                                self._logic.setdefault(name, self.rattle(label[2:].replace(":", "/") + "/src"))
         return self._logic.get(library)
 
     def library_names(self):
         """Each function name in Rattle's own `library/`, which a method call may mean."""
         if self._library is None:
             self._library = set()
-            for path in self.files("library", (".rt",)):
+            for path in self.files(self.rattle("library"), (".rt",)):
                 self._library.update(re.findall(r"\bfn\s+([a-z_]\w*)", self.read(path)))
         return self._library
 
@@ -154,7 +236,7 @@ class Names:
     def crate_folder(self, name):
         if name in self.crates:
             return self.crates[name]
-        library = f"library/{name}"
+        library = self.workspace.rattle(f"library/{name}")
         return library if os.path.isdir(self.workspace.full(library)) else None
 
     def module(self, path, beside=None):
@@ -177,14 +259,14 @@ class Names:
             else:
                 return "generated", None
             if base == "specs" and below[:1] == ["Lemmas"] and len(below) > 1:
-                lemma = f"{folder}/lemmas/{'/'.join(below[1:])}.antt"
+                lemma = inside(folder, f"lemmas/{'/'.join(below[1:])}.antt")
                 if files.is_file(lemma):
                     return "file", lemma
-            found = f"{folder}/{base}/{'/'.join(below) or 'Lib'}.antt"
+            found = inside(folder, f"{base}/{'/'.join(below) or 'Lib'}.antt")
             if files.is_file(found):
                 return "file", found
             # `pub use .. as name` in a library's root makes a path that no file has.
-            library = f"{folder}/{base}/Lib.antt"
+            library = inside(folder, f"{base}/Lib.antt")
             if below and files.is_file(library):
                 named = self.exported(library, below[0])
                 if named["status"] == "module" and len(below) == 1:
@@ -192,8 +274,7 @@ class Names:
             return "missing", None
         folder = files.logic_folder(parts[0])
         if folder:
-            found = os.path.normpath(f"{folder}/{'/'.join(parts[1:]) or 'Lib'}.antt")
-            found = found.replace(os.sep, "/")
+            found = posixpath.normpath(f"{folder}/{'/'.join(parts[1:]) or 'Lib'}.antt")
             return ("file", found) if files.is_file(found) else ("missing", None)
         if beside:
             # A path may start at the file's own child module.
