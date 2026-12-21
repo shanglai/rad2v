@@ -3,7 +3,7 @@
     python -m rad2v html FILE.rad2v --out index.html
     python -m rad2v html --empty --out viewer.html          (the viewer with no file: it opens one)
     python -m rad2v story FILE.rad2v --out STORY.md [--provider anthropic]
-    python -m rad2v story PROJECT --evidence FOLDER --out FOLDER [--readme PATH] [--llm anthropic,google]
+    python -m rad2v story PROJECT --evidence FOLDER --out FOLDER [--readme PATH] [--llm anthropic,google|vertex]
 
 The first three read the viz file and nothing else: no source tree, no evidence folder, no
 network. The last is a shortcut: it runs `rad2v build` into FOLDER/<title>.rad2v, then renders

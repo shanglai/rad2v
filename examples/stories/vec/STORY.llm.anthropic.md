@@ -1,28 +1,28 @@
 # The story of `vec`
 
-Rendered by rad2v 0.3.0 from the viz file, with feature texts worded by `claude-haiku-4-5` (anthropic) where no template and no author's comment words them: 5 accepted, 0 rejected (shown as original text). Every other line is the same as `STORY.md`. Model-worded lines are labelled.
+Rendered by rad2v 0.4.0 from the viz file, with feature texts worded by `claude-haiku-4-5` (anthropic) where no template and no author's comment words them: 5 accepted, 0 rejected (shown as original text). Every other line is the same as `STORY.md`. Model-worded lines are labelled.
 
 ## 1. The story, top-down
 
 **`vec`**: "`Node::clone` and `Vec::clone` call each other, though `Vec` was compiled and proved first." "A growable array. A contract sees it as the list of its elements." (author's words) [A1, A2]
 
 - `main` promises: when it returns: the result is `33`. [C5]
-- `impl-Vec-T-at` promises: when it returns: `get_elem? self.now index` is `some result.now` (`IsAt` unfolded once). [C12, D3]
-- `impl-Vec-T-at_mut` promises: when it returns (`is_element`): `get_elem? self.old index` is `some result.old` (`IsAt` unfolded once). [C14, D3]
-- `impl-Vec-T-at_mut` promises: when it returns (`writes_back`): `self.new` is `specs.set self.old index result.new`. [C15, D4]
-- `impl-Vec-T-len` promises: when it returns: the result is `length self.now`. [C7]
-- `impl-Vec-T-new` promises: when it returns: the result is `[]`. [C6]
-- `impl-Vec-T-pop` promises: when it returns (`if_empty`): if the result is `None`, then `self.old` is `[]`, and `self.new` is `[]`. [C9]
-- `impl-Vec-T-pop` promises: when it returns (`otherwise_last`): for every `last` of `T`, if the result is `Some last`, then `self.old` is `self.new ++ [ last ]`. [C10]
-- `impl-Vec-T-push` promises: when it returns: `self.new` is `self.old ++ [ value ]`. [C8]
-- behavior `total`: `main`, `impl-Vec-T-at`, `impl-Vec-T-at_mut`, `impl-Vec-T-len`, `impl-Vec-T-new`, `impl-Vec-T-pop`, `impl-Vec-T-push`. [R29, R59, R64, R36, R33, R54, R47]
+- `Vec::at` promises: when it returns: `get_elem? self.now index` is `some result.now` (`IsAt` unfolded once). [C12, D3]
+- `Vec::at_mut` promises: when it returns (`is_element`): `get_elem? self.old index` is `some result.old` (`IsAt` unfolded once). [C14, D3]
+- `Vec::at_mut` promises: when it returns (`writes_back`): `self.new` is `specs.set self.old index result.new`. [C15, D4]
+- `Vec::len` promises: when it returns: the result is `length self.now`. [C7]
+- `Vec::new` promises: when it returns: the result is `[]`. [C6]
+- `Vec::pop` promises: when it returns (`if_empty`): if the result is `None`, then `self.old` is `[]`, and `self.new` is `[]`. [C9]
+- `Vec::pop` promises: when it returns (`otherwise_last`): for every `last` of `T`, if the result is `Some last`, then `self.old` is `self.new ++ [ last ]`. [C10]
+- `Vec::push` promises: when it returns: `self.new` is `self.old ++ [ value ]`. [C8]
+- behavior `total`: `main`, `Vec::at`, `Vec::at_mut`, `Vec::len`, `Vec::new`, `Vec::pop`, `Vec::push`. [R29, R59, R64, R36, R33, R54, R47]
 - Proof: Proved (crate verdict): the verdict build of crate `app` succeeded, so every function in it that the build covers is proved against its contract. [S13]
 - Proof: Proved (crate verdict): the verdict build of crate `vec` succeeded, so every function in it that the build covers is proved against its contract. [S14]
-- To do that it has 7 process(es): `main`, `impl-Vec-T-at`, `impl-Vec-T-at_mut`, `impl-Vec-T-len`, `impl-Vec-T-new`, `impl-Vec-T-pop`, `impl-Vec-T-push`. [R82, R83, R84, R85, R86, R87, R88, R89]
+- To do that it has 7 process(es): `main`, `Vec::at`, `Vec::at_mut`, `Vec::len`, `Vec::new`, `Vec::pop`, `Vec::push`. [R82, R83, R84, R85, R86, R87, R88, R89]
 
 ### Process `main`
 
-- `main` is made of `impl-Node-new`. [X13, X14, X16]
+- `main` is made of `Node::new`. [X13, X14, X16]
 - `main` calls `Node::new(1)` once, unguarded, and binds its result to `mut tree`. [X13]
 - `main` calls `Node::new(2)` once, unguarded, in the argument `Node::new(2)` of `push`. [X14]
 - `main` calls `tree.children.push(Node::new(2))` (ambiguous: 12 candidates) once, unguarded, and does not use its result. [X15]
@@ -36,73 +36,73 @@ Rendered by rad2v 0.3.0 from the viz file, with feature texts worded by `claude-
 - `main` has no other end: 1 in all, each listed above. [X27, X26]
 - `main` guarantees: when it returns: the result is `33`. [C5]
 - `main` never panics, ends, its IO is confined; status `verdict` (crate). [M5, R28, R29, R30, S4]
-- `impl-Node-new` is made of `impl-Vec-T-new`. [X4]
-- `impl-Node-new` is called by `main` at 3 call sites, each unguarded. [X13, X14, X16]
-- `impl-Node-new` calls `Vec::new()` once, unguarded, as field `children` of `Node { value, children: Vec::new() }`. [X4]
-- `impl-Node-new` ends with `Node { value, children: Vec::new() }` always. [X5]
-- `impl-Node-new` has no other end: 1 in all, each listed above. [X6, X5]
-- `impl-Node-new` guarantees: when it returns: the result is `specs.node value []`. [C2, D1]
-- `impl-Node-new` never panics, ends, its IO is confined; status `verdict` (crate). [M3, R6, R7, R8, S2]
-- `impl-Vec-T-new` is called by `impl-Node-new` once, unguarded. [X4]
-- `impl-Vec-T-new` ends with `Vec { buffer: allocate(0), capacity: 0, len: 0 }` always. [X29]
-- `impl-Vec-T-new` has no other end: 1 in all, each listed above. [X30, X29]
-- `impl-Vec-T-new` guarantees: when it returns: the result is `[]`. [C6]
-- `impl-Vec-T-new` never panics, ends, its IO is confined; status `verdict` (crate). [M6, R32, R33, R34, S5]
+- `Node::new` is made of `Vec::new`. [X4]
+- `Node::new` is called by `main` at 3 call sites, each unguarded. [X13, X14, X16]
+- `Node::new` calls `Vec::new()` once, unguarded, as field `children` of `Node { value, children: Vec::new() }`. [X4]
+- `Node::new` ends with `Node { value, children: Vec::new() }` always. [X5]
+- `Node::new` has no other end: 1 in all, each listed above. [X6, X5]
+- `Node::new` guarantees: when it returns: the result is `specs.node value []`. [C2, D1]
+- `Node::new` never panics, ends, its IO is confined; status `verdict` (crate). [M3, R6, R7, R8, S2]
+- `Vec::new` is called by `Node::new` once, unguarded. [X4]
+- `Vec::new` ends with `Vec { buffer: allocate(0), capacity: 0, len: 0 }` always. [X29]
+- `Vec::new` has no other end: 1 in all, each listed above. [X30, X29]
+- `Vec::new` guarantees: when it returns: the result is `[]`. [C6]
+- `Vec::new` never panics, ends, its IO is confined; status `verdict` (crate). [M6, R32, R33, R34, S5]
 
-### Process `impl-Vec-T-at`
+### Process `Vec::at`
 
-- `impl-Vec-T-at` calls `self.buffer.as_ptr().add(index)` (ambiguous: 24 candidates) once, unguarded, and returns its result. [X50]
-- `impl-Vec-T-at` ends with `&*self.buffer.as_ptr().add(index)` always. [X51]
-- `impl-Vec-T-at` has no other end: 1 in all, each listed above. [X52, X51]
-- `impl-Vec-T-at` needs: it needs: `index` is less than `length self.now`. [C11]
-- `impl-Vec-T-at` guarantees: when it returns: `get_elem? self.now index` is `some result.now` (`IsAt` unfolded once). [C12, D3]
-- `impl-Vec-T-at` never panics, ends, its IO is confined; status `verdict` (crate). [M10, R58, R59, R60, S9]
+- `Vec::at` calls `self.buffer.as_ptr().add(index)` (ambiguous: 24 candidates) once, unguarded, and returns its result. [X50]
+- `Vec::at` ends with `&*self.buffer.as_ptr().add(index)` always. [X51]
+- `Vec::at` has no other end: 1 in all, each listed above. [X52, X51]
+- `Vec::at` needs: it needs: `index` is less than `length self.now`. [C11]
+- `Vec::at` guarantees: when it returns: `get_elem? self.now index` is `some result.now` (`IsAt` unfolded once). [C12, D3]
+- `Vec::at` never panics, ends, its IO is confined; status `verdict` (crate). [M10, R58, R59, R60, S9]
 
-### Process `impl-Vec-T-at_mut`
+### Process `Vec::at_mut`
 
-- Of `impl-Vec-T-at_mut`, its author says: "The vector gets back whatever the caller leaves behind the reference." (author's words) [A3]
-- `impl-Vec-T-at_mut` calls `self.buffer.as_ptr().add(index)` (ambiguous: 24 candidates) once, unguarded, and returns its result. [X54]
-- `impl-Vec-T-at_mut` ends with `&mut *self.buffer.as_ptr().add(index)` always. [X55]
-- `impl-Vec-T-at_mut` has no other end: 1 in all, each listed above. [X56, X55]
-- `impl-Vec-T-at_mut` needs: it needs: `index` is less than `length self.old`. [C13]
-- `impl-Vec-T-at_mut` guarantees: when it returns (`is_element`): `get_elem? self.old index` is `some result.old` (`IsAt` unfolded once). [C14, D3]
-- `impl-Vec-T-at_mut` guarantees: when it returns (`writes_back`): `self.new` is `specs.set self.old index result.new`. [C15, D4]
-- `impl-Vec-T-at_mut` never panics, ends, its IO is confined; status `verdict` (crate). [M11, R63, R64, R65, S10]
+- Of `Vec::at_mut`, its author says: "The vector gets back whatever the caller leaves behind the reference." (author's words) [A3]
+- `Vec::at_mut` calls `self.buffer.as_ptr().add(index)` (ambiguous: 24 candidates) once, unguarded, and returns its result. [X54]
+- `Vec::at_mut` ends with `&mut *self.buffer.as_ptr().add(index)` always. [X55]
+- `Vec::at_mut` has no other end: 1 in all, each listed above. [X56, X55]
+- `Vec::at_mut` needs: it needs: `index` is less than `length self.old`. [C13]
+- `Vec::at_mut` guarantees: when it returns (`is_element`): `get_elem? self.old index` is `some result.old` (`IsAt` unfolded once). [C14, D3]
+- `Vec::at_mut` guarantees: when it returns (`writes_back`): `self.new` is `specs.set self.old index result.new`. [C15, D4]
+- `Vec::at_mut` never panics, ends, its IO is confined; status `verdict` (crate). [M11, R63, R64, R65, S10]
 
-### Process `impl-Vec-T-len`
+### Process `Vec::len`
 
-- `impl-Vec-T-len` ends with `self.len` always. [X31]
-- `impl-Vec-T-len` has no other end: 1 in all, each listed above. [X32, X31]
-- `impl-Vec-T-len` guarantees: when it returns: the result is `length self.now`. [C7]
-- `impl-Vec-T-len` never panics, ends, its IO is confined; status `verdict` (crate). [M7, R35, R36, R37, S6]
+- `Vec::len` ends with `self.len` always. [X31]
+- `Vec::len` has no other end: 1 in all, each listed above. [X32, X31]
+- `Vec::len` guarantees: when it returns: the result is `length self.now`. [C7]
+- `Vec::len` never panics, ends, its IO is confined; status `verdict` (crate). [M7, R35, R36, R37, S6]
 
-### Process `impl-Vec-T-new`
+### Process `Vec::new`
 
-- `impl-Vec-T-new`: as above. [F5]
+- `Vec::new`: as above. [F5]
 
-### Process `impl-Vec-T-pop`
+### Process `Vec::pop`
 
-- `impl-Vec-T-pop` ends with `None` when `self.len == 0`. [X46]
-- `impl-Vec-T-pop` ends with `Some(unsafe { ptr::read(self.buffer.as_ptr().add(self.len)) })` when `self.len == 0` is false. [X47]
-- `impl-Vec-T-pop` has no other end: 2 in all, each listed above. [X48, X46, X47]
-- `impl-Vec-T-pop` guarantees: when it returns (`if_empty`): if the result is `None`, then `self.old` is `[]`, and `self.new` is `[]`. [C9]
-- `impl-Vec-T-pop` guarantees: when it returns (`otherwise_last`): for every `last` of `T`, if the result is `Some last`, then `self.old` is `self.new ++ [ last ]`. [C10]
-- `impl-Vec-T-pop` never panics, ends, its IO is confined; status `verdict` (crate). [M9, R53, R54, R55, S8]
+- `Vec::pop` ends with `None` when `self.len == 0`. [X46]
+- `Vec::pop` ends with `Some(unsafe { ptr::read(self.buffer.as_ptr().add(self.len)) })` when `self.len == 0` is false. [X47]
+- `Vec::pop` has no other end: 2 in all, each listed above. [X48, X46, X47]
+- `Vec::pop` guarantees: when it returns (`if_empty`): if the result is `None`, then `self.old` is `[]`, and `self.new` is `[]`. [C9]
+- `Vec::pop` guarantees: when it returns (`otherwise_last`): for every `last` of `T`, if the result is `Some last`, then `self.old` is `self.new ++ [ last ]`. [C10]
+- `Vec::pop` never panics, ends, its IO is confined; status `verdict` (crate). [M9, R53, R54, R55, S8]
 
-### Process `impl-Vec-T-push`
+### Process `Vec::push`
 
 - `capacity` is bound to `2 * self.len + 1`; it is used in the argument `capacity` of `allocate`, and in `capacity`, which is assigned to `self.capacity`. [V11]
-- `impl-Vec-T-push` calls `allocate::<T>(capacity)` (not found in what rad2v read) when `self.len == self.capacity`, and binds its result to `buffer`. [X33]
+- `Vec::push` calls `allocate::<T>(capacity)` (not found in what rad2v read) when `self.len == self.capacity`, and binds its result to `buffer`. [X33]
 - `buffer` is the result of `allocate::<T>(capacity)`, known only at run time; it is used in the argument `buffer.as_ptr()` of `ptr::copy_nonoverlapping`, and in `buffer`, which is assigned to `self.buffer`. [V12]
-- `impl-Vec-T-push` calls the library's `ptr::copy_nonoverlapping(self.buffer.as_ptr(), buffer.as_ptr(), self.len)` when `self.len == self.capacity`, and does not use its result. [X36]
-- `impl-Vec-T-push` calls `deallocate(self.buffer, self.capacity)` (not found in what rad2v read) when `self.len == self.capacity`, and does not use its result. [X37]
-- `impl-Vec-T-push` calls the library's `ptr::write(self.buffer.as_ptr().add(self.len), value)` once, unguarded, and does not use its result. [X40]
-- `impl-Vec-T-push` ends with `()` always. [X41]
-- `impl-Vec-T-push` has no other end: 1 in all, each listed above. [X42, X41]
-- `impl-Vec-T-push` guarantees: when it returns: `self.new` is `self.old ++ [ value ]`. [C8]
-- `impl-Vec-T-push` never panics, ends, its IO is confined; status `verdict` (crate). [M8, R46, R47, R48, S7]
+- `Vec::push` calls the library's `ptr::copy_nonoverlapping(self.buffer.as_ptr(), buffer.as_ptr(), self.len)` when `self.len == self.capacity`, and does not use its result. [X36]
+- `Vec::push` calls `deallocate(self.buffer, self.capacity)` (not found in what rad2v read) when `self.len == self.capacity`, and does not use its result. [X37]
+- `Vec::push` calls the library's `ptr::write(self.buffer.as_ptr().add(self.len), value)` once, unguarded, and does not use its result. [X40]
+- `Vec::push` ends with `()` always. [X41]
+- `Vec::push` has no other end: 1 in all, each listed above. [X42, X41]
+- `Vec::push` guarantees: when it returns: `self.new` is `self.old ++ [ value ]`. [C8]
+- `Vec::push` never panics, ends, its IO is confined; status `verdict` (crate). [M8, R46, R47, R48, S7]
 
-No process reaches `impl-Clone-for-Node-clone`, `impl-Node-sum`, `impl-Clone-for-Vec-T-clone`, `impl-Drop-for-Vec-T-drop` by a call that rad2v resolved; see the parts view. [G1, F1, F3, F11, F12]
+No process reaches `Node::clone`, `Node::sum`, `Vec::clone`, `Vec::drop` by a call that rad2v resolved; see the parts view. [G1, F1, F3, F11, F12]
 
 ## 2. Parts
 
@@ -130,10 +130,10 @@ No process reaches `impl-Clone-for-Node-clone`, `impl-Node-sum`, `impl-Clone-for
 
 | Call | When | Result | Resolution | Ids |
 |---|---|---|---|---|
-| `Node::new(1)` | once, unguarded | and binds its result to `mut tree` | resolved to `impl-Node-new` | X13, R15 |
-| `Node::new(2)` | once, unguarded | in the argument `Node::new(2)` of `push` | resolved to `impl-Node-new` | X14, R17 |
+| `Node::new(1)` | once, unguarded | and binds its result to `mut tree` | resolved to `Node::new` | X13, R15 |
+| `Node::new(2)` | once, unguarded | in the argument `Node::new(2)` of `push` | resolved to `Node::new` | X14, R17 |
 | `tree.children.push(Node::new(2))` | once, unguarded | and does not use its result | ambiguous: 12 candidates, listed in the `.rad2v` | X15, R16 |
-| `Node::new(3)` | once, unguarded | in the argument `Node::new(3)` of `push` | resolved to `impl-Node-new` | X16, R19 |
+| `Node::new(3)` | once, unguarded | in the argument `Node::new(3)` of `push` | resolved to `Node::new` | X16, R19 |
 | `tree.children.push(Node::new(3))` | once, unguarded | and does not use its result | ambiguous: 12 candidates, listed in the `.rad2v` | X17, R18 |
 | `tree.clone()` | once, unguarded | and binds its result to `subtree` | ambiguous: 61 candidates, listed in the `.rad2v` | X18, R20 |
 | `tree.children.at_mut(0)` | once, unguarded | and calls `.push` on its result in `tree.children.at_mut(0).children.push(subtree)` | ambiguous: 4 candidates, listed in the `.rad2v` | X19, R21 |
@@ -159,19 +159,19 @@ No process reaches `impl-Clone-for-Node-clone`, `impl-Node-sum`, `impl-Clone-for
 | `copy` | `copy` is the result of `tree.clone()`, known only at run time; it is used in `copy.sum()`. | V8 |
 | `copy.children.at_mut(0).children.at_mut(0).value` | `copy.children.at_mut(0).children.at_mut(0).value` is set to `10`. | V9 |
 
-### `impl-Node-new` (`app/src/main.rt:32`, crate `app`)
+### `Node::new` (`app/src/main.rt:32`, crate `app`)
 
-`impl-Node-new` calls `Vec::new`, and ends with `Node { value, children: Vec::new() }`. [X4, X5]
+`Node::new` calls `Vec::new`, and ends with `Node { value, children: Vec::new() }`. [X4, X5]
 
 **Features**
 
 | Group | Feature | How it is established | Basis | Proved? |
 |---|---|---|---|---|
-| may | `impl-Node-new` is marked `#[total]`: it doesn't panic, and it ends. | `#[total]` | M3 | `verdict` |
-| may | rad2v reads `impl-Node-new`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R6 | `verdict` |
-| may | rad2v reads `impl-Node-new`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R7 | `verdict` |
-| may | rad2v reads `impl-Node-new`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R8 | `verdict` |
-| status | Proved (crate verdict): `impl-Node-new` is part of crate `app`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S2 | `verdict` |
+| may | `Node::new` is marked `#[total]`: it doesn't panic, and it ends. | `#[total]` | M3 | `verdict` |
+| may | rad2v reads `Node::new`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R6 | `verdict` |
+| may | rad2v reads `Node::new`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R7 | `verdict` |
+| may | rad2v reads `Node::new`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R8 | `verdict` |
+| status | Proved (crate verdict): `Node::new` is part of crate `app`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S2 | `verdict` |
 
 **Needs and guarantees**
 
@@ -183,7 +183,7 @@ No process reaches `impl-Clone-for-Node-clone`, `impl-Node-sum`, `impl-Clone-for
 
 | Call | When | Result | Resolution | Ids |
 |---|---|---|---|---|
-| `Vec::new()` | once, unguarded | as field `children` of `Node { value, children: Vec::new() }` | resolved to `impl-Vec-T-new` | X4, R5 |
+| `Vec::new()` | once, unguarded | as field `children` of `Node { value, children: Vec::new() }` | resolved to `Vec::new` | X4, R5 |
 
 **Ends**
 
@@ -197,19 +197,19 @@ No process reaches `impl-Clone-for-Node-clone`, `impl-Node-sum`, `impl-Clone-for
 |---|---|---|
 | `value` | `value` is a parameter; it is used in `Node { value, children: Vec::new() }`. | V1 |
 
-### `impl-Vec-T-new` (`vec/src/lib.rt:26`, crate `vec`)
+### `Vec::new` (`vec/src/lib.rt:26`, crate `vec`)
 
-`impl-Vec-T-new` calls `allocate`, and ends with `Vec { buffer: allocate(0), capacity: 0, len: 0 }`. [X28, X29]
+`Vec::new` calls `allocate`, and ends with `Vec { buffer: allocate(0), capacity: 0, len: 0 }`. [X28, X29]
 
 **Features**
 
 | Group | Feature | How it is established | Basis | Proved? |
 |---|---|---|---|---|
-| may | `impl-Vec-T-new` is marked `#[total]`: it doesn't panic, and it ends. | `#[total]` | M6 | `verdict` |
-| may | rad2v reads `impl-Vec-T-new`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R32 | `verdict` |
-| may | rad2v reads `impl-Vec-T-new`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R33 | `verdict` |
-| may | rad2v reads `impl-Vec-T-new`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R34 | `verdict` |
-| status | Proved (crate verdict): `impl-Vec-T-new` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S5 | `verdict` |
+| may | `Vec::new` is marked `#[total]`: it doesn't panic, and it ends. | `#[total]` | M6 | `verdict` |
+| may | rad2v reads `Vec::new`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R32 | `verdict` |
+| may | rad2v reads `Vec::new`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R33 | `verdict` |
+| may | rad2v reads `Vec::new`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R34 | `verdict` |
+| status | Proved (crate verdict): `Vec::new` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S5 | `verdict` |
 
 **Needs and guarantees**
 
@@ -229,19 +229,19 @@ No process reaches `impl-Clone-for-Node-clone`, `impl-Node-sum`, `impl-Clone-for
 |---|---|---|---|
 | `Vec { buffer: allocate(0), capacity: 0, len: 0 }` | always | tail | X29 |
 
-### `impl-Vec-T-at` (`vec/src/lib.rt:68`, crate `vec`)
+### `Vec::at` (`vec/src/lib.rt:68`, crate `vec`)
 
-`impl-Vec-T-at` calls `as_ptr`, `add`, and ends with `&*self.buffer.as_ptr().add(index)`. [X49, X50, X51]
+`Vec::at` calls `as_ptr`, `add`, and ends with `&*self.buffer.as_ptr().add(index)`. [X49, X50, X51]
 
 **Features**
 
 | Group | Feature | How it is established | Basis | Proved? |
 |---|---|---|---|---|
-| may | `impl-Vec-T-at` is marked `#[total]`: it doesn't panic, and it ends. | `#[total]` | M10 | `verdict` |
-| may | rad2v reads `impl-Vec-T-at`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R58 | `verdict` |
-| may | rad2v reads `impl-Vec-T-at`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R59 | `verdict` |
-| may | rad2v reads `impl-Vec-T-at`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R60 | `verdict` |
-| status | Proved (crate verdict): `impl-Vec-T-at` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S9 | `verdict` |
+| may | `Vec::at` is marked `#[total]`: it doesn't panic, and it ends. | `#[total]` | M10 | `verdict` |
+| may | rad2v reads `Vec::at`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R58 | `verdict` |
+| may | rad2v reads `Vec::at`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R59 | `verdict` |
+| may | rad2v reads `Vec::at`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R60 | `verdict` |
+| status | Proved (crate verdict): `Vec::at` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S9 | `verdict` |
 
 **Needs and guarantees**
 
@@ -269,7 +269,7 @@ No process reaches `impl-Clone-for-Node-clone`, `impl-Node-sum`, `impl-Clone-for
 |---|---|---|
 | `index` | `index` is a parameter; it is used in the argument `index` of `add`. | V17 |
 
-### `impl-Vec-T-at_mut` (`vec/src/lib.rt:77`, crate `vec`)
+### `Vec::at_mut` (`vec/src/lib.rt:77`, crate `vec`)
 
 "The vector gets back whatever the caller leaves behind the reference." (author's words) [A3]
 
@@ -278,11 +278,11 @@ No process reaches `impl-Clone-for-Node-clone`, `impl-Node-sum`, `impl-Clone-for
 | Group | Feature | How it is established | Basis | Proved? |
 |---|---|---|---|---|
 | does | "The vector gets back whatever the caller leaves behind the reference." (author's words) | `/// comment` | A3 | n/a (comment) |
-| may | `impl-Vec-T-at_mut` is marked `#[total]`: it doesn't panic, and it ends. | `#[total]` | M11 | `verdict` |
-| may | rad2v reads `impl-Vec-T-at_mut`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R63 | `verdict` |
-| may | rad2v reads `impl-Vec-T-at_mut`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R64 | `verdict` |
-| may | rad2v reads `impl-Vec-T-at_mut`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R65 | `verdict` |
-| status | Proved (crate verdict): `impl-Vec-T-at_mut` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S10 | `verdict` |
+| may | `Vec::at_mut` is marked `#[total]`: it doesn't panic, and it ends. | `#[total]` | M11 | `verdict` |
+| may | rad2v reads `Vec::at_mut`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R63 | `verdict` |
+| may | rad2v reads `Vec::at_mut`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R64 | `verdict` |
+| may | rad2v reads `Vec::at_mut`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R65 | `verdict` |
+| status | Proved (crate verdict): `Vec::at_mut` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S10 | `verdict` |
 
 **Needs and guarantees**
 
@@ -311,19 +311,19 @@ No process reaches `impl-Clone-for-Node-clone`, `impl-Node-sum`, `impl-Clone-for
 |---|---|---|
 | `index` | `index` is a parameter; it is used in the argument `index` of `add`. | V18 |
 
-### `impl-Vec-T-len` (`vec/src/lib.rt:33`, crate `vec`)
+### `Vec::len` (`vec/src/lib.rt:33`, crate `vec`)
 
-`impl-Vec-T-len` calls nothing, and ends with `self.len`. [X31]
+`Vec::len` calls nothing, and ends with `self.len`. [X31]
 
 **Features**
 
 | Group | Feature | How it is established | Basis | Proved? |
 |---|---|---|---|---|
-| may | `impl-Vec-T-len` is marked `#[total]`: it doesn't panic, and it ends. | `#[total]` | M7 | `verdict` |
-| may | rad2v reads `impl-Vec-T-len`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R35 | `verdict` |
-| may | rad2v reads `impl-Vec-T-len`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R36 | `verdict` |
-| may | rad2v reads `impl-Vec-T-len`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R37 | `verdict` |
-| status | Proved (crate verdict): `impl-Vec-T-len` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S6 | `verdict` |
+| may | `Vec::len` is marked `#[total]`: it doesn't panic, and it ends. | `#[total]` | M7 | `verdict` |
+| may | rad2v reads `Vec::len`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R35 | `verdict` |
+| may | rad2v reads `Vec::len`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R36 | `verdict` |
+| may | rad2v reads `Vec::len`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R37 | `verdict` |
+| status | Proved (crate verdict): `Vec::len` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S6 | `verdict` |
 
 **Needs and guarantees**
 
@@ -337,19 +337,19 @@ No process reaches `impl-Clone-for-Node-clone`, `impl-Node-sum`, `impl-Clone-for
 |---|---|---|---|
 | `self.len` | always | tail | X31 |
 
-### `impl-Vec-T-pop` (`vec/src/lib.rt:56`, crate `vec`)
+### `Vec::pop` (`vec/src/lib.rt:56`, crate `vec`)
 
-`impl-Vec-T-pop` calls `as_ptr`, `add`, `ptr::read`, and ends with `None` or `Some(unsafe { ptr::read(self.buffer.as_ptr().add(self.len)) })`. [X43, X44, X45, X46, X47]
+`Vec::pop` calls `as_ptr`, `add`, `ptr::read`, and ends with `None` or `Some(unsafe { ptr::read(self.buffer.as_ptr().add(self.len)) })`. [X43, X44, X45, X46, X47]
 
 **Features**
 
 | Group | Feature | How it is established | Basis | Proved? |
 |---|---|---|---|---|
-| may | `impl-Vec-T-pop` is marked `#[total]`: it doesn't panic, and it ends. | `#[total]` | M9 | `verdict` |
-| may | rad2v reads `impl-Vec-T-pop`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R53 | `verdict` |
-| may | rad2v reads `impl-Vec-T-pop`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R54 | `verdict` |
-| may | rad2v reads `impl-Vec-T-pop`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R55 | `verdict` |
-| status | Proved (crate verdict): `impl-Vec-T-pop` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S8 | `verdict` |
+| may | `Vec::pop` is marked `#[total]`: it doesn't panic, and it ends. | `#[total]` | M9 | `verdict` |
+| may | rad2v reads `Vec::pop`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R53 | `verdict` |
+| may | rad2v reads `Vec::pop`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R54 | `verdict` |
+| may | rad2v reads `Vec::pop`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R55 | `verdict` |
+| status | Proved (crate verdict): `Vec::pop` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S8 | `verdict` |
 
 **Needs and guarantees**
 
@@ -379,19 +379,19 @@ No process reaches `impl-Clone-for-Node-clone`, `impl-Node-sum`, `impl-Clone-for
 |---|---|---|
 | `self.len` | `self.len` is set to `self.len - 1`. | V16 |
 
-### `impl-Vec-T-push` (`vec/src/lib.rt:40`, crate `vec`)
+### `Vec::push` (`vec/src/lib.rt:40`, crate `vec`)
 
-`impl-Vec-T-push` calls `allocate`, `as_ptr`, `ptr::copy_nonoverlapping`, `deallocate`, `add`, 1 more, and ends with `()`. [X33, X34, X36, X37, X39, X40, X41]
+`Vec::push` calls `allocate`, `as_ptr`, `ptr::copy_nonoverlapping`, `deallocate`, `add`, 1 more, and ends with `()`. [X33, X34, X36, X37, X39, X40, X41]
 
 **Features**
 
 | Group | Feature | How it is established | Basis | Proved? |
 |---|---|---|---|---|
-| may | `impl-Vec-T-push` is marked `#[total]`: it doesn't panic, and it ends. | `#[total]` | M8 | `verdict` |
-| may | rad2v reads `impl-Vec-T-push`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R46 | `verdict` |
-| may | rad2v reads `impl-Vec-T-push`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R47 | `verdict` |
-| may | rad2v reads `impl-Vec-T-push`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R48 | `verdict` |
-| status | Proved (crate verdict): `impl-Vec-T-push` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S7 | `verdict` |
+| may | `Vec::push` is marked `#[total]`: it doesn't panic, and it ends. | `#[total]` | M8 | `verdict` |
+| may | rad2v reads `Vec::push`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R46 | `verdict` |
+| may | rad2v reads `Vec::push`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R47 | `verdict` |
+| may | rad2v reads `Vec::push`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R48 | `verdict` |
+| status | Proved (crate verdict): `Vec::push` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S7 | `verdict` |
 
 **Needs and guarantees**
 
@@ -429,26 +429,26 @@ No process reaches `impl-Clone-for-Node-clone`, `impl-Node-sum`, `impl-Clone-for
 | `self.capacity` | `self.capacity` is set to `capacity`, which reads `capacity`. | V14 |
 | `self.len` | `self.len` is set to `self.len + 1`. | V15 |
 
-### `impl-Clone-for-Node-clone` (`app/src/main.rt:25`, crate `app`)
+### `Node::clone` (`app/src/main.rt:25`, crate `app`)
 
-`impl-Clone-for-Node-clone` calls `clone`, and ends with `Node { value: self.value, children: self.children.clone() }`. [X1, X2]
+`Node::clone` calls `clone`, and ends with `Node { value: self.value, children: self.children.clone() }`. [X1, X2]
 
 **Features**
 
 | Group | Feature | How it is established | Basis | Proved? |
 |---|---|---|---|---|
-| may | `impl-Clone-for-Node-clone` is marked `#[total]`: it doesn't panic, and it ends. | `#[total]` | M1 | `verdict` |
-| promises | `impl-Clone-for-Node-clone` has no clause of its own; its clauses come from `clone-Clone-clone` in crate `@rattle/rattle/library/core`. | contract source | M2 | `verdict` |
-| may | rad2v reads `impl-Clone-for-Node-clone`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R2 | `verdict` |
-| may | rad2v reads `impl-Clone-for-Node-clone`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R3 | `verdict` |
-| may | rad2v reads `impl-Clone-for-Node-clone`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R4 | `verdict` |
-| status | Proved (crate verdict): `impl-Clone-for-Node-clone` is part of crate `app`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S1 | `verdict` |
+| may | `Node::clone` is marked `#[total]`: it doesn't panic, and it ends. | `#[total]` | M1 | `verdict` |
+| promises | `Node::clone` has no clause of its own; its clauses come from `clone::Clone::clone` in crate `@rattle/rattle/library/core`. | contract source | M2 | `verdict` |
+| may | rad2v reads `Node::clone`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R2 | `verdict` |
+| may | rad2v reads `Node::clone`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R3 | `verdict` |
+| may | rad2v reads `Node::clone`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R4 | `verdict` |
+| status | Proved (crate verdict): `Node::clone` is part of crate `app`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S1 | `verdict` |
 
 **Needs and guarantees**
 
 | Plain words | Original clause | Definitions | Ids |
 |---|---|---|---|
-| The result is a clone of `self.now`. (model-worded) | `ensures { is_clone self.now result }` | none | C1 |
+| `result` is a clone of `self.now`. (model-worded) | `ensures { is_clone self.now result }` | none | C1 |
 
 **Calls**
 
@@ -462,20 +462,20 @@ No process reaches `impl-Clone-for-Node-clone`, `impl-Node-sum`, `impl-Clone-for
 |---|---|---|---|
 | `Node { value: self.value, children: self.children.clone() }` | always | tail | X2 |
 
-### `impl-Node-sum` (`app/src/main.rt:39`, crate `app`)
+### `Node::sum` (`app/src/main.rt:39`, crate `app`)
 
-`impl-Node-sum` calls `len`, `at`, `sum`, and ends with `total`. [X7, X8, X9, X11]
+`Node::sum` calls `len`, `at`, `sum`, and ends with `total`. [X7, X8, X9, X11]
 
 **Features**
 
 | Group | Feature | How it is established | Basis | Proved? |
 |---|---|---|---|---|
-| does | `impl-Node-sum` repeats `while index < self.children.len()`; it leaves the loop when `index < self.children.len()` is false. | `while index < self.children.len()` | X10 | n/a (code) |
-| may | `impl-Node-sum` is marked `#[total]`: it doesn't panic, and it ends. | `#[total]` | M4 | `verdict` |
-| may | rad2v reads `impl-Node-sum`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R12 | `verdict` |
-| may | rad2v reads `impl-Node-sum`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R13 | `verdict` |
-| may | rad2v reads `impl-Node-sum`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R14 | `verdict` |
-| status | Proved (crate verdict): `impl-Node-sum` is part of crate `app`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S3 | `verdict` |
+| does | `Node::sum` repeats `while index < self.children.len()`; it leaves the loop when `index < self.children.len()` is false. | `while index < self.children.len()` | X10 | n/a (code) |
+| may | `Node::sum` is marked `#[total]`: it doesn't panic, and it ends. | `#[total]` | M4 | `verdict` |
+| may | rad2v reads `Node::sum`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R12 | `verdict` |
+| may | rad2v reads `Node::sum`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R13 | `verdict` |
+| may | rad2v reads `Node::sum`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R14 | `verdict` |
+| status | Proved (crate verdict): `Node::sum` is part of crate `app`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S3 | `verdict` |
 
 **Needs and guarantees**
 
@@ -507,7 +507,7 @@ No process reaches `impl-Clone-for-Node-clone`, `impl-Node-sum`, `impl-Clone-for
 | `total` | `total` is set to `total + self.children.at(index).sum()`, which reads `index`. | V4 |
 | `index` | `index` is set to `index + 1`; `index` is in the condition of `while index < self.children.len()`. | V5 |
 
-### `impl-Clone-for-Vec-T-clone` (`vec/src/lib.rt:91`, crate `vec`)
+### `Vec::clone` (`vec/src/lib.rt:91`, crate `vec`)
 
 "It terminates if cloning each element does." (author's words) [A4]
 
@@ -516,26 +516,26 @@ No process reaches `impl-Clone-for-Node-clone`, `impl-Node-sum`, `impl-Clone-for
 | Group | Feature | How it is established | Basis | Proved? |
 |---|---|---|---|---|
 | does | "It terminates if cloning each element does." (author's words) | `/// comment` | A4 | n/a (comment) |
-| does | `impl-Clone-for-Vec-T-clone` repeats `while index != len`; it leaves the loop when `index != len` is false. | `while index != len` | X63 | n/a (code) |
-| may | rad2v reads `impl-Clone-for-Vec-T-clone`'s claim as `safe`: its contract states no result, only Rattle's default promise of no undefined behavior (rule claim.safe). | rule `claim.safe` | R72 | `verdict` |
-| may | rad2v reads `impl-Clone-for-Vec-T-clone`'s behavior as `may-panic-may-not-end`: it may panic, and it may run forever (rule behavior.may-panic-may-not-end). | rule `behavior.may-panic-may-not-end` | R73 | `verdict` |
-| may | rad2v reads `impl-Clone-for-Vec-T-clone`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R74 | `verdict` |
-| status | Proved (crate verdict): `impl-Clone-for-Vec-T-clone` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S11 | `verdict` |
+| does | `Vec::clone` repeats `while index != len`; it leaves the loop when `index != len` is false. | `while index != len` | X63 | n/a (code) |
+| may | rad2v reads `Vec::clone`'s claim as `safe`: its contract states no result, only Rattle's default promise of no undefined behavior (rule claim.safe). | rule `claim.safe` | R72 | `verdict` |
+| may | rad2v reads `Vec::clone`'s behavior as `may-panic-may-not-end`: it may panic, and it may run forever (rule behavior.may-panic-may-not-end). | rule `behavior.may-panic-may-not-end` | R73 | `verdict` |
+| may | rad2v reads `Vec::clone`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R74 | `verdict` |
+| status | Proved (crate verdict): `Vec::clone` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S11 | `verdict` |
 
 **Needs and guarantees**
 
 | Plain words | Original clause | Definitions | Ids |
 |---|---|---|---|
-| The function ends if for every element `x` in `self.now`, cloning `x` in this call ends. (model-worded) | `total_if { specs.All self.now λ x. T-Clone.clone-total_if this-call (record { now = x }) }` | `All` [D5] | C16, D5 |
-| If the function panics, then some element `x` in `self.now` allows panicking when cloned in this call. (model-worded) | `panics_only_if { specs.Any self.now λ x. T-Clone.clone-allows this-call (record { now = x }) panic }` | `Any` [D6] | C17, D6 |
+| The function ends if for every element `x` in `self.now`, the clone operation on `x` ends. (model-worded) | `total_if { specs.All self.now λ x. T-Clone.clone-total_if this-call (record { now = x }) }` | `All` [D5] | C16, D5 |
+| The function panics only if some element `x` in `self.now` allows the clone operation on `x` to panic. (model-worded) | `panics_only_if { specs.Any self.now λ x. T-Clone.clone-allows this-call (record { now = x }) panic }` | `Any` [D6] | C17, D6 |
 
 **Calls**
 
 | Call | When | Result | Resolution | Ids |
 |---|---|---|---|---|
 | `allocate::<T>(len)` | once, unguarded | and binds its result to `buffer` | external | X57, R66 |
-| `self.at(index)` | in each iteration of `while index != len` | in the argument `self.at(index)` of `T::clone` | resolved to `impl-Vec-T-at` | X58, R68 |
-| `T::clone(self.at(index))` | in each iteration of `while index != len` | and binds its result to `element` | resolved to `impl-Clone-for-Vec-T-clone` | X59, R67 |
+| `self.at(index)` | in each iteration of `while index != len` | in the argument `self.at(index)` of `T::clone` | resolved to `Vec::at` | X58, R68 |
+| `T::clone(self.at(index))` | in each iteration of `while index != len` | and binds its result to `element` | resolved to `Vec::clone` | X59, R67 |
 | `buffer.as_ptr()` | in each iteration of `while index != len` | in the argument `buffer.as_ptr().add(index)` of `ptr::write` | ambiguous: 11 candidates, listed in the `.rad2v` | X60, R70 |
 | `buffer.as_ptr().add(index)` | in each iteration of `while index != len` | in the argument `buffer.as_ptr().add(index)` of `ptr::write` | ambiguous: 24 candidates, listed in the `.rad2v` | X61, R71 |
 | `ptr::write(buffer.as_ptr().add(index), element)` | in each iteration of `while index != len` | and does not use its result | resolved (library) | X62, R69 |
@@ -556,7 +556,7 @@ No process reaches `impl-Clone-for-Node-clone`, `impl-Node-sum`, `impl-Clone-for
 | `element` | `element` is the result of `T::clone(self.at(index))`, known only at run time; it is used in the argument `element` of `ptr::write`. | V22 |
 | `index` | `index` is set to `index + 1`; `index` is in the condition of `while index != len`. | V23 |
 
-### `impl-Drop-for-Vec-T-drop` (`vec/src/lib.rt:112`, crate `vec`)
+### `Vec::drop` (`vec/src/lib.rt:112`, crate `vec`)
 
 "It terminates if dropping each element does." (author's words) [A5]
 
@@ -565,18 +565,18 @@ No process reaches `impl-Clone-for-Node-clone`, `impl-Node-sum`, `impl-Clone-for
 | Group | Feature | How it is established | Basis | Proved? |
 |---|---|---|---|---|
 | does | "It terminates if dropping each element does." (author's words) | `/// comment` | A5 | n/a (comment) |
-| does | `impl-Drop-for-Vec-T-drop` repeats `while index != len`; it leaves the loop when `index != len` is false. | `while index != len` | X70 | n/a (code) |
-| may | rad2v reads `impl-Drop-for-Vec-T-drop`'s claim as `safe`: its contract states no result, only Rattle's default promise of no undefined behavior (rule claim.safe). | rule `claim.safe` | R79 | `verdict` |
-| may | rad2v reads `impl-Drop-for-Vec-T-drop`'s behavior as `may-panic-may-not-end`: it may panic, and it may run forever (rule behavior.may-panic-may-not-end). | rule `behavior.may-panic-may-not-end` | R80 | `verdict` |
-| may | rad2v reads `impl-Drop-for-Vec-T-drop`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R81 | `verdict` |
-| status | Proved (crate verdict): `impl-Drop-for-Vec-T-drop` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S12 | `verdict` |
+| does | `Vec::drop` repeats `while index != len`; it leaves the loop when `index != len` is false. | `while index != len` | X70 | n/a (code) |
+| may | rad2v reads `Vec::drop`'s claim as `safe`: its contract states no result, only Rattle's default promise of no undefined behavior (rule claim.safe). | rule `claim.safe` | R79 | `verdict` |
+| may | rad2v reads `Vec::drop`'s behavior as `may-panic-may-not-end`: it may panic, and it may run forever (rule behavior.may-panic-may-not-end). | rule `behavior.may-panic-may-not-end` | R80 | `verdict` |
+| may | rad2v reads `Vec::drop`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R81 | `verdict` |
+| status | Proved (crate verdict): `Vec::drop` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S12 | `verdict` |
 
 **Needs and guarantees**
 
 | Plain words | Original clause | Definitions | Ids |
 |---|---|---|---|
-| The function ends if every element in `self` allows ending when dropped in this call. (model-worded) | `total_if { specs.All self (T-Drop.drop-total_if this-call) }` | `All` [D5] | C18, D5 |
-| If the function panics, then some element in `self` allows panicking when dropped in this call. (model-worded) | `panics_only_if { specs.Any self (λ value. T-Drop.drop-allows this-call value panic) }` | `Any` [D6] | C19, D6 |
+| The function ends if for every element in `self`, the drop operation ends. (model-worded) | `total_if { specs.All self (T-Drop.drop-total_if this-call) }` | `All` [D5] | C18, D5 |
+| The function panics only if some element in `self` allows the drop operation to panic. (model-worded) | `panics_only_if { specs.Any self (λ value. T-Drop.drop-allows this-call value panic) }` | `Any` [D6] | C19, D6 |
 
 **Calls**
 
@@ -613,9 +613,9 @@ Proved (crate verdict): the verdict build of crate `app` succeeded, so every fun
 
 | Function | Status | Evidence | Ids |
 |---|---|---|---|
-| `impl-Clone-for-Node-clone` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F1, S1 |
-| `impl-Node-new` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F2, S2 |
-| `impl-Node-sum` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F3, S3 |
+| `Node::clone` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F1, S1 |
+| `Node::new` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F2, S2 |
+| `Node::sum` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F3, S3 |
 | `main` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F4, S4 |
 
 ### Crate `vec`
@@ -624,23 +624,23 @@ Proved (crate verdict): the verdict build of crate `vec` succeeded, so every fun
 
 | Function | Status | Evidence | Ids |
 |---|---|---|---|
-| `impl-Vec-T-new` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F5, S5 |
-| `impl-Vec-T-len` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F6, S6 |
-| `impl-Vec-T-push` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F7, S7 |
-| `impl-Vec-T-pop` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F8, S8 |
-| `impl-Vec-T-at` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F9, S9 |
-| `impl-Vec-T-at_mut` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F10, S10 |
-| `impl-Clone-for-Vec-T-clone` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F11, S11 |
-| `impl-Drop-for-Vec-T-drop` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F12, S12 |
+| `Vec::new` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F5, S5 |
+| `Vec::len` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F6, S6 |
+| `Vec::push` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F7, S7 |
+| `Vec::pop` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F8, S8 |
+| `Vec::at` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F9, S9 |
+| `Vec::at_mut` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F10, S10 |
+| `Vec::clone` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F11, S11 |
+| `Vec::drop` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F12, S12 |
 
 Rattle's library: rad2v reads its contracts, not its proof status. The processes call: `ptr-read`, `ptr-copy_nonoverlapping`, `ptr-write`. [S15, S16, S17]
 
 ## 4. Where to look
 
-- Ambiguous call: `impl-Clone-for-Node-clone` calls `clone`, which 61 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R1]
-- Ambiguous call: `impl-Node-sum` calls `len`, which 98 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R9]
-- Ambiguous call: `impl-Node-sum` calls `at`, which 5 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R10]
-- Ambiguous call: `impl-Node-sum` calls `sum`, which 2 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R11]
+- Ambiguous call: `Node::clone` calls `clone`, which 61 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R1]
+- Ambiguous call: `Node::sum` calls `len`, which 98 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R9]
+- Ambiguous call: `Node::sum` calls `at`, which 5 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R10]
+- Ambiguous call: `Node::sum` calls `sum`, which 2 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R11]
 - Ambiguous call: `main` calls `push`, which 12 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R16]
 - Ambiguous call: `main` calls `push`, which 12 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R18]
 - Ambiguous call: `main` calls `clone`, which 61 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R20]
@@ -651,20 +651,20 @@ Rattle's library: rad2v reads its contracts, not its proof status. The processes
 - Ambiguous call: `main` calls `at_mut`, which 4 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R25]
 - Ambiguous call: `main` calls `sum`, which 2 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R26]
 - Ambiguous call: `main` calls `sum`, which 2 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R27]
-- Ambiguous call: `impl-Vec-T-push` calls `as_ptr`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R40]
-- Ambiguous call: `impl-Vec-T-push` calls `as_ptr`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R41]
-- Ambiguous call: `impl-Vec-T-push` calls `as_ptr`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R44]
-- Ambiguous call: `impl-Vec-T-push` calls `add`, which 24 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R45]
-- Ambiguous call: `impl-Vec-T-pop` calls `as_ptr`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R51]
-- Ambiguous call: `impl-Vec-T-pop` calls `add`, which 24 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R52]
-- Ambiguous call: `impl-Vec-T-at` calls `as_ptr`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R56]
-- Ambiguous call: `impl-Vec-T-at` calls `add`, which 24 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R57]
-- Ambiguous call: `impl-Vec-T-at_mut` calls `as_ptr`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R61]
-- Ambiguous call: `impl-Vec-T-at_mut` calls `add`, which 24 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R62]
-- Ambiguous call: `impl-Clone-for-Vec-T-clone` calls `as_ptr`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R70]
-- Ambiguous call: `impl-Clone-for-Vec-T-clone` calls `add`, which 24 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R71]
-- Ambiguous call: `impl-Drop-for-Vec-T-drop` calls `as_ptr`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R76]
-- Ambiguous call: `impl-Drop-for-Vec-T-drop` calls `add`, which 24 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R77]
+- Ambiguous call: `Vec::push` calls `as_ptr`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R40]
+- Ambiguous call: `Vec::push` calls `as_ptr`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R41]
+- Ambiguous call: `Vec::push` calls `as_ptr`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R44]
+- Ambiguous call: `Vec::push` calls `add`, which 24 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R45]
+- Ambiguous call: `Vec::pop` calls `as_ptr`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R51]
+- Ambiguous call: `Vec::pop` calls `add`, which 24 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R52]
+- Ambiguous call: `Vec::at` calls `as_ptr`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R56]
+- Ambiguous call: `Vec::at` calls `add`, which 24 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R57]
+- Ambiguous call: `Vec::at_mut` calls `as_ptr`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R61]
+- Ambiguous call: `Vec::at_mut` calls `add`, which 24 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R62]
+- Ambiguous call: `Vec::clone` calls `as_ptr`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R70]
+- Ambiguous call: `Vec::clone` calls `add`, which 24 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R71]
+- Ambiguous call: `Vec::drop` calls `as_ptr`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R76]
+- Ambiguous call: `Vec::drop` calls `add`, which 24 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R77]
 
 ## 5. How to read this
 

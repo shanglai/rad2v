@@ -13,23 +13,26 @@ rad2v is an independent project. It is not affiliated with or endorsed by Anthro
 | P0 | Static facts and metrics, and a probe of what Rattle's tools can report | Done: [reports/REPORT-P0.md](reports/REPORT-P0.md) |
 | P1 | Rattle's library as a dependency, two axes per function, review prompts, proof status ingested from the real toolchain, a standalone project checked against a known answer, first LLM wording | Done: [reports/REPORT-P1.md](reports/REPORT-P1.md) |
 | P2 | Meaning (definitions to depth 3, the authors' comments), template sentences, the story (`STORY.md`, `story.json`) with a guarded model wording, a read-only viewer (`index.html`), calls resolved by declared type | Done: [reports/REPORT-P2.md](reports/REPORT-P2.md) |
-| P3 | The control skeleton of each function body (branches, loops, calls with their guard, every way it ends, values, simple data flow); features per part; a top-down story; one viz file (`.rad2v`) as the product; `STORY.md` and an interactive viewer (story, top-down diagram, process map) rendered from it alone | Done: [REPORT.md](REPORT.md) |
-| P4 (proposed) | Claim-label check on model prose, a diagnostic catalog from the compiler's source, a bridge to ad2v's viewer | Not started |
+| P3 | The control skeleton of each function body (branches, loops, calls with their guard, every way it ends, values, simple data flow); features per part; a top-down story; one viz file (`.rad2v`) as the product; `STORY.md` and an interactive viewer (story, top-down diagram, process map) rendered from it alone | Done: [reports/REPORT-P3.md](reports/REPORT-P3.md) |
+| P4 | An isometric map of the program as the viewer's main view, linked to the story and both diagrams; a bridge to ad2v's viewer (an extractor plugin); Gemini 3.8 Flash as the Google model; source names (`Vec::push`) in prose; format `rad2v/0.2` | Done: [REPORT.md](REPORT.md) |
+| P5 (proposed) | Claim-label check on model prose, a diagnostic catalog from the compiler's source | Not started |
 
 Start here:
 
 - [docs/HOW-RAD2V-WORKS.md](docs/HOW-RAD2V-WORKS.md): what rad2v reads and writes, and why each line can be traced.
 - [docs/WALKTHROUGH-cat.md](docs/WALKTHROUGH-cat.md): one claim of `cat`, from source to screen.
 - [docs/GLOSSARY.md](docs/GLOSSARY.md): the terms.
-- [docs/FORMAT.md](docs/FORMAT.md): the viz file, format `rad2v/0.1` (schema in [schema/](schema/rad2v-v0.1.schema.json)).
+- [docs/FORMAT.md](docs/FORMAT.md): the viz file, format `rad2v/0.2` (schema in [schema/](schema/rad2v-v0.2.schema.json)).
+- [docs/ISO-MAP.md](docs/ISO-MAP.md): how to read the isometric map, and which fact each shape draws.
+- [docs/AD2V-BRIDGE.md](docs/AD2V-BRIDGE.md): the same file in ad2v's viewer, what carries over and what does not.
 - Example stories, each with its viz file (`.rad2v`), `STORY.md`, model-worded versions `STORY.llm.<provider>.md` and `index.html` (open it in a browser; it loads nothing): [cat](examples/stories/cat/STORY.md), [vec](examples/stories/vec/STORY.md), [zlib compress](examples/stories/zlib-compress/STORY.md).
 
-![The viewer on cat: the story, the top-down diagram and copy's process map](docs/img/cat-light.png)
+![The viewer on vec: the story, the isometric map of the program at middle zoom, the top-down diagram and main's process map](docs/img/iso-vec-middle-dark.png)
  The quoted comments, README lines and definitions in them are the Rattle authors' text, under Rattle's license.
 
 ## Install and run
 
-You need Python 3.11 or later, and nothing else: no packages, no network, no WSL. It runs on Windows, macOS and Linux. rad2v never runs Rattle's compiler: you build your project as usual (Rattle runs on x86-64 Linux only), and rad2v reads what the build left.
+You need Python 3.11 or later, and nothing else: no packages, no network, no WSL (the browser tests use a local Chrome and `websocket-client` if present, and skip otherwise). It runs on Windows, macOS and Linux. rad2v never runs Rattle's compiler: you build your project as usual (Rattle runs on x86-64 Linux only), and rad2v reads what the build left.
 
 ```powershell
 python -m rad2v extract path\to\project --out out\facts
@@ -65,7 +68,7 @@ python -m rad2v story out\cat.rad2v --out out\STORY.md
 python -m rad2v html out\cat.rad2v --out out\index.html
 ```
 
-`STORY.md` has five sections (the top-down story; parts with features, needs and guarantees, calls, ends, values; proof and evidence; where to look; how to read it) and two appendices (definitions, fact index); every line ends with the ids of the facts it words. `index.html` is one file with no network access: the story on the left, the top-down diagram and the selected function's process map on the right, linked both ways, with next/previous stepping (arrow keys or `j`/`k`) and a light and a dark theme. `rad2v html --empty` writes the viewer with no data, which opens a `.rad2v` file from its button or by drag and drop. `python -m rad2v story <project folder> --out <folder>` does both steps and writes `<project>.rad2v`, `STORY.md` and `index.html`. All outputs are byte-identical from run to run.
+`STORY.md` has five sections (the top-down story; parts with features, needs and guarantees, calls, ends, values; proof and evidence; where to look; how to read it) and two appendices (definitions, fact index); every line ends with the ids of the facts it words. `index.html` is one file with no network access: the story on the left, the isometric map of the program in the middle, the top-down diagram and the selected function's process map on the right (a column that folds away), all linked both ways, with next/previous stepping (arrow keys or `j`/`k`) that moves a marker through the map. The map has three zoom levels (the building, its floors and rooms, a room's control steps), quarter-turn rotation, exploded floors, one-floor isolation and a legend; `+`, `-`, `0` and the arrow keys drive it, and Tab walks its elements in story order. Dark theme by default; `#light` opens the light theme and `#2d` the P3 layout without the map. `rad2v html --empty` writes the viewer with no data, which opens a `.rad2v` file from its button or by drag and drop. `python -m rad2v story <project folder> --out <folder>` does both steps and writes `<project>.rad2v`, `STORY.md` and `index.html`. All outputs are byte-identical from run to run.
 
 To reproduce the corpus, clone Rattle outside this folder at commit `3237c1496bb7566637d2bacf51c67d8c984d4e56`, and then run:
 
@@ -107,7 +110,11 @@ The P1 evidence (raw toolchain output for the corpus and for the standalone `cat
 
 ## Optional wording by a language model
 
-Bring your own key in `ANTHROPIC_API_KEY` or `GOOGLE_API_KEY`, and add `--llm anthropic,google` (and `--budget USD` per provider, default 0.25) to `rad2v build` or `rad2v story`. A feature is worded, in this order, by a template (including content templates for the commonest clause shapes), by the author's comment (labelled "author's words"), by a model (labelled "model-worded"), or else shown as its original text; the model is asked only for features nothing before it words, in one call per project and provider. Its answers go to the viz file's own `model` section, which can be dropped; `rad2v story FILE --provider anthropic` renders `STORY.llm.anthropic.md`. A provider that fails is reported and left out. Answers are cached by the SHA-256 of model and prompt (`--cache`, default `out/llm_cache`). Each sentence must cite fact ids that exist, and a contradiction lint ([rad2v/lint.py](rad2v/lint.py)) rejects wording the facts rule out, such as "terminates" for a function that may not end; a feature with a rejected sentence shows its original text. The lint knows words, not meanings: see [what it cannot catch](docs/HOW-RAD2V-WORKS.md#the-model-if-you-bring-one). A model never decides a status.
+Bring your own key in `ANTHROPIC_API_KEY` (Claude Haiku 4.5) or `GOOGLE_API_KEY` (Gemini 3.8 Flash; provider `google` for a Gemini API key, `vertex` for Vertex AI, location `global` only), and add `--llm anthropic,google` (and `--budget USD` per provider, default 0.25) to `rad2v build` or `rad2v story`. A feature is worded, in this order, by a template (including content templates for the commonest clause shapes), by the author's comment (labelled "author's words"), by a model (labelled "model-worded"), or else shown as its original text; the model is asked only for features nothing before it words, in one call per project and provider. Its answers go to the viz file's own `model` section, which can be dropped; `rad2v story FILE --provider anthropic` renders `STORY.llm.anthropic.md`. A provider that fails is reported and left out. Answers are cached by the SHA-256 of model and prompt (`--cache`, default `out/llm_cache`). Each sentence must cite fact ids that exist, and a contradiction lint ([rad2v/lint.py](rad2v/lint.py)) rejects wording the facts rule out, such as "terminates" for a function that may not end; a feature with a rejected sentence shows its original text. The lint knows words, not meanings: see [what it cannot catch](docs/HOW-RAD2V-WORKS.md#the-model-if-you-bring-one). A model never decides a status. No temperature is sent; a failed call is retried at most 3 times within 60 s, each attempt counts against the budget, and failures are recorded in the viz file. The viewer shows model wording only when you turn on its "Model wording" toggle, labelled. Keep keys out of the repository: on the owner's machine they are files in a folder outside the repository, each loaded into its environment variable for one process only.
+
+## ad2v
+
+`pip install rad2v[ad2v]` adds an extractor plugin named `rattle` for [ad2v](https://pypi.org/project/ad2v/) 0.7.0, so ad2v's viewer can open a `.rad2v` file's modules, functions, calls and processes. See [docs/AD2V-BRIDGE.md](docs/AD2V-BRIDGE.md) for what maps and what cannot (ad2v's "verified" needs a passing test, so a Rattle verdict is not shown as one).
 
 ## What it can't do yet
 
@@ -120,3 +127,5 @@ Bring your own key in `ANTHROPIC_API_KEY` or `GOOGLE_API_KEY`, and add `--llm an
 - It reads only `//!` and `///` comments in `.rt`, not plain `//` comments, and only README paragraphs that come first or name a crate.
 - The proof status of Rattle's own library is not ingested.
 - It has no measure of which tests reach a function, and no story for a whole workspace at once.
+- The isometric map draws one room per function and no per-closure maps. On a large project it is usable but not smooth: on a 216-function file (10 MB page) a pan takes about 70 ms, a zoom step about 100 ms and a selection about 220 ms (medians, headless Chrome).
+- Vertex AI is supported in code but not tried: the owner's key is a Gemini API key, and the Vertex API is not enabled in its project.

@@ -333,7 +333,12 @@ def model_features(pack, provider, cache, budget):
     if not slots:
         return section
     prompt = features_prompt(pack, slots)
-    text, usage, cached = client.ask(FEATURE_SYSTEM, prompt)
+    try:
+        text, usage, cached = client.ask(FEATURE_SYSTEM, prompt)
+    except llm.CallFailed:
+        # Recorded, then left out by `model_sections`; the deterministic file is still written.
+        model_features.failed[provider] = client.failures
+        raise
     answer = parse_features(text)
     data = {"facts": pack.facts, "processes": [{"item": it} for it in pack.entry_items()]}
     guard = Guard(pack, data)
@@ -356,6 +361,8 @@ def model_features(pack, provider, cache, budget):
             row["problems"] = problems
         section["features"][feature["id"]] = row
     section.update(usage=usage, usd=round(client.cost(usage), 6), cached=cached)
+    if client.failures:
+        section["failures"] = client.failures
     return section
 
 
@@ -426,9 +433,17 @@ def model_sections(pack, providers, cache, budget):
     out and reported once on stderr, so the deterministic file is still written."""
     import sys
     found = {}
+    model_features.failed = {}
     for provider in providers:
         try:
             found[provider] = model_features(pack, provider, cache, budget)
-        except (RuntimeError, OSError, llm.Spent) as error:
+        except (RuntimeError, OSError, ValueError, llm.Spent) as error:
             print(f"rad2v: {provider}: no model wording ({type(error).__name__}: {str(error)[:200]})", file=sys.stderr)
+            failures = model_features.failed.get(provider)
+            if failures:
+                # The call failed after its retries: the section says so and words nothing.
+                slots = [f["id"] for f in pack.features if f.get("model_slot")]
+                found[provider] = {"provider": provider, "model": llm.PROVIDERS[provider]["model"], "asked": len(slots),
+                                   "features": {it: {"verdict": "missing", "text": "", "ids": []} for it in slots},
+                                   "usage": {}, "usd": 0.0, "cached": False, "failed": True, "failures": failures}
     return found or None

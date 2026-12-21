@@ -32,6 +32,11 @@ out/
 .llm_cache/
 llm_cache/
 
+# Viz files and ad2v files built into a fixture folder for the ad2v bridge (see docs/AD2V-BRIDGE.md)
+fixtures/**/*.rad2v
+fixtures/**/*.ad2v
+fixtures/**/ad2v.yaml
+
 # Third-party clones and downloaded evidence (they belong outside this tree; listed as a safety net)
 rattle-src/
 rattle/

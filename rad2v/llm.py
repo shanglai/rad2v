@@ -6,35 +6,89 @@ its answer is deterministic: does every sentence cite an id, and does every cite
 Keys come from environment variables only: `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`. Answers are cached
 by the SHA-256 of (model id + prompt), so a rerun with the same facts costs nothing and gives the same
 text. Only the standard library is used, so rad2v still installs with no packages.
+
+Google's model is `gemini-3.8-flash`, by one of two providers, chosen by name, never guessed:
+- `google`: the Gemini API (`generativelanguage.googleapis.com`), a Gemini API key; no location.
+- `vertex`: Vertex AI at location `global` only (`VERTEX_LOCATION`, if set, must be `global`). With
+  `VERTEX_PROJECT` set it calls the project's global endpoint (the key goes in `x-goog-api-key`);
+  without it, the projectless express-mode endpoint. Any other location is refused.
+Gemini 3.8 Flash ignores `temperature`, `topP` and `topK` (Google's generateContent
+reference), so rad2v sends none: repeatability comes from the cache. Thinking is set to `LOW`, the
+lowest level 3.8 Flash accepts (`MINIMAL` is refused); thinking tokens are billed as output.
+
+A call that fails with HTTP 429, 500, 502, 503 or 504, or times out, is tried again, at most
+`RETRIES` more times, waiting `BACKOFF` seconds (60 s in all at most). Every attempt is counted
+against the budget at its upper estimate until an answer gives its real usage, and every failure is
+recorded with the answer (`failures`), so a rerun from the cache reports the same.
 """
 
 import hashlib
 import json
 import os
 import re
+import socket
+import time
 import urllib.error
 import urllib.request
 
-# USD per million tokens. Sources, read on 2026-12-20:
-# Anthropic: the Claude API's model table (platform.claude.com pricing), Claude Haiku 4.5.
-# Google: https://aistudio.google.com/docs/pricing, gemini-3.1-flash-lite, paid tier, text.
+GEMINI = "gemini-3.8-flash"
+# USD per million tokens. Sources:
+# Anthropic (read 2026-12-20): the Claude API's model table (platform.claude.com pricing), Claude Haiku 4.5.
+# Google (read 2026-12-21): https://aistudio.google.com/docs/pricing, gemini-3.8-flash, Standard paid
+#   tier: input 0.75, output (including thinking tokens) 3.75, context cache 0.075, "through December
+#   31, 2026" (introductory); then 1.50 / 7.50 / 0.15 "starting January 1, 2027".
+# Vertex AI (read 2026-12-21): https://cloud.google.com/vertex-ai/generative-ai/pricing, Gemini 3.8
+#   Flash, Standard, Global: the same rates and dates.
+INTRODUCTORY_UNTIL = "2026-12-31"
+GEMINI_PRICES = {
+    "intro": {"input": 0.75, "output": 3.75, "cache_write": 0.75, "cache_read": 0.075},
+    "standard": {"input": 1.50, "output": 7.50, "cache_write": 1.50, "cache_read": 0.15},
+}
 PROVIDERS = {
     "anthropic": {
         "model": "claude-haiku-4-5", "key": "ANTHROPIC_API_KEY",
         "input": 1.00, "output": 5.00, "cache_write": 1.25, "cache_read": 0.10,
     },
-    "google": {
-        "model": "gemini-3.1-flash-lite", "key": "GOOGLE_API_KEY",
-        "input": 0.25, "output": 1.50, "cache_write": 0.25, "cache_read": 0.025,
-    },
+    "google": {"model": GEMINI, "key": "GOOGLE_API_KEY", **GEMINI_PRICES["intro"]},
+    "vertex": {"model": GEMINI, "key": "GOOGLE_API_KEY", **GEMINI_PRICES["intro"]},
 }
+VERTEX_LOCATION = "global"
+THINKING_LEVEL = "LOW"
 MAX_OUTPUT = 1024
+RETRIES = 3
+BACKOFF = (4, 12, 30)
+RETRY_CODES = (429, 500, 502, 503, 504)
 # `[C1]`, or a list such as `[C3, C4]`.
 CITATION = re.compile(r"\[([A-Za-z]+\d+(?:\s*[,;]\s*[A-Za-z]+\d+)*)\]")
 
 
 class Spent(Exception):
     """A call would go over its budget."""
+
+
+class CallFailed(RuntimeError):
+    """An HTTP error or a timeout; `retry` says whether trying again may help."""
+
+    def __init__(self, message, retry):
+        super().__init__(message)
+        self.retry = retry
+
+
+def prices(provider, today=None):
+    """The provider's USD per million tokens; Google's introductory rates end on 2026-12-31."""
+    about = dict(PROVIDERS[provider])
+    if about["model"] == GEMINI:
+        day = today or time.strftime("%Y-%m-%d", time.gmtime())
+        about.update(GEMINI_PRICES["intro" if day <= INTRODUCTORY_UNTIL else "standard"])
+    return about
+
+
+def vertex_location():
+    location = os.environ.get("VERTEX_LOCATION", VERTEX_LOCATION)
+    if location != VERTEX_LOCATION:
+        raise ValueError(f"vertex: location {location!r} is refused; rad2v calls Gemini on Vertex AI at location "
+                         f"{VERTEX_LOCATION!r} only (unset VERTEX_LOCATION or set it to {VERTEX_LOCATION!r})")
+    return location
 
 
 def _post(url, body, headers, timeout=120):
@@ -46,15 +100,25 @@ def _post(url, body, headers, timeout=120):
         with urllib.request.urlopen(request, timeout=timeout) as response:
             return json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as error:
-        detail = error.read().decode("utf-8", "replace")[:500]
-        raise RuntimeError(f"HTTP {error.code}: {detail}") from None
+        detail = error.read().decode("utf-8", "replace")[:300]
+        raise CallFailed(f"HTTP {error.code}: {detail}", error.code in RETRY_CODES) from None
+    except (TimeoutError, socket.timeout) as error:
+        raise CallFailed(f"timeout after {timeout} s ({type(error).__name__})", True) from None
+    except urllib.error.URLError as error:
+        timed_out = isinstance(error.reason, (TimeoutError, socket.timeout))
+        raise CallFailed(f"{'timeout' if timed_out else 'network error'}: {error.reason}", timed_out) from None
 
 
 class Client:
-    def __init__(self, provider, cache_folder, budget, max_output=MAX_OUTPUT):
-        self.provider, self.about, self.max_output = provider, PROVIDERS[provider], max_output
+    def __init__(self, provider, cache_folder, budget, max_output=MAX_OUTPUT, sleep=time.sleep):
+        if provider not in PROVIDERS:
+            raise ValueError(f"unknown provider {provider!r}: use one of {', '.join(sorted(PROVIDERS))}")
+        if provider == "vertex":
+            self.location = vertex_location()
+        self.provider, self.about, self.max_output = provider, prices(provider), max_output
         self.model, self.cache_folder, self.budget = self.about["model"], cache_folder, budget
-        self.spent, self.calls, self.cached = 0.0, 0, 0
+        self.spent, self.calls, self.cached, self.attempts = 0.0, 0, 0, 0
+        self.failures, self.sleep = [], sleep
         self.tokens = {"input": 0, "output": 0, "cache_write": 0, "cache_read": 0}
         os.makedirs(cache_folder, exist_ok=True)
 
@@ -75,17 +139,33 @@ class Client:
             with open(path, encoding="utf-8") as file:
                 found = json.load(file)
             self.cached += 1
+            self.failures = [{**it, "error": " ".join(it["error"].split())[:200]} for it in found.get("failures", [])]
             return found["text"], found["usage"], True
         estimate = self.estimate(system, prompt)
-        if self.spent + estimate > self.budget:
-            raise Spent(f"{self.provider}: {self.spent:.4f} spent, next call about {estimate:.4f}, budget {self.budget}")
-        text, usage = (self._anthropic if self.provider == "anthropic" else self._google)(system, prompt)
+        call = {"anthropic": self._anthropic, "google": self._google, "vertex": self._google}[self.provider]
+        waited = 0
+        for attempt in range(1, RETRIES + 2):
+            if self.spent + estimate > self.budget:
+                raise Spent(f"{self.provider}: {self.spent:.4f} counted, next attempt up to {estimate:.4f}, budget {self.budget}")
+            self.attempts += 1
+            try:
+                text, usage = call(system, prompt)
+                break
+            except CallFailed as error:
+                # Counted at its upper estimate: a request that timed out may still be billed.
+                self.spent += estimate
+                self.failures.append({"attempt": attempt, "error": " ".join(str(error).split())[:200]})
+                if not error.retry or attempt > RETRIES or waited + BACKOFF[attempt - 1] > 60:
+                    raise
+                self.sleep(BACKOFF[attempt - 1])
+                waited += BACKOFF[attempt - 1]
         self.spent += self.cost(usage)
         self.calls += 1
         for name in self.tokens:
             self.tokens[name] += usage.get(name, 0)
         with open(path, "w", encoding="utf-8", newline="\n") as file:
-            json.dump({"model": self.model, "text": text, "usage": usage}, file, ensure_ascii=False, indent=1)
+            json.dump({"model": self.model, "text": text, "usage": usage, "failures": self.failures},
+                      file, ensure_ascii=False, indent=1)
         return text, usage, False
 
     def cost(self, usage):
@@ -114,9 +194,29 @@ class Client:
                           self._anthropic_body(system, prompt), self._anthropic_headers())
             return found["input_tokens"]
         body = {"contents": [{"role": "user", "parts": [{"text": system + "\n\n" + prompt}]}]}
+        if self.provider == "vertex":
+            # An upper bound without a call: about one token per 3 characters of this text.
+            return len(body["contents"][0]["parts"][0]["text"]) // 3 + 1
         found = _post(f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:countTokens",
                       body, {"x-goog-api-key": self.key()})
         return found["totalTokens"]
+
+    def google_url(self):
+        if self.provider == "google":
+            return f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
+        project = os.environ.get("VERTEX_PROJECT")
+        if project:
+            return (f"https://aiplatform.googleapis.com/v1/projects/{project}/locations/{self.location}"
+                    f"/publishers/google/models/{self.model}:generateContent")
+        return f"https://aiplatform.googleapis.com/v1/publishers/google/models/{self.model}:generateContent"
+
+    def google_body(self, system, prompt):
+        return {
+            "systemInstruction": {"parts": [{"text": system}]},
+            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            # No temperature, topP or topK: Gemini 3.8 Flash ignores them.
+            "generationConfig": {"maxOutputTokens": self.max_output, "thinkingConfig": {"thinkingLevel": THINKING_LEVEL}},
+        }
 
     def _anthropic(self, system, prompt):
         body = {**self._anthropic_body(system, prompt), "max_tokens": self.max_output, "temperature": 0}
@@ -133,13 +233,7 @@ class Client:
     # Google
 
     def _google(self, system, prompt):
-        body = {
-            "systemInstruction": {"parts": [{"text": system}]},
-            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": 0, "maxOutputTokens": self.max_output},
-        }
-        found = _post(f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent",
-                      body, {"x-goog-api-key": self.key()})
+        found = _post(self.google_url(), self.google_body(system, prompt), {"x-goog-api-key": self.key()})
         candidate = (found.get("candidates") or [{}])[0]
         parts = candidate.get("content", {}).get("parts", [])
         text = "".join(it.get("text", "") for it in parts if not it.get("thought"))
@@ -165,7 +259,11 @@ def sentences(text):
         line = re.sub(r"^\s*(?:[-*•]|\d+[.)])\s+", "", line).strip()
         if not line or line.startswith("#"):
             continue
-        for part in re.split(r"(?<=[.!?])\s+(?=[A-Z(`\[])", line):
+        # A period inside a code span (`λ x. T-Clone.total`) ends no sentence: split only outside them.
+        masked = re.sub(r"`[^`]*`", lambda m: "\0" * len(m.group()), line)
+        cuts = [m.end() for m in re.finditer(r"(?<=[.!?])\s+(?=[A-Z(`\[])", masked)]
+        pieces = [line[a:b] for a, b in zip([0] + cuts, cuts + [len(line)])]
+        for part in pieces:
             part = part.strip()
             if found and re.fullmatch(r"\[[^\]]*\][.!?]?", part):
                 # A citation after a sentence's period belongs to that sentence: "… behind. [C1]".

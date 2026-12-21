@@ -147,8 +147,14 @@ not UML); bottom right the selected function's process map (branches with their 
 loops as a box with a visible back edge and their exits, `?` exits, calls marked, spawned calls
 marked apart, ends). Selecting a sentence lights its steps and nodes; selecting a step or node
 lights the sentences about it. Previous/Next (arrow keys, `j`/`k`) walks the story in order.
-Light and dark themes (`#dark`). One file, Content-Security-Policy `default-src 'none'`: it
-loads nothing.
+In P4 the middle of the page became an **isometric map** of the same file (see
+[ISO-MAP.md](ISO-MAP.md)): the system as a building, one floor per level of the top-down story
+(promises, processes, parts, the system slab, the foundation of library calls and proof
+pillars), drawn in hand-written SVG. It links both ways with the story, the diagram and the
+process map, and the story walk moves a marker through it. "2D only" (`#2d`) gives back the P3
+layout. The model's wording, when the file has any, shows behind a toggle that is off by default
+and labels every sentence it changed. Dark theme by default, light with `#light`. One file,
+Content-Security-Policy `default-src 'none'`: it loads nothing.
 
 Every output is byte-identical across runs and across `PYTHONHASHSEED` values (gate M5).
 
@@ -159,6 +165,19 @@ to word only the features that no template and no author's comment words: in P3,
 vec and none in cat or zlib. The prompt gives each feature's clause and its facts with their ids
 and a short primer on Rattle's notation, and asks for JSON. Answers are cached by the SHA-256 of
 model, system prompt and prompt, so a rerun costs nothing.
+
+Providers ([rad2v/llm.py](../rad2v/llm.py)): `anthropic` (Claude Haiku 4.5, key in
+`ANTHROPIC_API_KEY`), `google` (Gemini 3.8 Flash through the Gemini API, key in
+`GOOGLE_API_KEY`) and `vertex` (the same model through Vertex AI, location `global` only; any
+other `VERTEX_LOCATION` is refused; with `VERTEX_PROJECT` set it uses the project URL, else
+the express-mode URL; same `GOOGLE_API_KEY`). No temperature or other sampling parameter is
+sent (Gemini 3.8 Flash ignores them); repeatability comes from the cache, not from
+sampling. Gemini is asked for thinking level `LOW`, recorded in the viz file. A call that fails
+with 429, 5xx or a timeout is retried at most 3 times, waiting 4, 12 and 30 s (60 s at most in
+all); every attempt counts against `--budget` at its worst-case estimate, and the failed
+attempts are written to the viz file's `model` section (`failures`), so a reader sees that the
+wording needed retries or that the provider failed. Prices, with their source and the date read,
+are in `llm.py`.
 
 Every model sentence then passes two deterministic guards; a feature with a sentence that fails
 is *rejected*, and every rendering shows its original text instead (once; no second try):

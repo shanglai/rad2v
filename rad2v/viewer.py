@@ -22,13 +22,15 @@ selected process's story and its map together. Light and dark themes.
 
 import json
 
+from . import iso
+
 STYLE = r"""
 :root { --bg:#fbfaf7; --panel:#ffffff; --ink:#1d1d1b; --muted:#5d5d58; --line:#d9d6cf; --accent:#2f5d8a;
   --code:#f0eee8; --proved:#2e7d4f; --assumed:#a86b00; --failed:#b3261e; --notrun:#7b7b76; --library:#2f5d8a;
   --focus:#e0a000; --sel:#fff1c2; --selline:#c98a00; --chip:#e9eef4; --chipink:#2f4f6f; --end:#7a3e9d; --err:#b3261e; }
-:root.dark { --bg:#16181b; --panel:#1e2125; --ink:#e7e5e0; --muted:#a3a19b; --line:#3a3e45; --accent:#8fb6dd;
-  --code:#262a30; --proved:#6cc38f; --assumed:#e0aa45; --failed:#f08a80; --notrun:#9a9a94; --library:#8fb6dd;
-  --focus:#ffcc4d; --sel:#4a3d12; --selline:#ffcc4d; --chip:#2a3542; --chipink:#b8d0ea; --end:#c79be6; --err:#f08a80; }
+:root.dark { --bg:#0b1628; --panel:#0f1d34; --ink:#e3eefa; --muted:#9db3cc; --line:#27405f; --accent:#8fd0f5;
+  --code:#16294a; --proved:#6cd39a; --assumed:#e0aa45; --failed:#f08a80; --notrun:#9aa6b4; --library:#8fd0f5;
+  --focus:#ffcc4d; --sel:#3d3512; --selline:#ffcc4d; --chip:#1b3150; --chipink:#b8d8f2; --end:#c79be6; --err:#f08a80; }
 * { box-sizing:border-box; }
 html, body { height:100%; }
 body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -90,12 +92,14 @@ svg .label { font:10.5px system-ui, sans-serif; fill:var(--muted); }
 .callmark, .step rect.callmark { fill:var(--accent); stroke:none; }
 .spawn { stroke:var(--accent); stroke-dasharray:3 2; fill:none; }
 #stepper { display:flex; gap:.3rem; align-items:center; font-size:.78rem; text-transform:none; letter-spacing:0; }
-#fact { position:absolute; right:.6rem; bottom:.6rem; max-width:60%; max-height:55%; overflow:auto; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:.5rem .7rem; font-size:.8rem; box-shadow:0 4px 18px rgba(0,0,0,.18); display:none; z-index:5; }
+#fact { position:fixed; right:.8rem; bottom:.8rem; max-width:min(560px, 46vw); max-height:50vh; overflow:auto; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:.5rem .7rem; font-size:.8rem; box-shadow:0 4px 18px rgba(0,0,0,.18); display:none; z-index:5; }
 #fact.open { display:block; }
 #drop { position:fixed; inset:0; background:rgba(47,93,138,.18); border:4px dashed var(--accent); display:none; align-items:center; justify-content:center; font-size:1.3rem; z-index:20; }
 #drop.open { display:flex; }
 .muted { color:var(--muted); }
-"""
+button[aria-pressed="true"] { background:var(--sel); }
+#modelbtn[hidden] { display:none; }
+""" + iso.STYLE
 
 SCRIPT = r"""
 'use strict';
@@ -144,7 +148,7 @@ function chips(ids) {
 function short(t, n) { t = String(t || ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
 
 function load(data) {
-  D = data;
+  D = data; ISO.ready = false; state.model = null;
   UNITS = D.renderings.units; FACTS = {}; FUNS = {}; FEATURES = {}; CTL = D.signals.control || {};
   for (const f of D.signals.facts) FACTS[f.id] = f;
   for (const f of D.signals.functions) FUNS[f.id] = f;
@@ -155,7 +159,9 @@ function load(data) {
   state.process = procs.length ? procs[0].id : null;
   const first = procs.length ? procs[0].entry : (D.signals.functions[0] || {}).id;
   selectPart(first, false);
+  setupModel();
   showTab('topdown');
+  isoLoad();
 }
 
 const TABS = [['topdown', 'Story'], ['parts', 'Parts'], ['proof', 'Proof'], ['look', 'Where to look'], ['howto', 'How to read'], ['definitions', 'Definitions']];
@@ -176,9 +182,11 @@ function showTab(key) {
 function unitEl(id, tag) {
   const u = UNITS[id];
   const node = el(tag, { class: 'u', 'data-u': id, tabindex: '0' });
-  node.append(inline(u.text || ''));
+  const worded = modelText(u);
+  node.append(inline(worded ? worded.text : (u.text || '')));
+  if (worded) node.append(el('span', { class: 'src model', title: 'worded by ' + worded.model + '; checked only for citations and contradictions' }, 'model-worded · ' + worded.provider));
   if (u.source === 'author') node.append(el('span', { class: 'src', title: "the author's words: nothing checks them" }, "author's words"));
-  node.append(chips(u.ids));
+  node.append(chips(worded ? [...new Set([...(u.ids || []), ...worded.ids])] : u.ids));
   node.addEventListener('click', () => selectUnit(id, true));
   node.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') selectUnit(id, true); });
   return node;
@@ -612,7 +620,7 @@ function drawMap() {
   const first = box.querySelector('.step.hl');
   if (first) first.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
-function drawAll() { drawDiagram(); drawMap(); }
+function drawAll() { drawDiagram(); drawMap(); if (ISO.ready) { const key = isoKeyOf(state.nodeSel) || state.part; isoSelect(); if (key !== ISO.lastSel) { ISO.lastSel = key; ensureVisible(key); } } }
 
 // Facts
 
@@ -633,6 +641,36 @@ function showFact(id) {
 
 // Theme, file opening, keys
 
+// Layout: the isometric map as the main view, or P3's two panes ("2D only").
+function setLayout(mode) {
+  const m = $('main'); m.classList.toggle('two-d', mode === '2d'); m.classList.toggle('iso', mode !== '2d');
+  if (mode === '2d') m.classList.remove('nocol');
+  $('twod').setAttribute('aria-pressed', String(mode === '2d'));
+  $('rightcol').hidden = mode === '2d';
+  $('rightcol').setAttribute('aria-pressed', String(!m.classList.contains('nocol')));
+}
+// Model wording: off by default; shown labelled, per provider, only when the file has a model section.
+function setupModel() {
+  const providers = Object.keys(D.model || {}).sort();
+  $('modelbtn').hidden = !providers.length;
+  state.model = null; $('modelbtn').textContent = 'Model wording: off'; $('modelbtn').setAttribute('aria-pressed', 'false');
+}
+function cycleModel() {
+  const providers = Object.keys(D.model || {}).sort();
+  const i = state.model ? providers.indexOf(state.model) + 1 : 0;
+  state.model = i < providers.length ? providers[i] : null;
+  $('modelbtn').textContent = 'Model wording: ' + (state.model || 'off');
+  $('modelbtn').setAttribute('aria-pressed', String(!!state.model));
+  renderDoc(state.tab); markUnits();
+}
+function modelText(u) {
+  if (!state.model || !u.label || !D.model || !D.model[state.model]) return null;
+  const section = D.model[state.model], row = (section.features || {})[u.label];
+  if (!row || row.verdict !== 'accepted' || u.text === undefined) return null;
+  const feature = FEATURES[u.label]; const own = feature ? feature.text.replace(/\.$/, '') : '';
+  const text = own && u.text.includes(own) ? u.text.replace(own, row.text.replace(/\.$/, '')) : u.text + ' Model-worded: ' + row.text;
+  return { text, ids: row.ids || [], provider: state.model, model: section.model };
+}
 function setTheme(dark) {
   document.documentElement.classList.toggle('dark', dark);
   $('theme').textContent = dark ? 'Light theme' : 'Dark theme';
@@ -651,16 +689,23 @@ function setup() {
   buildTabs();
   // `#dark`, `#walk=6`, or both: `#dark&walk=6` (the walk opens on its sixth step).
   const hash = new Map(location.hash.slice(1).split('&').filter(Boolean).map(p => p.split('=')));
-  setTheme(hash.has('dark'));
+  setTheme(!hash.has('light'));
+  isoSetup();
+  setLayout(hash.has('2d') ? '2d' : 'iso');
+  $('twod').addEventListener('click', () => setLayout($('main').classList.contains('two-d') ? 'iso' : '2d'));
+  $('rightcol').addEventListener('click', () => { const m = $('main'); m.classList.toggle('nocol'); $('rightcol').setAttribute('aria-pressed', String(!m.classList.contains('nocol'))); });
+  $('modelbtn').addEventListener('click', cycleModel);
+  $('legend-close').addEventListener('click', () => $('legend').classList.remove('open'));
   $('theme').addEventListener('click', () => setTheme(!document.documentElement.classList.contains('dark')));
   $('open').addEventListener('change', (ev) => { const f = ev.target.files[0]; if (f) readFile(f).catch(e => alert(e.message)); });
   $('prev').addEventListener('click', () => walkTo(-1));
   $('next').addEventListener('click', () => walkTo(1));
   document.addEventListener('keydown', (ev) => {
-    if (ev.target.tagName === 'INPUT') return;
+    if (ev.target.tagName === 'INPUT' || ev.target.tagName === 'SELECT') return;
+    if (ev.target.closest && ev.target.closest('#isosvg') && ev.key.startsWith('Arrow')) return;
     if (ev.key === 'ArrowRight' || ev.key === 'j') { walkTo(1); ev.preventDefault(); }
     if (ev.key === 'ArrowLeft' || ev.key === 'k') { walkTo(-1); ev.preventDefault(); }
-    if (ev.key === 'Escape') $('fact').classList.remove('open');
+    if (ev.key === 'Escape') { $('fact').classList.remove('open'); $('legend').classList.remove('open'); }
   });
   window.addEventListener('dragover', (ev) => { ev.preventDefault(); $('drop').classList.add('open'); });
   window.addEventListener('dragleave', (ev) => { if (ev.target === $('drop')) $('drop').classList.remove('open'); });
@@ -673,7 +718,6 @@ function setup() {
   }
   else { $('doc').append(el('p', {}, 'Open a .rad2v file (button above, or drop it on the page).')); }
 }
-setup();
 """
 
 
@@ -695,15 +739,19 @@ def page(data):
         f"<title>rad2v: {escape(title)}</title>\n<style>{STYLE}</style>\n</head>\n<body>\n"
         "<header><div><h1 id=\"title\">rad2v</h1><p id=\"sub\"></p></div>"
         "<div class=\"tools\"><label class=\"button\" for=\"open\">Open a .rad2v file</label><input type=\"file\" id=\"open\" accept=\".rad2v,.json,.gz\">"
+        "<button id=\"twod\" type=\"button\" aria-pressed=\"false\" title=\"Show only the story and the two diagrams, as in P3\">2D only</button>"
+        "<button id=\"rightcol\" type=\"button\" aria-pressed=\"true\" title=\"Show or hide the top-down diagram and the process map\">Diagrams</button>"
+        "<button id=\"modelbtn\" type=\"button\" aria-pressed=\"false\" hidden>Model wording: off</button>"
         "<button id=\"theme\" type=\"button\">Dark theme</button></div></header>\n"
-        "<main><section id=\"left\" aria-label=\"Story and parts\"><div id=\"tabs\" role=\"tablist\"></div><div id=\"doc\"></div></section>"
+        "<main id=\"main\" class=\"iso\"><section id=\"left\" aria-label=\"Story and parts\"><div id=\"tabs\" role=\"tablist\"></div><div id=\"doc\"></div></section>"
+        + iso.section() +
         "<section id=\"right\"><div class=\"pane\"><h2><span id=\"diagram-title\">Top-down</span></h2><div class=\"canvas\" id=\"diagram\"></div></div>"
         "<div class=\"pane\"><h2><span id=\"map-title\">Process map</span><span id=\"stepper\"><button id=\"prev\" type=\"button\" title=\"Previous (←)\">◀ Previous</button>"
         "<span id=\"where\"></span><button id=\"next\" type=\"button\" title=\"Next (→)\">Next ▶</button></span></h2>"
         "<div class=\"canvas\" id=\"map\"></div><div id=\"fact\" role=\"dialog\" aria-label=\"fact\"></div></div></section></main>\n"
         "<div id=\"drop\">Drop a .rad2v file to open it</div>\n"
         f"<script type=\"application/json\" id=\"data\">{embedded}</script>\n"
-        f"<script>{SCRIPT}</script>\n</body>\n</html>\n"
+        f"<script>{SCRIPT}{iso.SCRIPT}\nsetup();</script>\n</body>\n</html>\n"
     )
 
 

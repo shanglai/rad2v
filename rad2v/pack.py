@@ -1,6 +1,6 @@
 """Process and Pack: signals and insights of a project, written as one viz file (`.rad2v`).
 
-    python -m rad2v build PROJECT --evidence FOLDER --out FILE.rad2v [--gzip] [--readme PATH] [--llm anthropic,google]
+    python -m rad2v build PROJECT --evidence FOLDER --out FILE.rad2v [--gzip] [--readme PATH] [--llm anthropic,google|vertex]
 
 The pipeline (see `docs/FORMAT.md` and `CLAUDE.md`, "Pipeline"):
 1. Fetch: the project's sources (`.rt`, `.antt`, build files, README) and the captured evidence.
@@ -28,7 +28,7 @@ from .extract import Extraction
 from .story import Story, dependency_folders, short
 from .workspace import Workspace, find_rattle, find_workspace
 
-FORMAT = "rad2v/0.1"
+FORMAT = "rad2v/0.2"
 FUNCTION_KINDS = ("fn", "async fn", "asm fn")
 story_module.PREFIXES.update({"control": "X", "value": "V"})
 FACT_ORDER = "ACMDSFKRXVG"
@@ -133,7 +133,7 @@ class Pack(Story):
         return self.function_fact(item)
 
     def short_name(self, item):
-        return self.items[item]["path"]
+        return self.name(item)
 
     def is_part(self, item):
         return item in self.part_items
@@ -1162,7 +1162,7 @@ class Pack(Story):
         for item in self.part_items:
             it, row = self.items[item], self.rows[item]
             sid = self.keys.get(f"status:{item}")
-            functions.append({"id": self.fid(item), "item": item, "name": self.name(item), "crate": it["crate"], "kind": it["kind"],
+            functions.append({"id": self.fid(item), "item": item, "name": self.name(item), "crate": it["crate"], "module": it.get("module") or "", "kind": it["kind"],
                               "at": [index[it["file"]], it["line"]], "status": self.value_of(sid, "value") if sid else None,
                               "behavior": row["behavior"], "panics": row["panics"], "io": row["io"], "claim": row["claim"], "origin": self.origin(item),
                               "made_of": [self.fid(t) for t in self.made_of.get(item, [])]})
@@ -1288,7 +1288,7 @@ def main(arguments=None):
     options.add_argument("--readme", help="a README above the project to quote (by default only the project's own README is read)")
     options.add_argument("--rattle", help="Rattle's `rattle/` folder, if rad2v can't find it")
     options.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1))
-    options.add_argument("--llm", default="", help="providers that word features no template or comment words: anthropic, google")
+    options.add_argument("--llm", default="", help="providers that word features no template or comment words: anthropic, google (Gemini API key) or vertex (Vertex AI, global only)")
     options.add_argument("--budget", type=float, default=0.25, help="USD per provider for --llm")
     options.add_argument("--cache", default="out/llm_cache")
     given = options.parse_args(arguments)
