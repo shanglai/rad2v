@@ -1,0 +1,100 @@
+"""Gate K5 on a written story folder: every sentence ends in ids that resolve, every function
+appears, and every status shows its evidence line.
+
+    python -m tests.story_check examples/stories/cat [more folders]
+
+It reads only `STORY.md`, `story.json` and any `STORY.llm.*.md` in each folder, and prints one JSON
+object per folder. It exits 1 when any folder has a problem.
+"""
+
+import glob
+import json
+import os
+import re
+import sys
+
+IDS = re.compile(r"\[((?:[A-Z]\d+)(?:,\s*[A-Z]\d+)*)\][.!?]?\s*$")
+
+
+def sentence_lines(markdown):
+    """(line number, text) of each line that must end in ids: prose and list items after the
+    title block, outside code fences, headings, the fact index and quoted model notes."""
+    lines, fenced, started, index = [], False, False, False
+    for number, line in enumerate(markdown.splitlines(), 1):
+        text = line.strip()
+        if text.startswith("```"):
+            fenced = not fenced
+            continue
+        if fenced or not text:
+            continue
+        if text.startswith("## "):
+            started = True
+            index = "fact index" in text.lower()
+            continue
+        if not started or index or text.startswith("#") or text.startswith("|"):
+            continue
+        if text.startswith(">"):
+            text = text.lstrip("> ").strip()
+            if not text:
+                continue
+        lines.append((number, text))
+    return lines
+
+
+def check_markdown(markdown, ids):
+    missing, unresolved, total = [], [], 0
+    for number, text in sentence_lines(markdown):
+        total += 1
+        found = IDS.search(text)
+        if not found:
+            missing.append(number)
+            continue
+        bad = [it.strip() for it in found.group(1).split(",") if it.strip() not in ids]
+        if bad:
+            unresolved.append((number, bad))
+    return {"lines": total, "without_ids": missing, "unresolved": unresolved}
+
+
+def check(folder):
+    with open(os.path.join(folder, "story.json"), encoding="utf-8") as handle:
+        data = json.load(handle)
+    facts = {it["id"]: it for it in data["facts"]}
+    ids = set(facts)
+    result = {"folder": folder.replace("\\", "/")}
+    with open(os.path.join(folder, "STORY.md"), encoding="utf-8") as handle:
+        story = handle.read()
+    result["STORY.md"] = check_markdown(story, ids)
+    for path in sorted(glob.glob(os.path.join(folder, "STORY.llm.*.md"))):
+        with open(path, encoding="utf-8") as handle:
+            result[os.path.basename(path)] = check_markdown(handle.read(), ids)
+    # Every function appears: its function fact is cited by a sentence of STORY.md.
+    cited = set()
+    for section in data["sections"]:
+        for line in section["lines"]:
+            cited.update(line.get("ids", []))
+    functions = data["functions"]
+    absent = [it["item"] for it in functions if not any(f in cited and facts[f]["kind"] != "status" and f.startswith("F")
+                                                       for f in it["facts"])]
+    result["functions"] = {"count": len(functions), "absent": absent}
+    # Every status shows its evidence line, or the reason there is none.
+    statuses = [it for it in data["facts"] if it["kind"] == "status"]
+    bare = [it["id"] for it in statuses if not (it.get("evidence") or "").strip()]
+    shown = [it["id"] for it in statuses if it["id"] in cited]
+    result["statuses"] = {"count": len(statuses), "without_evidence": bare, "cited": len(shown)}
+    problems = [name for name, part in result.items() if isinstance(part, dict) and (
+        part.get("without_ids") or part.get("unresolved") or part.get("absent") or part.get("without_evidence"))]
+    result["ok"] = not problems and len(shown) == len(statuses)
+    return result
+
+
+def main(folders):
+    ok = True
+    for folder in folders:
+        result = check(folder)
+        ok = ok and result["ok"]
+        print(json.dumps(result, ensure_ascii=False, sort_keys=True))
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

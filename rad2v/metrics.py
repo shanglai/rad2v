@@ -74,10 +74,32 @@ CATEGORIES = {
     "conflicting claims": ("D08",),
 }
 CATEGORY_OF = {rule: name for name, rules in CATEGORIES.items() for rule in rules}
-# Prompts that a viewer hides unless asked: D04 is mostly lemmas that proofs use.
-HIDDEN_BY_DEFAULT = ("D04",)
+# Prompts that a viewer hides unless asked: D04 is mostly lemmas that proofs use; D06 confirmed 2 of
+# 8 on P1's edited code and all 4 vanished in the corpus, and the compiler's own unanswered-goal
+# errors are ingested instead (steering, P2).
+HIDDEN_BY_DEFAULT = ("D04", "D06")
 
 MAX_DEPTH, MAX_STEPS = 12, 200
+
+
+def split_parameters(text):
+    """A parameter list's parts, split at top-level commas; None if a quote or `|` makes it unsure."""
+    parts, depth, last = [], 0, 0
+    text = text.strip()
+    if text.startswith("(") and text.endswith(")"):
+        text = text[1:-1]
+    for index, char in enumerate(text):
+        if char in "([{<":
+            depth += 1
+        elif char in ")]}>" and not (char == ">" and text[index - 1:index] == "-"):
+            depth -= 1
+        elif depth == 0 and char in "|\"'":
+            return None
+        elif depth == 0 and char == ",":
+            parts.append(text[last:index])
+            last = index + 1
+    parts.append(text[last:])
+    return [it for it in parts if it.strip()]
 
 
 def last_word(text):
@@ -177,12 +199,19 @@ class Metrics:
     # Calls
 
     def resolve_calls(self):
-        """`resolved` is by path or by `self`'s type. `by name` means that no other function that the
-        crate can see, nor any of Rattle's library, has the method's name. No types are inferred.
+        """`resolved` is by path or by `self`'s type; `by type` by the declared type of the receiver
+        (a typed parameter or an annotated `let`), or by a trait bound that the signature writes on
+        it. `by name` means that no other function that the crate can see, nor any of Rattle's
+        library, has the method's name. An argument count only drops candidates that cannot take
+        it. No types are inferred: whatever stays unsure is `ambiguous`, with its candidates.
         """
         library = self.extraction.workspace.library_names()
+        self.type_names = {}
+        for it in self.facts["items"]:
+            if it["kind"] in ("struct", "enum", "trait", "type", "union"):
+                self.type_names.setdefault(it["crate"], set()).add(it["name"])
         for call in self.facts["calls"]:
-            call["approximate"], call["target"], call["candidates"] = True, None, 0
+            call["approximate"], call["target"], call["candidates"], call["options"] = True, None, 0, []
             caller, name = self.by_id[call["caller"]], call["name"]
             if caller["crate"] in self.library:
                 call["resolution"] = "not resolved: in the library"
@@ -191,20 +220,97 @@ class Metrics:
                 call["resolution"] = call["kind"]
                 continue
             by_name = call["kind"] == "method" or name.startswith("<..>")
-            found = []
+            found, how = [], None
             if call["on_self"]:
                 subject = last_word(caller["subject"] or caller["container"])
                 found = self.associated([caller["crate"]], subject, name)
                 by_name = by_name and not found
+            if not found and call["kind"] == "method" and call.get("receiver_type"):
+                found = self.by_type(caller, call["receiver_type"], name)
+                if found:
+                    by_name, how = False, "by type"
             found = found or self.callees(caller, call["kind"], name)
+            if len(found) > 1 and call.get("arity") is not None:
+                fitting = [it for it in found if self.takes(it, call)]
+                found = fitting or found
             call["candidates"] = len(found)
             if not found:
                 call["resolution"] = "external"
             elif len(found) > 1 or by_name and name.split("::")[-1] in library:
                 call["resolution"] = "ambiguous"
+                call["options"] = sorted(it["id"] for it in found)
             else:
-                call["resolution"] = "by name" if by_name else "resolved"
+                call["resolution"] = how or ("by name" if by_name else "resolved")
                 call["target"] = found[0]["id"]
+
+    def takes(self, candidate, call):
+        """Whether `candidate` can take the call's arguments; True when its count is unsure."""
+        parts = split_parameters(candidate["parameters"])
+        if parts is None:
+            return True
+        has_self = bool(parts) and re.match(r"^\s*(?:&\s*(?:'\w+\s+)?)?(?:mut\s+)?self\b", parts[0]) is not None
+        if call["kind"] == "method":
+            return has_self and len(parts) - 1 == call["arity"]
+        return len(parts) == call["arity"]
+
+    def by_type(self, caller, declared, name):
+        """Methods named `name` of the type a receiver is declared with. A generic parameter's trait
+        bounds give the traits' declarations. A slice, tuple, `dyn` or `impl` type gives none."""
+        text = re.sub(r"^(?:&\s*(?:'\w+\s+)?(?:mut\s+)?)+", "", declared).strip()
+        head = re.match(r"([A-Za-z_][\w:]*)", text)
+        if not head or text[:1] in "[(" or head.group(1) in ("dyn", "impl", "fn"):
+            return []
+        path = head.group(1).split("::")
+        type_name = path[-1]
+        if type_name == "Self":
+            type_name = last_word(caller["subject"] or caller["container"])
+        bounds = self.bounds(caller, type_name)
+        if bounds is not None:
+            crates = self.below[caller["crate"]] + sorted(self.library - set(self.below[caller["crate"]]))
+            return [it for crate in crates for it in self.methods.get((crate, name), [])
+                    if it["container_kind"] == "trait" and it["container"] in bounds]
+        # A generic parameter of the enclosing impl (`impl<T> Tree<T>`) has bounds that rad2v
+        # doesn't keep, and a name that no crate declares as a type is no type to go by.
+        outer = re.findall(r"[A-Za-z_]\w*", re.sub(r"^[^<]*", "", caller["subject"] or caller["container"] or ""))
+        if type_name in outer:
+            return []
+        crates = [it for it in self.crates_of_type(caller, path, type_name) if type_name in self.type_names.get(it, ())]
+        return self.associated(crates, type_name, name)
+
+    def bounds(self, caller, type_name):
+        """The traits that the caller's signature binds a generic parameter to, or None if
+        `type_name` is no generic parameter of it."""
+        generics = caller["generics"].strip("<> ")
+        parameters = [part.split(":")[0].strip() for part in split_parameters(generics) or []]
+        if type_name not in parameters:
+            return None
+        found = set()
+        for part in (split_parameters(generics) or []) + (split_parameters(caller["where_text"].replace("where", "", 1)) or []):
+            left, _, right = part.partition(":")
+            if left.strip() == type_name:
+                found.update(last_word(it) for it in right.split("+") if it.strip())
+        return found
+
+    def crates_of_type(self, caller, path, type_name):
+        """Where a type comes from: the caller's crate, the crate its `use` names, or the library."""
+        own = caller["crate"]
+        if len(path) == 1 and type_name in self.type_names.get(own, ()):
+            return [own]
+        module = tuple(caller["module"].split("::")) if caller["module"] else ()
+        uses = self.extraction.uses.get((own, module), {})
+        full = list(uses[path[0]]) + path[1:] if path[0] in uses else path
+        if len(full) > 1:
+            first = full[0]
+            if first in ("crate", "self", "super"):
+                return [own]
+            for crate in self.below[own]:
+                if self.crates[crate]["name"] == first and crate not in self.library:
+                    return [crate]
+            if any(self.crates[it]["name"] == first for it in self.library):
+                return sorted(self.library)
+            return []
+        # Not declared in the crate and not imported: a prelude type of Rattle's library.
+        return sorted(self.library)
 
     def callees(self, caller, kind, name):
         crates = self.below[caller["crate"]]

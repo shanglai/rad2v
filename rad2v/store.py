@@ -22,7 +22,8 @@ TABLES = {
     "definition_line file line",
     "spec_definitions": "crate file name kind public modifiers folder line signature holes "
     "link_target use",
-    "calls": "caller position kind name line start on_self resolution target candidates approximate",
+    "calls": "caller position kind name line start on_self receiver receiver_type arity resolution target "
+    "candidates options approximate",
     "proof_answers": "origin crate name file line holes style fields kind target item match",
     "proof_files": "crate path module given holes declarations",
     "default_tactics": "crate name file line",

@@ -1,0 +1,16 @@
+Example stories written by rad2v
+
+Each folder here was written by `python -m rad2v story` (see the README) from a project of
+Rattle, https://github.com/anthropics/rattle, at commit
+3237c1496bb7566637d2bacf51c67d8c984d4e56, and from the P1 evidence of its builds:
+
+  cat/            fixtures/standalone/cat (from rattle/tests/programs/cat)
+  vec/            fixtures/standalone/vec (from rattle/tests/programs/vec)
+  zlib-compress/  rattle/examples/zlib/compress, with the crates it depends on
+
+The comments, README paragraphs, clauses and definitions quoted in them are the Rattle authors'
+text, Copyright 2026 Anthropic PBC, licensed under the Apache License, Version 2.0
+(https://www.apache.org/licenses/LICENSE-2.0); vec's `vec/src/lib.rt` is close to code of The
+Rustonomicon, MIT or Apache-2.0, Copyright (c) 2010 The Rust Project Developers (see
+fixtures/standalone/NOTICE). Lines marked "model-worded" in STORY.llm.*.md were written by the
+model named on each line. rad2v is not affiliated with or endorsed by Anthropic.

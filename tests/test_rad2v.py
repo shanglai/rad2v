@@ -122,8 +122,9 @@ class Demo(unittest.TestCase):
         self.assertEqual((found["bare"], found["gone"]), ("missing contract", "broken link"))
 
     def test_spec_outside_contracts_is_hidden(self):
+        # D06 is hidden by default too since P2 (steering's answer to P1's questions).
         for it in self.facts["review_prompts"]:
-            self.assertEqual(it["shown"], it["rule"] != "D04")
+            self.assertEqual(it["shown"], it["rule"] not in metrics.HIDDEN_BY_DEFAULT)
 
     def test_process(self):
         steps = [it for it in self.facts["process_steps"] if it["process"].endswith("|checks")]

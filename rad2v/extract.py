@@ -28,12 +28,16 @@ def discover(workspace, folders, top_only=False):
     """Every crate that a `BUILD.bazel` below `folders` declares, and the packages' other rules.
     With `top_only`, only the `BUILD.bazel` in each folder itself.
     """
-    crates, rules = [], []
+    crates, rules, seen = [], [], set()
     for folder in folders:
         builds = workspace.files(folder, ("BUILD.bazel",))
         if top_only:
             builds = [it for it in builds if it == f"{folder}/BUILD.bazel"]
         for build in builds:
+            # Folders may overlap; each BUILD file is read once.
+            if build in seen:
+                continue
+            seen.add(build)
             package = os.path.dirname(build)
             groups = {}
             for rule in bazel.read_rules(workspace.read(build), workspace.full(package)):
@@ -241,11 +245,17 @@ def preparse(workspace, crates, jobs):
 
 
 class Extraction:
-    def __init__(self, workspace, folders, revision="", jobs=1, library=True):
+    def __init__(self, workspace, folders, revision="", jobs=1, library=True, shallow=()):
+        """`shallow` folders are read as dependencies: only the crates of their own BUILD file."""
         self.workspace = workspace
         self.folders = [workspace.relative(it) for it in folders]
         self.facts = {name: [] for name in store.TABLES}
         self.crates, rules = discover(workspace, self.folders)
+        if shallow:
+            known = {it["package"] for it in self.crates}
+            more, more_rules = discover(workspace, [workspace.relative(it) for it in shallow if workspace.relative(it) not in known], top_only=True)
+            self.crates += [it for it in more if it["package"] not in known]
+            rules += [it for it in more_rules if it["package"] not in known]
         own = {it["package"] for it in self.crates}
         self.library_folders = []
         if library:
@@ -491,10 +501,15 @@ class Extraction:
             )
         if is_function:
             for number, call in enumerate(it["callees"]):
+                before = source.text[:call["start"]]
+                receiver = receiver_of(before) if call["kind"] == "method" else None
                 self.facts["calls"].append({
                     "caller": own, "position": number, "kind": call["kind"], "name": call["name"],
                     "line": source.line(call["start"]), "start": source.byte(call["start"]),
-                    "on_self": source.text[:call["start"]].rstrip().endswith("self."),
+                    "on_self": before.rstrip().endswith("self."),
+                    "receiver": receiver,
+                    "receiver_type": declared_type(receiver, it["parameters"], source.text[it["start"]:call["start"]]) if receiver else None,
+                    "arity": arity(source.text, call["open"]) if call.get("open") is not None else None,
                 })
 
     def add_references(self, crate, owner, kind, text, file, line, imports, module):
@@ -662,6 +677,84 @@ def extract(folders, revision="", jobs=1, rattle=None, library=True):
     root = find_workspace(folders[0])
     workspace = Workspace(root, rattle or find_rattle(root))
     return Extraction(workspace, folders, revision, jobs, library).run()
+
+
+# Calls: cheap, sound signals only (P2, task A5). Each gives None when it cannot be sure.
+
+_RECEIVER = re.compile(r"(?<![\w.:)\]>?'\"])([A-Za-z_]\w*)\s*\.\s*\Z")
+_PARAMETER = re.compile(r"^\s*(?:mut\s+)?([A-Za-z_]\w*)\s*:\s*(.+?)\s*\Z", re.S)
+_LET = re.compile(r"\blet\s+(?:mut\s+)?([A-Za-z_]\w*)\s*(:\s*([^=;]+?))?\s*(?:=|;)")
+
+
+def receiver_of(before):
+    """The plain variable before `.name(`: `x` in `x.len()`, but nothing in `a.b.len()`, `f().len()`,
+    `self.len()` or `x?.len()`."""
+    found = _RECEIVER.search(before)
+    if not found or found.group(1) in ("self", "Self", "super", "crate"):
+        return None
+    return found.group(1)
+
+
+def split_top(text, separator=","):
+    """`text` split at `separator` outside brackets, or None if a `|`, `<` or quote makes that unsure."""
+    parts, depth, last = [], 0, 0
+    for index, char in enumerate(text):
+        if char in "([{":
+            depth += 1
+        elif char in ")]}":
+            depth -= 1
+        elif depth == 0 and char in "|<\"'":
+            return None
+        elif depth == 0 and char == separator:
+            parts.append(text[last:index])
+            last = index + 1
+    parts.append(text[last:])
+    return parts
+
+
+def arity(text, opening):
+    """How many arguments a call at `(` has, or None if it cannot be counted without guessing."""
+    depth, index = 0, opening
+    while index < len(text):
+        char = text[index]
+        if char in "([{":
+            depth += 1
+        elif char in ")]}":
+            depth -= 1
+            if depth == 0:
+                break
+        index += 1
+    else:
+        return None
+    inner = text[opening + 1:index]
+    if not inner.strip():
+        return 0
+    parts = split_top(inner)
+    if parts is None:
+        return None
+    return len([it for it in parts if it.strip()])
+
+
+def declared_type(name, parameters, body):
+    """The type that a parameter or an annotated `let` declares for `name`, or None. The last `let`
+    of that name before the call decides; if it has no annotation, or the name is bound any other
+    way in between (a pattern, a closure's parameter, `for`), the type is unknown."""
+    declared = None
+    for part in split_top(parameters.strip().strip("()")) or []:
+        found = _PARAMETER.match(part)
+        if found and found.group(1) == name:
+            declared = found.group(2)
+    lets = [it for it in _LET.finditer(body) if it.group(1) == name]
+    after = 0
+    if lets:
+        last = lets[-1]
+        declared, after = (last.group(3) if last.group(2) else None), last.end()
+    rest = body[after:]
+    rebinding = re.compile(rf"\bfor\s+(?:mut\s+)?{name}\b|\|[^|]*\b{name}\b[^|]*\||\b[A-Z]\w*\(\s*(?:mut\s+|ref\s+)?{name}\s*[,)]"
+                           rf"|\blet\s+[^=;]*[(,{{]\s*(?:mut\s+)?{name}\b|\b{name}\s*@")
+    if declared and rebinding.search(rest):
+        return None
+    return " ".join(declared.split()) if declared else None
 
 
 def uses_of(parser):

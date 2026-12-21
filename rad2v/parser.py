@@ -681,8 +681,9 @@ class FileParser:
             return
         # After `<T as Trait>` the type isn't kept.
         name = ("<..>::" if before == "::" else "") + "::".join(names)
+        opening = at.start if kind != "macro" else None
         for owner in owners:
-            owner["callees"].append({"kind": kind, "name": name, "start": token.start})
+            owner["callees"].append({"kind": kind, "name": name, "start": token.start, "open": opening})
 
     def closure(self, bar, scope):
         """Past a closure with clauses, or None for any other closure or pattern."""

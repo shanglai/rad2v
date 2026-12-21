@@ -51,8 +51,8 @@ def _post(url, body, headers, timeout=120):
 
 
 class Client:
-    def __init__(self, provider, cache_folder, budget):
-        self.provider, self.about = provider, PROVIDERS[provider]
+    def __init__(self, provider, cache_folder, budget, max_output=MAX_OUTPUT):
+        self.provider, self.about, self.max_output = provider, PROVIDERS[provider], max_output
         self.model, self.cache_folder, self.budget = self.about["model"], cache_folder, budget
         self.spent, self.calls, self.cached = 0.0, 0, 0
         self.tokens = {"input": 0, "output": 0, "cache_write": 0, "cache_read": 0}
@@ -94,7 +94,7 @@ class Client:
 
     def estimate(self, system, prompt):
         """An upper bound: counted input at the full rate, and the most output allowed."""
-        return (self.count(system, prompt) * self.about["input"] + MAX_OUTPUT * self.about["output"]) / 1e6
+        return (self.count(system, prompt) * self.about["input"] + self.max_output * self.about["output"]) / 1e6
 
     # Anthropic
 
@@ -119,7 +119,7 @@ class Client:
         return found["totalTokens"]
 
     def _anthropic(self, system, prompt):
-        body = {**self._anthropic_body(system, prompt), "max_tokens": MAX_OUTPUT, "temperature": 0}
+        body = {**self._anthropic_body(system, prompt), "max_tokens": self.max_output, "temperature": 0}
         found = _post("https://api.anthropic.com/v1/messages", body, self._anthropic_headers())
         text = "".join(it.get("text", "") for it in found["content"] if it["type"] == "text")
         usage = found["usage"]
@@ -136,7 +136,7 @@ class Client:
         body = {
             "systemInstruction": {"parts": [{"text": system}]},
             "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": 0, "maxOutputTokens": MAX_OUTPUT},
+            "generationConfig": {"temperature": 0, "maxOutputTokens": self.max_output},
         }
         found = _post(f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent",
                       body, {"x-goog-api-key": self.key()})
@@ -167,7 +167,10 @@ def sentences(text):
             continue
         for part in re.split(r"(?<=[.!?])\s+(?=[A-Z(`\[])", line):
             part = part.strip()
-            if re.search(r"\w", part):
+            if found and re.fullmatch(r"\[[^\]]*\][.!?]?", part):
+                # A citation after a sentence's period belongs to that sentence: "… behind. [C1]".
+                found[-1] += " " + part
+            elif re.search(r"\w", part):
                 found.append(part)
     return found
 

@@ -1,10 +1,10 @@
-"""`python -m rad2v COMMAND ...`: extract, ingest or explain."""
+"""`python -m rad2v COMMAND ...`: extract, ingest, explain or story."""
 
 import sys
 
-from . import explain, extract, ingest
+from . import explain, extract, ingest, story
 
-COMMANDS = {"extract": extract.main, "ingest": ingest.main, "explain": explain.main}
+COMMANDS = {"extract": extract.main, "ingest": ingest.main, "explain": explain.main, "story": story.main}
 
 
 def main():
