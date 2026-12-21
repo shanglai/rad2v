@@ -31,8 +31,10 @@ the checker and reran that test alone: OK [V]. Two P1 tests changed for steering
 | LLM cache entries in `out/llm_cache/` (16 new) | P2 | Kept: they make the committed model stories reproducible for free; `out/` is ignored | [V] |
 | Scratchpad files | P2 | Yes, all | §9 [V] |
 
-Not removed, for steering: `~/.ssh/google_compute_engine` (+ `.pub`, `.ppk`), made by gcloud on
-2026-12-20 18:03 local time in P1 (Question 1). Kept by decision: the bucket
+Removed after the P2 commit, on the owner's answer to Question 1: `~/.ssh/google_compute_engine`
+(+ `.pub`, `.ppk`), made by gcloud on 2026-12-20 18:03 local time in P1. `rm -v` reported all
+three removed on 2026-12-21; `~/.ssh` now holds only `known_hosts` and `known_hosts.old`, both
+from 2026-10-11 and untouched; no `~/.ssh/config` referenced the key [V]. Kept by decision: the bucket
 `gs://example-bucket` with the P1 evidence, about 0.001 USD a month (P1's figure) [I].
 The laptop copy of the evidence was present, so nothing was downloaded; I did not recheck it
 against `MANIFEST.txt` this session [N]. Nothing else touched the cloud.
@@ -186,7 +188,6 @@ changes (the last 4 because vec and zlib facts changed after review) [V].
 |---|---|---|
 | `..\rattle-src\` | 945 MB [V] | the pinned clone, unchanged |
 | `..\rattle-evidence\p1-2026-12-21\` | 11 MB [V: `du`] | P1 evidence, archive and manifests |
-| `~\.ssh\google_compute_engine` (+ `.pub`, `.ppk`) | 3.5 KB [V] | from P1; Question 1 |
 | Scratchpad | deleted at the end [V] | |
 
 In the repo but not tracked: `out\` 316 MB [V] (P0/P1 outputs, `out\p2\corpus.*` 59 MB, the LLM
@@ -194,12 +195,12 @@ cache).
 
 ## 10. Git
 
-One commit on `main`, "P2: meaning, the story and a read-only viewer", after `9bea02b` (P1). It contains this file, so it cannot name its own hash: the hash and the push result are in the session's final message, and `git log -1` shows the hash. Secret scan before the commit: 0 hits for the Anthropic and Google key prefixes in the staged diff, `out/`, `reports/` and `examples/`, and 0 matches of either key's value in the staged diff, `out/`, `reports/`, `examples/` and `docs/` [V].
+One commit on `main`, "P2: meaning, the story and a read-only viewer", after `9bea02b` (P1), then one owner-requested follow-up, "P2 follow-up: record removal of gcloud's local SSH key", that changes only this report and its copy. It contains this file, so it cannot name its own hash: the hash and the push result are in the session's final message, and `git log -1` shows the hash. Secret scan before the commit: 0 hits for the Anthropic and Google key prefixes in the staged diff, `out/`, `reports/` and `examples/`, and 0 matches of either key's value in the staged diff, `out/`, `reports/`, `examples/` and `docs/` [V].
 
 ## 11. Questions for steering
 
-1. Remove `~/.ssh/google_compute_engine*` (gcloud's key from P1)? Rule 13 suggests yes; later
-   phases that reuse the bucket's compiler on a VM would let gcloud make a new one.
+1. Answered by the owner: `~/.ssh/google_compute_engine*` is removed (§2). A later phase that
+   runs `gcloud compute ssh` will make a new key pair and must remove it under rule 13.
 2. Should the lint run on template sentences too, as a standing gate? Doing so found 4 false
    positives in rad2v's own wording this session.
 3. L1's subject fallback (a definition-only sentence is about the functions whose clauses use
