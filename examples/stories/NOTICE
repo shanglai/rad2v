@@ -6,6 +6,8 @@ Rattle, https://github.com/anthropics/rattle, at commit
 
   cat/            fixtures/standalone/cat (from rattle/tests/programs/cat)
   vec/            fixtures/standalone/vec (from rattle/tests/programs/vec)
+  cat-broken/     the same cat with one line changed (tests/cat_broken.py), so that its build fails;
+                  its evidence is tests/fixtures/p6/cat-broken, one of P1's deliberate variants
   zlib-compress/  rattle/examples/zlib/compress, with the crates it depends on
 
 The comments, README paragraphs, clauses and definitions quoted in them are the Rattle authors'

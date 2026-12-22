@@ -86,6 +86,7 @@ main.iso .canvas svg { display:block; }
 #isosvg .pillar .wire { stroke:var(--k-status); }
 #isosvg .pillar.st-verdict .face { fill:var(--k-status); fill-opacity:.3; }
 #isosvg .pillar.st-verdict.lit .face { fill-opacity:.6; }
+#isosvg .pillar.hl .face, #isosvg .pillar.sel .face { fill:var(--iso-sel) !important; fill-opacity:.55 !important; }
 #isosvg .pillar.st-notrun .face { fill:none; }
 #isosvg .promise .wire { stroke:var(--k-contract); stroke-width:1.4; }
 #isosvg .promise .face { fill:var(--k-contract); fill-opacity:.16; }
@@ -124,13 +125,14 @@ main.iso .canvas svg { display:block; }
 #isosvg .lb.on { font-weight:700; }
 #isosvg .lb.name { font-size:12px; font-weight:700; }
 #isosvg .lb.steptext { font-size:11.5px; }
-#isosvg .flabel-line { stroke:var(--iso-faint); stroke-width:1; fill:none; }
+#isosvg .flabel-line { stroke:var(--iso-text); stroke-opacity:.7; stroke-width:1; fill:none; }
 #isosvg .note rect { fill:var(--iso-bg); fill-opacity:.94; stroke:var(--iso-faint); }
 #isosvg .note text { font-size:10.5px; }
 #isosvg .note:focus rect { stroke:var(--focus); stroke-width:2; }
 #isosvg .lead { fill:none; stroke:var(--k-derived); stroke-width:1; stroke-opacity:.9; pointer-events:none; }
 #isosvg .note.k-contract text { fill:var(--k-contract); }
 #isosvg .note.k-status text { fill:var(--k-status); }
+#isosvg .note.st-failed text { fill:var(--failed); } #isosvg .note.st-notrun text { fill:var(--notrun); } #isosvg .note.st-assumed text { fill:var(--assumed); }
 #isosvg .note.k-comment text { fill:var(--k-comment); }
 #isosvg .lead.k-contract { stroke:var(--k-contract); }
 #isosvg .lead.k-status { stroke:var(--k-status); }
@@ -354,6 +356,16 @@ function doorPath(b) {
   const a = c[near], e = c[(near + 1) % 4], on = (t, z) => P(a[0] + (e[0] - a[0]) * t, a[1] + (e[1] - a[1]) * t, b.z + z);
   return pathOf([on(0.4, 0), on(0.4, b.h * 0.7), on(0.6, b.h * 0.7), on(0.6, 0)], true);
 }
+// What a room draws, counted: every mark that isn't an end is a step. The strip under the selection says these numbers.
+function drawnIn(fn) {
+  const sk = skeleton(fn), n = { steps: 0, ends: 0, calls: 0, exits: 0 }; if (!sk) return null;
+  for (const s of sk.steps) { if (markOf(s) === 'outlet') n.ends++; else { n.steps++; if (sk.outs[s.id]) n.ends++; } n.calls += (s.calls || []).length; n.exits += sk.errs[s.id] || 0; }
+  return n;
+}
+function drawnWords(fn) {
+  const n = drawnIn(fn); if (!n) return 'NO BODY READ'; const say = (k, one, many) => k + ' ' + (k === 1 ? one : many);
+  return [say(n.steps, 'STEP', 'STEPS'), say(n.ends, 'END', 'ENDS'), say(n.calls, 'CALL', 'CALLS'), ...(n.exits ? [say(n.exits, 'ERROR EXIT', 'ERROR EXITS')] : [])].join(' · ');
+}
 // Far: the silhouette. Steps, loops, branches, ends, `?` and panic exits, and the IO door.
 function silhouette(layer, fn) {
   const sk = skeleton(fn), b = boxOf(fn), io = doesIO(fn);
@@ -405,7 +417,7 @@ function isoBuild() {
   pil.sort((a, b) => depthOf(a.x, a.y) - depthOf(b.x, b.y));
   for (const p of pil) {
     const st = statusOf(p.fn);
-    const g = isoEl(fnd, 'pillar:' + p.fn, 'pillar', { class: 'pillar st-' + st, 'aria-label': 'proof of ' + FUNS[p.fn].name + ': ' + (FUNS[p.fn].status || 'not-run'), 'data-fact': statusFact[FUNS[p.fn].item] || '' });
+    const g = isoEl(fnd, 'pillar:' + p.fn, 'pillar', { class: 'pillar st-' + st, 'aria-label': 'proof of ' + titleOf('pillar:' + p.fn), 'data-fact': statusFact[FUNS[p.fn].item] || '' });
     if (st === 'failed') { boxShape(g, p.x, p.y, -SLAB - PHT * 0.45, 10, 10, PHT * 0.45); boxShape(g, p.x + 2, p.y + 2, baseZ, 10, 10, PHT * 0.42); }
     else boxShape(g, p.x, p.y, baseZ, 10, 10, PHT);
   }
@@ -552,8 +564,9 @@ function isoGo(level) {
   if (!ISO.ready) return; if (level === 'far') return isoFit();
   isoSize(); const key = selKey() || 'SYS', f = footOf(key); if (!f) return;
   const nearK = Math.min((ISO.W - 56) / (2 * RW * C30), ISO.H * 0.6 / (RW + RH));
-  ISO.k = level === 'near' ? Math.max(nearK, NEAR_ROOM / RW + 0.01, ISO.kFit * (NEAR_AT + 0.01)) : ISO.kFit * MIDDLE;
-  ISO.tx = (level === 'near' ? ISO.W / 2 : (ISO.W - noteW() - 14) / 2) - f.c[0] * ISO.k; ISO.ty = ISO.H * (level === 'near' ? 0.62 : 0.58) - f.c[1] * ISO.k;
+  if (level === 'middle') { [ISO.k, ISO.tx, ISO.ty] = frameMiddle(key); return isoCamera(true); }
+  ISO.k = Math.max(nearK, NEAR_ROOM / RW + 0.01, ISO.kFit * (NEAR_AT + 0.01));
+  ISO.tx = ISO.W / 2 - f.c[0] * ISO.k; ISO.ty = ISO.H * 0.62 - f.c[1] * ISO.k;
   isoCamera(true);
   // Near: when the notes would hang over the room's top, move it below them, a little smaller if it must be.
   if (level === 'near' && ISO.notes.length) {
@@ -562,6 +575,41 @@ function isoGo(level) {
     ISO.k = Math.max(NEAR_ROOM / RW + 0.01, ISO.kFit * (NEAR_AT + 0.01), Math.min(ISO.k, (ISO.H - 48 - top) / (2 * half)));
     ISO.tx = ISO.W / 2 - f.c[0] * ISO.k; ISO.ty = top + half * ISO.k - f.c[1] * ISO.k; isoCamera(true);
   }
+}
+// The rooms on the selected path: from the process's entry down to the selection, and what the selection calls.
+function pathRooms(key) {
+  const proc = PROCS[state.process], out = new Set(); if (!FUNS[key]) return []; out.add(key);
+  if (proc && proc.parts.includes(key)) {
+    const prev = { [proc.entry]: null }, queue = [proc.entry];
+    while (queue.length) { const a = queue.shift(); if (a === key) break; for (const e of proc.edges) if (e.from === a && !(e.to in prev)) { prev[e.to] = a; queue.push(e.to); } }
+    for (let a = prev[key] === undefined ? null : key; a; a = prev[a]) out.add(a);
+    for (const e of proc.edges) if (e.from === key) out.add(e.to);
+  }
+  return [...out].filter(fn => boxOf(fn));
+}
+// The middle level's default view. Of a fixed grid of places at three scales, the first best one: no room of the selected
+// path is cut by the pane's edge; as few of them as possible are outside or under the notes; the parts floor's name is in
+// view; as much of the building as possible is inside; and the selection is near the middle of what the notes leave.
+function frameMiddle(key) {
+  const f = footOf(key), rooms = pathRooms(key).map(footOf), [bx0, by0, bx1, by1] = ISO.bb, M = 6, free = ISO.W - (FUNS[key] ? noteW() + 14 : 0);
+  const e = ISO.L.ext.parts, floorY = [[e.x0, e.y0], [e.x1, e.y0], [e.x1, e.y1], [e.x0, e.y1]].map(c => P(c[0], c[1], gap())).reduce((a, b) => a[0] < b[0] ? a : b)[1];
+  let best = null;
+  for (const rel of [MIDDLE, (MIDDLE + MIDDLE_AT) / 2, MIDDLE_AT + 0.01]) {
+    const k = ISO.kFit * rel, tx0 = M - bx0 * k, tx1 = ISO.W - M - bx1 * k, ty0 = M - by0 * k, ty1 = ISO.H - M - by1 * k, N = 16;
+    for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) {
+      const tx = tx0 + (tx1 - tx0) * i / N, ty = ty0 + (ty1 - ty0) * j / N; let cut = 0, out = 0, under = 0;
+      for (const r of rooms) { const x = r.c[0] * k + tx, y = r.c[1] * k + ty, rx = r.rx * k, ry = r.ry * k;
+        const inside = x - rx >= M && x + rx <= ISO.W - M && y - ry >= M && y + ry <= ISO.H - M, away = x + rx <= 0 || x - rx >= ISO.W || y + ry <= 0 || y - ry >= ISO.H;
+        if (!inside) { if (away) out++; else cut++; } else if (x + rx > free) under++; }
+      const x = f.c[0] * k + tx, y = f.c[1] * k + ty, own = x - f.rx * k >= M && x + f.rx * k <= ISO.W - M && y - f.ry * k >= M && y + f.ry * k <= ISO.H - M ? 0 : 1, name = floorY * k + ty, lost = name < 20 || name > ISO.H - 20 ? 1 : 0;
+      const w = bx1 * k - bx0 * k, h = by1 * k - by0 * k, spill = Math.max(0, M - bx0 * k - tx) + Math.max(0, bx1 * k + tx - ISO.W + M) + Math.max(0, M - by0 * k - ty) + Math.max(0, by1 * k + ty - ISO.H + M) - Math.max(0, w - ISO.W + 2 * M) - Math.max(0, h - ISO.H + 2 * M);
+      const score = [own, cut, out, under, lost, Math.round(spill), Math.round(Math.abs(x - free / 2) + Math.abs(y - ISO.H * 0.55))];
+      let less = !best; if (best) for (let n = 0; n < score.length; n++) if (score[n] !== best.score[n]) { less = score[n] < best.score[n]; break; }
+      if (less) best = { score, at: [k, tx, ty] };
+    }
+    if (best.score[0] + best.score[1] + best.score[2] === 0) break;
+  }
+  return best.at;
 }
 function isoCamera(force) {
   const world = $('isoworld'); if (!world || !ISO.ready) return;
@@ -636,6 +684,8 @@ function isoMarks() {
   // At far zoom a ghost is not drawn: its room stands for it.
   if (sel && sel.startsWith('ghost:') && !ISO.midIn) sel = L.ghosts.find(g => 'ghost:' + g.fact === sel).fn;
   for (const n of hl.nodes) if (ISO.kinds[n] && n !== sel) hot.add(n);
+  // A row of the Proof tab lights its function's pillar.
+  if (state.unit && UNITS[state.unit].cells && PROOFROW[UNITS[state.unit].nodes[0]] === state.unit) hot.add('pillar:' + UNITS[state.unit].nodes[0]);
   if (state.unit) { const u = UNITS[state.unit]; if (u.label && ISO.kinds['promise:' + u.label]) hot.add('promise:' + u.label); }
   const old = ISO.marks; ISO.marks = { lit, hl: hot, sel };
   const changed = new Set();
@@ -732,7 +782,8 @@ function isoNotes() {
     const r = rows[i], h = r.lines.length * LH + 5;
     if (y + h > ISO.H - 22) { left++; return; }
     const k = 'note:' + t.id, full = t.group + ' · ' + t.text + '  [' + (t.basis || []).join(', ') + ']', kind = factKind((t.basis || [])[0]);
-    const g = sv('g', { class: 'note k-' + kind + (rel.has(t.id) ? ' rel' : ''), 'data-iso-kind': 'note', 'data-k': k, tabindex: '-1', role: 'button', 'aria-label': full, 'data-cut': r.cut ? 1 : 0 });
+    const bad = kind === 'status' && statusOf(sel) !== 'verdict' ? ' st-' + statusOf(sel) : '';
+    const g = sv('g', { class: 'note k-' + kind + bad + (rel.has(t.id) ? ' rel' : ''), 'data-iso-kind': 'note', 'data-k': k, tabindex: '-1', role: 'button', 'aria-label': full, 'data-cut': r.cut ? 1 : 0 });
     g.append(sv('path', { class: 'lead k-' + kind, d: `M${x0},${y + h / 2} h-10` }), sv('rect', { x: x0, y, width: NW, height: h, rx: 3 }));
     r.lines.forEach((line, j) => g.append(sv('text', { x: x0 + 6, y: y + 12 + j * LH }, line)));
     g.append(sv('title', {}, full));
@@ -762,8 +813,8 @@ function isoReticle() {
   ISO.lead = leadLine(r);
   if (ISO.lead) kids.push(sv('path', { class: 'lead', id: 'isolead', d: `M${ISO.lead.slice(0, 2).map(n1)}L${ISO.lead.slice(2).map(n1)}` }));
   if (FUNS[sel]) {
-    const f = FUNS[sel], ctl = CTL[sel];
-    const rows = [(f.status || 'not-run').toUpperCase() + ' · ' + f.behavior.toUpperCase(), (ctl ? ctl.steps.length : 0) + ' STEPS · ' + (ctl ? ctl.calls.length : 0) + ' CALLS · ' + (FEATS[sel] || []).length + ' FEATURES'];
+    const f = FUNS[sel];
+    const rows = [(f.status || 'not-run').toUpperCase() + ' · ' + f.behavior.toUpperCase(), drawnWords(sel)];
     const top = Math.max(4, Math.min(ISO.H - 40, r.y + r.ry + 11));
     rows.forEach((text, i) => { const w = Math.ceil(text.length * (9.5 * CH + 0.57)) + 10, x = Math.max(4, Math.min(ISO.W - w - 4, r.x - w / 2)), y = top + i * 18;
       ISO.strips.push([x, y, x + w, y + 15]);
@@ -782,7 +833,7 @@ function isoLabels() {
   for (const [name, z] of [['promises', 3 * G], ['processes', 2 * G], ['parts', G], ['slab', 0], ['foundation', floorZ('foundation')]]) {
     if (!floorShown(name)) continue; const e = L.ext[name];
     const left = [[e.x0, e.y0], [e.x1, e.y0], [e.x1, e.y1], [e.x0, e.y1]].map(c => toScreen(P(c[0], c[1], z))).reduce((a, b) => a[0] < b[0] ? a : b);
-    add('floor:' + name, FLOOR_NAMES[name], 0, 'flabel', [[8, left[1] - 5, 'start'], [8, left[1] - 19, 'start'], [8, left[1] + 9, 'start']], FLOOR_FULL[name]); Object.assign(out[out.length - 1], { left, brief: FLOOR_NAMES[name].split(' · ')[0] });
+    add('floor:' + name, FLOOR_NAMES[name], 0, 'flabel', [0, -13, 13, -26, 26, -39, 39].map(d => [8, left[1] + 3 + d, 'start']), FLOOR_FULL[name]); Object.assign(out[out.length - 1], { left, brief: FLOOR_NAMES[name].split(' · ')[0] });
   }
   const r = ISO.ring;
   if (sel && r) { const name = FUNS[sel] ? FUNS[sel].name : sel === 'SYS' ? D.project.title : sel.startsWith('ghost:') ? (FACTS[sel.slice(6)] || {}).text : sel.startsWith('process:') ? 'process ' + FUNS[PROCS[sel.slice(8)].entry].name : sel.startsWith('promise:') ? promiseWords(FEATURES[sel.slice(8)]) : sel.slice(sel.indexOf(':') + 1);
@@ -834,17 +885,21 @@ function isoPlace() {
   if (ISO.lvl !== 'far') for (const fn of [...ISO.L.order, ...ISO.L.unreached]) { const f = footOf(fn), [x, y] = toScreen(f.c), rx = f.rx * ISO.k, ry = f.ry * ISO.k; if (x + rx > 0 && x - rx < ISO.W && y + ry > 0 && y - ry < ISO.H) feet.push([x - rx, y - ry, x + rx, y + ry, fn]); }
   if (ISO.openRoom) { const sk = skeleton(ISO.openRoom), u = sk.size * ISO.k; for (const s of sk.steps) { const [x, y] = toScreen(sk.at[s.id]); marks.push([x - u, y - u * 0.8, x + u, y + u * 0.8]); } }
   const meets = (q, list, own = null) => list.some(t => t[4] !== own && q[0] < t[2] && q[2] > t[0] && q[1] < t[3] && q[3] > t[1]);
+  // What a floor's name must never cover: the rooms, cubes and pillars that reach the left margin, and the axes in the corner.
+  const solid = [[8, ISO.H - 54, 62, ISO.H]]; for (const fn of [...ISO.L.order, ...ISO.L.unreached]) for (const key of [fn, 'pillar:' + fn]) { const f = footOf(key), [x, y] = toScreen(f.c), rx = f.rx * ISO.k + 2, ry = f.ry * ISO.k + 2; if (x - rx < 190 && x + rx > 0 && y + ry > 0 && y - ry < ISO.H) solid.push([x - rx, y - ry, x + rx, y + ry]); }
   ISO.hidden = 0;
   for (const it of isoLabels()) {
     let done = false;
     const tries = forms(it).flatMap(text => it.places.map(p => [text, p]));
     for (const [text, p, clear] of it.cls === 'steptext' ? [...tries.map(t => [...t, true]), ...tries] : tries) {
         const q = boxAt(it, text, p); if (!free(it, q)) continue;
+        if (it.cls === 'flabel' && meets([q[0], q[1], q[2] + 16, q[3]], solid)) continue;
         if ((p[2] !== 'middle' || p === it.places[4]) && FUNS[it.key] && it.cls !== 'name' && meets(q, feet, it.key)) continue;
         if (clear && meets(q, marks)) continue;
         const t = sv('text', { class: 'lb ' + it.cls, x: n1(p[0]), y: n1(p[1]), 'text-anchor': p[2], 'data-k': it.key }, text);
         if (text !== it.full) t.append(sv('title', {}, it.full));
-        if (it.left && it.left[0] > q[2] + 4) kids.push(sv('path', { class: 'flabel-line', d: `M${n1(q[2] + 2)},${n1(it.left[1])}H${n1(it.left[0])}` }));
+        // A short tick from the name toward its floor's height, inside the margin.
+        if (it.left) kids.push(sv('path', { class: 'flabel-line', d: `M${n1(q[2] + 2)},${n1(p[1] - 3)}L${n1(q[2] + 14)},${n1(it.left[1])}` }));
         kids.push(t); taken.push(q); done = true; break;
     }
     if (!done) ISO.hidden++;
@@ -932,7 +987,7 @@ function titleOf(key) {
   if (FUNS[key]) return FUNS[key].name + (ISO.L.cubes[key] ? ' · reached by no process' : '') + ' · ' + (FUNS[key].status || 'not-run') + ' · ' + FUNS[key].behavior + (doesIO(key) ? ' · does IO' : '');
   if (ISO.steps[key]) return hoverText(key.split(':')[0], ISO.steps[key].step);
   const kind = ISO.kinds[key], id = key.slice(key.indexOf(':') + 1);
-  if (kind === 'pillar') return FUNS[id].name + ' · ' + (FUNS[id].status || 'not-run');
+  if (kind === 'pillar') { const r = PROOFROW[id]; return FUNS[id].name + ' · ' + (r ? UNITS[r].cells[1].replace(/`/g, '') : FUNS[id].status || 'not-run'); }
   if (kind === 'machine') return ISO.L.machines.find(m => m.name === id).origin + ' · ' + id;
   if (kind === 'ghost') return FACTS[id].text.slice(0, 220);
   if (kind === 'process') return 'process ' + FUNS[PROCS[id].entry].name + ' (' + PROCS[id].kind + ')';
@@ -945,7 +1000,7 @@ function isoRebuild(fit) { const rel = ISO.k / ISO.kFit; isoBuild(); isoFit(); i
 function isoLoad() { if (!$('isosvg')) return; ISO.focus = null; ISO.lastSel = selKey(); isoBuild(); isoFit(); isoSelect(); }
 // For checks: every element's place in picture coordinates, in a fixed order, drawn at this level or not.
 function isoDump() { const out = []; for (const k of Object.keys(ISO.kinds).sort()) { const a = anchorOf(k); out.push([k, ISO.kinds[k], a ? [n1(a[0]), n1(a[1])] : null]); } return out; }
-window.rad2vIso = { dump: isoDump, state: () => ISO, level: isoLevel, fit: isoFit, go: isoGo, settle: isoPlace, zoomAt, activate };
+window.rad2vIso = { drawn: drawnIn, path: pathRooms, foot: footOf, screen: toScreen, dump: isoDump, state: () => ISO, level: isoLevel, fit: isoFit, go: isoGo, settle: isoPlace, zoomAt, activate };
 """
 
 LEGEND = """
@@ -966,7 +1021,7 @@ LEGEND = """
 <tr><td>Small dashed cubes behind a room</td><td>Ambiguous calls and opaque steps: not known statically</td></tr>
 <tr><td>Floating cubes beside the stack</td><td>Parts no process reaches</td></tr>
 <tr><td>Notes at the right margin</td><td>The selected part's features, each a link to its sentence; hover or Tab to one for its full text and fact ids</td></tr>
-<tr><td>Ring and glyph strips</td><td>The selection, its status and counts</td></tr>
+<tr><td>Ring and glyph strips</td><td>The selection, its status, and how many steps, ends, calls and error exits its room draws</td></tr>
 </tbody></table>
 <p><strong>Channels.</strong> Shape is kind. Line style is status: <span class="sw"></span> solid = verdict,
 <span class="sw" style="border-style:dotted"></span> dotted = not run, <span class="sw" style="border-style:dashed"></span> dashed = assumed or not known statically.

@@ -28,7 +28,7 @@ ad2v view cat.ad2v
 ```
 
 (The `.rad2v` and `.ad2v` written inside `fixtures/` are git-ignored. The two results are committed
-as `examples/ad2v/cat.ad2v`, 458,752 bytes, and `examples/ad2v/vec.ad2v`, 512,000 bytes, both
+as `examples/ad2v/cat.ad2v`, 462,848 bytes, and `examples/ad2v/vec.ad2v`, 516,096 bytes, both
 under 1 MB.)
 
 It emits, from the viz file alone: a `module` node per source file; a `function` node per function
@@ -46,7 +46,7 @@ said something no fact backs. They return when ad2v has a branch kind.
 | Gate | Result | Numbers |
 |---|---|---|
 | B1 | **Pass** | `ad2v extract --extractor rattle` on `fixtures/standalone/cat`: 10 nodes, 12 edges, 1 workflow; on `vec`: 30 nodes, 40 edges, 7 workflows (1 system, 1 container, 4 components, 2 modules, 12 functions, 3 loops, 7 cli_commands), rerun in P5 (P4, with branches: 12 / 14 and 32 / 42). `ad2v validate`: both "conforms to ad2v format 0.7". Conformance kit (`ad2v extractor check rattle --fixture …`): **8 / 8 checks pass** on each (api handshake, runs clean, determinism incl. CRLF+BOM copy, id stability 10 / 30 ids, 0 lost, schema, file access 0 violations, side effects none, declared kinds). |
-| B2 | **Pass** (P4; pictures not retaken in P5) | `ad2v view` served each file on 127.0.0.1; headless Chrome screenshots: `docs/img/ad2v-cat.png` (crate `cat`, `src`, `main.rt`, rooms `main`, `copy`, `write_all`, call arcs), `docs/img/ad2v-vec.png` (crates `app` and `vec` with aggregated call arcs at system zoom). |
+| B2 | **Pass** (pictures retaken in P6 from the current files) | `ad2v view` served each file on 127.0.0.1; headless Chrome screenshots: `docs/img/ad2v-cat.png` (crate `cat`, `src`, `main.rt`, rooms `main`, `copy`, `write_all`, call arcs), `docs/img/ad2v-vec.png` (crates `app` and `vec` with aggregated call arcs at system zoom). |
 | B3 | **Pass** | "Replay a workflow… → main main", detail slider at its finest level, ⏭ four times: cat replays **4/4** steps (port, `main`, `main → copy`, `copy → write_all`; `docs/img/ad2v-cat-replay.png`); vec replays **8** steps (`main`, `Node::new`, `Vec::new`, …; `docs/img/ad2v-vec-replay.png`, at step 4/8). |
 | B4 | **Pass** | The table below covers every fact kind and status of the viz file. |
 | B5 | **Pass** | Two lists below. |

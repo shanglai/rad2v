@@ -44,6 +44,7 @@ def story_main(arguments=None):
     options.add_argument("--evidence")
     options.add_argument("--readme")
     options.add_argument("--rattle")
+    options.add_argument("--variant", action="store_true", help="as for `rad2v build`")
     options.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1))
     options.add_argument("--llm", default="")
     options.add_argument("--budget", type=float, default=0.25)
@@ -54,13 +55,8 @@ def story_main(arguments=None):
         data = pack.read_pack(given.source)
         print(write_text(given.out, markdown.render(data, given.provider)))
         return 0
-    built = pack.build(given.source, given.evidence, given.rattle, given.jobs, given.readme)
-    model = None
-    llm = [it for it in given.llm.split(",") if it]
-    if llm:
-        from . import wording
-        model = wording.model_sections(built, llm, given.cache, given.budget)
-    data = built.to_pack(model)
+    built = pack.build(given.source, given.evidence, given.rattle, given.jobs, given.readme, given.variant)
+    data = built.to_pack(*pack.worded(built, given))
     os.makedirs(given.out, exist_ok=True)
     name = os.path.join(given.out, f"{data['project']['title']}.rad2v")
     pack.write_pack(data, name, given.gzip)

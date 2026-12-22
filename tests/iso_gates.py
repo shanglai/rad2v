@@ -7,6 +7,8 @@
     python -m tests.iso_gates labels [PROJECT ..] # P5 R3: overlaps, leaders, cut notes, the name and the ring
     python -m tests.iso_gates column [PROJECT ..] # P5 R4: clipped controls and nodes at four window widths
     python -m tests.iso_gates linking [PROJECT .] # P4 Q3: link counts between the map and the other panes
+    python -m tests.iso_gates views [PROJECT ...] # P6 N4: rooms cut at middle, strip counts, floor names, machine names
+    python -m tests.iso_gates views PAGE.html ... # the same, on any written page; --turns=[0] for one rotation
     python -m tests.iso_gates size                # page sizes, network requests, CSP
     python -m tests.iso_gates perf PAGE [...]     # load, and scripted pan, zoom and select timings; run it alone
 
@@ -338,6 +340,60 @@ def perf(b, pages):
     return found
 
 
+# P6 N4. Every room in turn at the middle level's default view, in the four rotations; then, over all three
+# levels, the strip against the marks in the document (their path subpaths), and floor names against rooms and pillars.
+VIEWS = """(async () => {
+  const out = {rooms: 0, views: 0, cut: [], outside: 0, whole: 0, strips: [], names: [], shown: 0, hidden: 0, levels: {}, machines: []};
+  const subpaths = (g, sel) => [...(g ? g.querySelectorAll(sel) : [])].reduce((n, p) => n + (p.getAttribute('d').match(/M/g) || []).length, 0);
+  const fns = [...ISO.L.order, ...ISO.L.unreached]; out.rooms = fns.length;
+  const box = (fn) => { const f = rad2vIso.foot(fn), [x, y] = rad2vIso.screen(f.c), rx = f.rx * ISO.k, ry = f.ry * ISO.k; return [x - rx, y - ry, x + rx, y + ry]; };
+  const floorNames = (where) => { const solid = fns.flatMap(fn => [[fn, box(fn)], ['pillar:' + fn, box('pillar:' + fn)]]), names = [...document.querySelectorAll('#isolabels .flabel')], svg = document.getElementById('isosvg').getBoundingClientRect();
+    out.shown += names.length; out.hidden += 5 - names.length;
+    for (const n of names) { const r = n.getBoundingClientRect(), q = [r.left - svg.left, r.top - svg.top + 2, r.right - svg.left, r.bottom - svg.top - 2];
+      for (const [k, b] of solid) if (q[0] < b[2] && q[2] > b[0] && q[1] < b[3] && q[3] > b[1]) out.names.push(where + ' ' + n.textContent + ' over ' + k); } };
+  for (const m of ISO.L.machines) out.machines.push(m.name);
+  for (let turn = 0; turn < 4; turn++) {
+    if (!TURNS.includes(turn)) { document.getElementById('iso-right').click(); continue; }
+    for (const fn of fns) {
+      rad2vIso.activate(fn); rad2vIso.go('middle'); rad2vIso.settle(); out.views++;
+      const lvl = rad2vIso.level().name; out.levels[lvl] = (out.levels[lvl] || 0) + 1; let all = true;
+      for (const k of rad2vIso.path(fn)) { const b = box(k), inside = b[0] >= -0.5 && b[1] >= -0.5 && b[2] <= ISO.W + 0.5 && b[3] <= ISO.H + 0.5, away = b[2] <= 0 || b[0] >= ISO.W || b[3] <= 0 || b[1] >= ISO.H;
+        if (away) { out.outside++; all = false; } else if (!inside) { out.cut.push(turn + ' ' + fn + ' cuts ' + k); all = false; } }
+      if (all) out.whole++;
+      floorNames('middle ' + turn + ' ' + fn);
+      if (turn === 0) {
+        const g = ISO.sil[fn], m = ISO.mini[fn], strip = [...document.querySelectorAll('#isoret .glyphs text')].map(t => t.textContent)[1];
+        const n = {STEP: subpaths(g, '.plain') + subpaths(g, '.open') + subpaths(g, '.opaque'), END: subpaths(g, '.out'), CALL: subpaths(m, '.dots'), 'ERROR EXIT': subpaths(g, '.errx')};
+        const say = g.querySelector('.nobody') ? 'NO BODY READ' : Object.entries(n).filter(([k, v]) => v || k !== 'ERROR EXIT').map(([k, v]) => v + ' ' + k + (v === 1 ? '' : 'S')).join(' · ');
+        if (say !== strip) out.strips.push(fn + ': drawn ' + say + ', strip ' + strip);
+        rad2vIso.go('near'); rad2vIso.settle(); floorNames('near ' + fn);
+      }
+    }
+    rad2vIso.fit(); rad2vIso.settle(); floorNames('far ' + turn);
+    document.getElementById('iso-right').click();
+  }
+  return JSON.stringify(out);
+})()"""
+
+
+def views(b, projects, turns="[0,1,2,3]"):
+    """`turns`: which rotations, so that a large page's four can run side by side."""
+    found = {}
+    for project in projects:
+        path = os.path.abspath(project) if project.endswith(".html") else page(project)
+        b.open(path)
+        got = json.loads(b.js(VIEWS.replace("TURNS", turns)))
+        items = {it["item"] for it in b.js("D.signals.functions")} | {it["subject"] for it in b.js("D.signals.facts.filter(f => f.kind === 'status' && f.subject)")}
+        ids = {it.split("|", 1)[-1] for it in items if "|" in it and "-" in it.split("|", 1)[-1]}
+        got["machine_names_that_are_ids"] = [it for it in got["machines"] if it in ids or re.search(r"(^|-)impl-", it)]
+        got["machines"] = len(got["machines"])
+        got["ok"] = not (got["cut"] or got["strips"] or got["names"] or got["machine_names_that_are_ids"])
+        for key in ("cut", "strips", "names"):
+            got[key + "_count"], got[key] = len(got[key]), got[key][:6]
+        found[os.path.basename(project)] = got
+    return found
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     gate, rest = sys.argv[1], sys.argv[2:]
@@ -348,7 +404,7 @@ def main():
     try:
         result = {"shots": lambda: shots(b, os.path.join(ROOT, "docs", "img") if keep else folder or os.path.join(ROOT, "out", "img"), keep),
                   "rooms": lambda: rooms(b, names), "fit": lambda: fit(b, names), "labels": lambda: labels(b, names),
-                  "column": lambda: column(b, names, folder), "linking": lambda: linking(b, names), "size": lambda: size(b),
+                  "column": lambda: column(b, names, folder), "linking": lambda: linking(b, names), "size": lambda: size(b), "views": lambda: views(b, [it for it in rest if it in PROJECTS or it.endswith(".html")] or names, *[it[8:] for it in rest if it.startswith("--turns=")]),
                   "perf": lambda: perf(b, [os.path.abspath(p) for p in rest] or [page("vec")])}[gate]()
     finally:
         b.close()

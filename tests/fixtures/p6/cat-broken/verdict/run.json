@@ -1,0 +1,35 @@
+{
+ "command": [
+  "bazel",
+  "build",
+  "--color=no",
+  "--curses=no",
+  "--noshow_progress",
+  "--keep_going",
+  "--build_event_json_file=/home/builder/evidence/standalone-cat/variants/308/bep.json",
+  "//:cat"
+ ],
+ "cwd": "~/standalone/cat",
+ "edited": [
+  "src/main.rt"
+ ],
+ "exit": 1,
+ "kind": "variant-build",
+ "project": "standalone-cat",
+ "seconds": 2.421,
+ "started": "2026-12-21T03:14:39Z",
+ "targets": [
+  "//:cat"
+ ],
+ "timed_out": false,
+ "variant": {
+  "expected": "fails",
+  "index": 308,
+  "outside": [],
+  "problem": null,
+  "reasons": [
+   "abort-allowed"
+  ],
+  "title": "aborting after an error"
+ }
+}

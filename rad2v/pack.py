@@ -25,13 +25,14 @@ from . import __version__, antt_words, control, meaning, metrics
 from . import story as story_module
 from . import templates as tpl
 from .extract import Extraction
+from .proof import ProofView
 from .story import Story, dependency_folders, short
 from .workspace import Workspace, find_rattle, find_workspace
 
-FORMAT = "rad2v/0.2"
+FORMAT = "rad2v/0.3"
 FUNCTION_KINDS = ("fn", "async fn", "asm fn")
 story_module.PREFIXES.update({"control": "X", "value": "V"})
-FACT_ORDER = "ACMDSFKRXVG"
+FACT_ORDER = "ACMDSFKRXVGQ"
 
 # How a clause's kind leads its words, in plain English.
 CLAUSE_LEADS = {
@@ -58,7 +59,7 @@ def code(text):
     return f"{fence}{pad}{text}{pad}{fence}"
 
 
-class Pack(Story):
+class Pack(ProofView, Story):
     """Builds the signals, insights and rendering units of one project."""
 
     def __init__(self, extraction, facts, status, project, readme=None):
@@ -640,7 +641,7 @@ class Pack(Story):
         for ident in axes:
             found.append(self.feature(fn, "may", self.reading(ident), f"rule `{self.value_of(ident, 'rule')}`", [ident], "template", status,
                                       [self.value_of(ident, "template") or ""]))
-        found.append(self.feature(fn, "status", self.reading(sid), self.value_of(sid, "evidence") or "no evidence", [sid],
+        found.append(self.feature(fn, "status", self.reading(sid), "the build's evidence, under Proof", [sid],
                                   "template", status, [self.facts_of_value(sid, "template")]))
         return found
 
@@ -660,7 +661,7 @@ class Pack(Story):
                     if target not in self.made_of[item]:
                         self.made_of[item].append(target)
                     self.called_by.setdefault(target, []).append((item, call, ids[call["id"]]))
-        self.tree = {"system": "SYS", "processes": []}
+        self.tree, self.leaf_items = {"system": "SYS", "processes": []}, {}
         for process in self.processes:
             order, waiting = [], [process["item"]]
             while waiting:
@@ -680,7 +681,7 @@ class Pack(Story):
                 for call in sk["calls"]:
                     target = self.call_target(item, call)
                     if target and target not in self.part_items and target in self.items and not self.is_constructor(item, call):
-                        key = (self.fid(item), self.items[target]["path"], self.origin(target))
+                        key = (self.fid(item), self.leaf_name(target), self.origin(target))
                         if key not in leaves:
                             leaves.append(key)
             self.tree["processes"].append({
@@ -690,6 +691,14 @@ class Pack(Story):
             })
         reached = {it for p in self.tree["processes"] for it in p["parts"]}
         self.tree["unreached"] = [self.fid(it) for it in self.part_items if self.fid(it) not in reached]
+
+    def leaf_name(self, target):
+        """A library or dependency function's source name; with its crate when another has the same name."""
+        name = self.name(target)
+        if self.leaf_items.setdefault(name, target) != target:
+            name = f"{name} ({self.items[target]['crate']})"
+            self.leaf_items[name] = target
+        return name
 
     # The documents
 
@@ -1008,34 +1017,6 @@ class Pack(Story):
         reading = tpl.render("part.summary", name=name, calls=calls_text, ends=ends_text)
         return reading, cids + eids
 
-    def proof_view(self):
-        self.doc("proof")
-        rule = self.rule_fact("status.grain", "`verdict` is a crate-level fact: a crate's verdict build proves the crate. A failure "
-                              "belongs to a function only when the compiler names it; otherwise to the crate.", "rad2v/ingest.py")
-        self.p("A proof is per crate: a function shows `verdict` when its crate's verdict build succeeded.", [rule])
-        for crate in self.scope:
-            cid = self.crate_status_fact(crate)
-            self.h(f"Crate `{crate}`", 3, node=f"crate:{crate}", anchor=f"crate-{crate}")
-            self.p(self.reading(cid) + (" " + self.value_of(cid, "evidence") if self.value_of(cid, "evidence") else ""), [cid], nodes=[f"crate:{crate}"])
-            rows = []
-            for item in self.part_items:
-                if self.items[item]["crate"] != crate:
-                    continue
-                sid = self.status_fact(item)
-                rows.append(([code(self.name(item)), code(self.value_of(sid, "value")), self.value_of(sid, "evidence") or ""],
-                             [self.fid(item), sid], [], [self.fid(item)]))
-            self.table(["Function", "Status", "Evidence"], rows)
-        outside = []
-        for process in self.tree["processes"]:
-            for leaf in process["leaves"]:
-                if leaf["origin"] == "library" and leaf["name"] not in outside:
-                    outside.append(leaf["name"])
-        if outside:
-            library = [it for it in self.items if self.items[it]["path"] in outside and self.origin(it) == "library"]
-            ids = [self.status_fact(it) for it in sorted(library)][:40]
-            self.p("Rattle's library: rad2v reads its contracts, not its proof status. The processes call: " +
-                   ", ".join(f"`{it}`" for it in outside) + ".", ids)
-
     def look_view(self):
         self.doc("look")
         prompts = sorted((it for it in self.data["review_prompts"] if it["crate"] in self.scope),
@@ -1088,13 +1069,14 @@ class Pack(Story):
             ("howto.views", "The story, top-down, says what the system does and walks each process part by part; the parts view gives each "
              "function's features, contract, calls and ends as tables."),
             ("howto.ids", "Every sentence and row ends with fact ids: A author's comment, C clause, M mark, D definition, S status, F function, "
-             "K crate, R derived by a rule, X control (the body's code), V value or data flow, G a rule of rad2v. The fact index lists them."),
+             "K crate, R derived by a rule, X control (the body's code), V value or data flow, G a rule of rad2v, Q a quote of Rattle's authors about the tool. The fact index lists them."),
             ("howto.words", "A feature says where its words come from: template (a fixed pattern on the fact's content), author's words "
              "(a comment, which nothing checks), model-worded (a language model's wording, checked for ids and contradictions), or original."),
             ("howto.code", "Conditions, values and expressions from the source are quoted as code, never paraphrased. A value known only at run "
              "time is said to be so."),
             ("howto.proof", "Proved? is the function's status: `verdict` means its crate's verdict build succeeded. Code facts (X, V) say what "
-             "the body does; the proof says the body meets the contract."),
+             "the body does; the proof says the body meets the contract. The Proof tab says it in plain words: what was checked, what that means "
+             "for each function and what is not claimed, what the proof rests on, and what it does not tell you."),
             ("howto.limits", "rad2v infers no types and does not track aliases, fields, references or flow between functions; an "
              "ambiguous call may hide steps."),
         ]
@@ -1134,7 +1116,7 @@ class Pack(Story):
 
     # The viz file
 
-    def to_pack(self, model=None):
+    def to_pack(self, model=None, prose_checks=()):
         files = sorted({f["source"]["file"] for f in self.facts if f.get("source") and f["source"].get("file")}
                        | {self.items[it]["file"] for it in self.part_items})
         index = {path: n for n, path in enumerate(files)}
@@ -1146,7 +1128,7 @@ class Pack(Story):
             if source.get("file"):
                 row["at"] = [index[source["file"]], source.get("line")]
             for key in ("original", "rule", "value", "subject", "evidence", "steps", "basis", "fn", "ref", "call_fact", "target",
-                        "end_kind", "depth", "logic", "cut", "grain", "origin", "form", "clause_kind", "definitions", "options", "name", "place"):
+                        "end_kind", "code", "depth", "logic", "cut", "grain", "origin", "form", "clause_kind", "definitions", "options", "name", "place"):
                 value = f.get(key)
                 if value not in (None, "", [], {}):
                     row[key] = value
@@ -1202,7 +1184,7 @@ class Pack(Story):
             "signals": {"facts": facts, "functions": functions, "control": control_out},
             "insights": {"parts": parts, "features": self.features, "tree": self.tree, "findings": self.findings},
             "renderings": {"units": self.units, "documents": self.docs},
-            "prose_checks": [],
+            "prose_checks": list(prose_checks),
         }
         if model:
             data["model"] = model
@@ -1266,17 +1248,30 @@ def read_pack(path):
     return data
 
 
-def build(project, evidence=None, rattle=None, jobs=4, readme=None):
+def build(project, evidence=None, rattle=None, jobs=4, readme=None, variant=False):
     root = find_workspace(project)
     workspace = Workspace(root, rattle or find_rattle(root))
     shallow = [workspace.full(it) for it in dependency_folders(workspace, project)]
     extraction = Extraction(workspace, [project], jobs=jobs, shallow=shallow)
     facts = extraction.run()
     from . import ingest
-    status = ingest.ingest(evidence, facts) if evidence else None
+    status = ingest.ingest(evidence, facts, variant) if evidence else None
     if readme:
         readme = workspace.relative(os.path.abspath(readme))
     return Pack(extraction, facts, status, project, readme=readme).run()
+
+
+def worded(pack, given):
+    """The `model` and `prose_checks` sections, if `--llm` asks for wording: the text, then its claims checked."""
+    llm = [it for it in given.llm.split(",") if it]
+    if not llm:
+        return None, []
+    from . import claims, wording
+    model, checks = wording.model_sections(pack, llm, given.cache, given.budget), []
+    if model:
+        checks = claims.check_sections(pack.to_pack(), model, given.cache, given.budget, os.environ, wording.model_features.clients)
+    print(wording.ledger(), file=sys.stderr)
+    return model, checks
 
 
 def main(arguments=None):
@@ -1286,19 +1281,16 @@ def main(arguments=None):
     options.add_argument("--out", required=True, help="the viz file to write, such as cat.rad2v")
     options.add_argument("--gzip", action="store_true", help="write it gzip-compressed")
     options.add_argument("--readme", help="a README above the project to quote (by default only the project's own README is read)")
+    options.add_argument("--variant", action="store_true", help="PROJECT is the edited copy that a captured variant build was about: read that build as its verdict build")
     options.add_argument("--rattle", help="Rattle's `rattle/` folder, if rad2v can't find it")
     options.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1))
     options.add_argument("--llm", default="", help="providers that word features no template or comment words: anthropic, google (Gemini API key) or vertex (Vertex AI, global only)")
     options.add_argument("--budget", type=float, default=0.25, help="USD per provider for --llm")
     options.add_argument("--cache", default="out/llm_cache")
     given = options.parse_args(arguments)
-    pack = build(given.project, given.evidence, given.rattle, given.jobs, given.readme)
-    model = None
-    llm = [it for it in given.llm.split(",") if it]
-    if llm:
-        from . import wording
-        model = wording.model_sections(pack, llm, given.cache, given.budget)
-    write_pack(pack.to_pack(model), given.out, given.gzip)
+    pack = build(given.project, given.evidence, given.rattle, given.jobs, given.readme, given.variant)
+    model, checks = worded(pack, given)
+    write_pack(pack.to_pack(model, checks), given.out, given.gzip)
     print(given.out)
     return 0
 

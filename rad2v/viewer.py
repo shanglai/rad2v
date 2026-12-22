@@ -64,10 +64,13 @@ pre { background:var(--code); padding:.5rem; border-radius:6px; overflow:auto; f
 .chips { display:inline-flex; flex-wrap:wrap; gap:3px; margin-left:4px; vertical-align:baseline; }
 .chip { display:inline-block; font:11px/1.3 ui-monospace, Consolas, monospace; background:var(--chip); color:var(--chipink); padding:0 4px; border-radius:8px; cursor:pointer; border:none; }
 .src { font-size:.72rem; color:var(--muted); margin-left:4px; border:1px solid var(--line); border-radius:6px; padding:0 4px; }
+.src.unsure { color:var(--assumed); border-color:var(--assumed); }
 .src.model { color:var(--end); border-color:var(--end); }
 table { border-collapse:collapse; margin:.3rem 0 .6rem; font-size:.82rem; width:100%; }
 th, td { border:1px solid var(--line); padding:.2rem .35rem; vertical-align:top; text-align:left; }
 th { background:var(--code); font-weight:600; }
+details.fold { margin:.4rem 0; color:var(--muted); }
+details.fold summary { cursor:pointer; }
 caption { text-align:left; font-weight:600; font-size:.8rem; color:var(--muted); padding:.2rem 0; }
 #right { display:grid; grid-template-rows:42% 58%; min-height:0; }
 .pane { position:relative; min-height:0; display:flex; flex-direction:column; }
@@ -108,7 +111,7 @@ SCRIPT = r"""
 'use strict';
 let D = null, UNITS = {}, FACTS = {}, FUNS = {}, FEATURES = {}, CTL = {};
 // Indexes from an id to what it names, so that a selection never scans the whole file.
-let ITEMFN = {}, PROCS = {}, FEATS = {}, IOFNS = new Set(), ABOUT = {}, DOCEL = {}, MARKED = { ids: [], els: [] };
+let ITEMFN = {}, PROCS = {}, FEATS = {}, IOFNS = new Set(), ABOUT = {}, PROOFROW = {}, DOCEL = {}, MARKED = { ids: [], els: [] };
 let state = { tab: 'topdown', part: null, fn: null, process: null, unit: null, step: null, walk: [], at: -1 };
 const $ = (id) => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
@@ -157,7 +160,9 @@ function load(data) {
   UNITS = D.renderings.units; FACTS = {}; FUNS = {}; FEATURES = {}; CTL = D.signals.control || {};
   for (const f of D.signals.facts) FACTS[f.id] = f;
   for (const f of D.signals.functions) FUNS[f.id] = f;
-  ITEMFN = {}; PROCS = {}; FEATS = {}; IOFNS = new Set(); ABOUT = {}; MARKED = { ids: [], els: [] };
+  ITEMFN = {}; PROCS = {}; FEATS = {}; IOFNS = new Set(); ABOUT = {}; PROOFROW = {}; MARKED = { ids: [], els: [] };
+  // The Proof tab has one row per function: what is proved about it, in plain words.
+  for (const b of D.renderings.documents.proof || []) if (b.t === 'table') for (const r of b.rows) PROOFROW[UNITS[r].nodes[0]] = r;
   for (const f of D.signals.functions) ITEMFN[f.item] = f.id;
   for (const f of D.insights.features) { FEATURES[f.id] = f; (FEATS[f.part] = FEATS[f.part] || []).push(f); }
   for (const p of D.insights.tree.processes) PROCS[p.id] = p;
@@ -196,7 +201,8 @@ function unitEl(id, tag) {
   (DOCEL[id] = DOCEL[id] || []).push(node);
   const worded = modelText(u);
   node.append(inline(worded ? worded.text : (u.text || '')));
-  if (worded) node.append(el('span', { class: 'src model', title: 'worded by ' + worded.model + '; checked only for citations and contradictions' }, 'model-worded · ' + worded.provider));
+  if (worded) node.append(el('span', { class: 'src model', title: 'worded by ' + worded.model + '; checked for citations, contradicting words and claims against the facts; not proved' }, 'model-worded · ' + worded.provider));
+  if (worded && worded.unsure.length) node.append(el('span', { class: 'src unsure', title: worded.unsure.join('\n') }, worded.unsure.length + ' sentence(s) not established by the facts cited'));
   if (u.source === 'author') node.append(el('span', { class: 'src', title: "the author's words: nothing checks them" }, "author's words"));
   node.append(chips(worded ? [...new Set([...(u.ids || []), ...worded.ids])] : u.ids));
   node.addEventListener('click', () => selectUnit(id, true));
@@ -218,7 +224,7 @@ function renderDoc(key) {
       if (!list) { list = el('ul'); box.append(list); }
       list.append(unitEl(b.u, 'li'));
     } else if (b.t === 'p') {
-      box.append(unitEl(b.u, 'p'));
+      if (b.fold) { const d = el('details', { class: 'fold' }, el('summary', {}, b.fold), unitEl(b.u, 'p')); box.append(d); } else box.append(unitEl(b.u, 'p'));
     } else if (b.t === 'code') {
       const pre = el('pre', {}, b.text); box.append(pre); box.append(chips(b.ids));
     } else if (b.t === 'table') {
@@ -714,7 +720,8 @@ function modelText(u) {
   if (!row || row.verdict !== 'accepted' || u.text === undefined) return null;
   const feature = FEATURES[u.label]; const own = feature ? feature.text.replace(/\.$/, '') : '';
   const text = own && u.text.includes(own) ? u.text.replace(own, row.text.replace(/\.$/, '')) : u.text + ' Model-worded: ' + row.text;
-  return { text, ids: row.ids || [], provider: state.model, model: section.model };
+  const unsure = (D.prose_checks || []).filter(c => c.provider === state.model && c.feature === u.label && c.verdict === 'not-established').map(c => c.sentence);
+  return { text, unsure, ids: row.ids || [], provider: state.model, model: section.model };
 }
 function setTheme(dark) {
   document.documentElement.classList.toggle('dark', dark);

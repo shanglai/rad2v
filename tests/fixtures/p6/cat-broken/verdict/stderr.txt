@@ -1,0 +1,19 @@
+INFO: Invocation ID: 08c39699-37e5-4058-9853-c5dcb411c1b6
+INFO: Analyzed target //:cat (0 packages loaded, 0 targets configured).
+ERROR: /home/builder/standalone/cat/BUILD.bazel:9:14: Checking the theorem of //:cat failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _binary rule target //:cat) bazel-out/k8-fastbuild/bin/external/rattle+/rattle theorem --crate-name cat --output bazel-out/k8-fastbuild/bin/cat.theorem --threads 12 --logic-hashes ... (remaining 115 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: missing field(s) of `main-needs`: abort-allowed
+  --> proofs/Lib.antt:73:8
+   |
+73 | main = record {
+   |        ^^^^^^^^
+
+found 1 error
+INFO: Found 1 target...
+Target //:cat failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 2.358s, Critical Path: 2.09s
+INFO: 4 processes: 2 internal, 2 processwrapper-sandbox.
+ERROR: Build did NOT complete successfully
+INFO: Build Event Protocol files produced successfully.

@@ -20,7 +20,7 @@ from .extract import discover, label_package
 ENTRY_KINDS = ("main", "pub fn")
 PREFIXES = {
     "comment": "A", "clause": "C", "mark": "M", "definition": "D", "status": "S", "function": "F",
-    "derived": "R", "crate": "K", "rule": "G",
+    "derived": "R", "crate": "K", "rule": "G", "toolchain": "Q",
 }
 
 
@@ -333,7 +333,12 @@ class Story:
         fields = {"name": name, "crate": row["crate"]}
         if value == "not-run":
             fields["reason"] = row["reason"]
-        reading = tpl.render(f"status.{value}", **fields)
+        template = f"status.{value}"
+        named = self.named_in(row["crate"]) if value == "build-failed" else []
+        if named:
+            template += ".named" if item in named else ".other"
+            fields.update(code=row.get("code"), names=", ".join(f"`{self.name(it)}`" for it in named[:3]) + (f" and {len(named) - 3} more" if len(named) > 3 else ""))
+        reading = tpl.render(template, **fields)
         if origin == "dependency":
             reading = tpl.render("status.dependency", name=name, crate=row["crate"]) + " " + reading
         evidence = None
@@ -341,14 +346,19 @@ class Story:
             at = f", line {row['line']}" if row["line"] else ""
             evidence = tpl.render("evidence", file=row["file"], at=at, sha=row["sha256"][:12], command=short(row["command"] or "", 400),
                                   exit=row["exit"])
-            if row["place"]:
+            if row["place"] and (value != "build-failed" or item in named):
                 evidence += " " + tpl.render("evidence.place", place=row["place"], name=name, file=self.items[item]["file"],
                                              line=self.items[item]["line"])
         else:
             evidence = tpl.render("evidence.none", reason=(row.get("reason") or "the ingest found no evidence file for it").rstrip("."))
-        return self.fact("status", f"status:{item}", tpl.STATUS, f"status.{value}", reading, subject=item, value=value,
+        return self.fact("status", f"status:{item}", tpl.STATUS, template, reading, subject=item, value=value, code=row.get("code"),
                          evidence=evidence, evidence_row={k: row[k] for k in ("run", "file", "sha256", "line", "detail", "place", "exit", "command")},
-                         grain="crate" if value in ("verdict", "build-failed") else "function", origin=origin)
+                         grain="crate" if value in ("verdict", "build-failed") and item not in named else "function", origin=origin)
+
+    def named_in(self, crate):
+        """The crate's functions that an error of its build names, in the order of the errors."""
+        run = (self.crate_status.get(crate) or {}).get("run")
+        return list(dict.fromkeys(it["item"] for it in self.named if it["crate"] == crate and it["item"] and it["run"] == run))
 
     def crate_status_fact(self, crate):
         row = self.crate_status.get(crate)
@@ -371,7 +381,7 @@ class Story:
                                   exit=run.get("exit"))
         else:
             evidence = tpl.render("evidence.none", reason=(row["detail"] or "the ingest found no evidence file for it").rstrip("."))
-        return self.fact("status", f"crate_status:{crate}", tpl.STATUS, template, reading, subject=crate, value=outcome,
+        return self.fact("status", f"crate_status:{crate}", tpl.STATUS, template, reading, subject=crate, value=outcome, code=row.get("code"),
                          evidence=evidence, evidence_row={k: row[k] for k in ("run", "file", "sha256", "line", "detail", "place")})
 
     def rule_fact(self, key, text, source):
@@ -396,6 +406,6 @@ class Story:
 
 
 def fact_order(ident):
-    return ("ACMDSFKRG".index(ident[0]), int(ident[1:]))
+    return ("ACMDSFKRGQ".index(ident[0]), int(ident[1:]))
 
 

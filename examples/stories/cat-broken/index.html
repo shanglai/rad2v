@@ -1,0 +1,1788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rad2v: cat-broken</title>
+<style>
+:root { --bg:#fbfaf7; --panel:#ffffff; --ink:#1d1d1b; --muted:#5d5d58; --line:#d9d6cf; --accent:#2f5d8a;
+  --code:#f0eee8; --proved:#2e7d4f; --assumed:#a86b00; --failed:#b3261e; --notrun:#7b7b76; --library:#2f5d8a;
+  --focus:#e0a000; --sel:#fff1c2; --selline:#c98a00; --chip:#e9eef4; --chipink:#2f4f6f; --end:#7a3e9d; --err:#b3261e; }
+:root.dark { --bg:#0b1628; --panel:#0f1d34; --ink:#e3eefa; --muted:#9db3cc; --line:#27405f; --accent:#8fd0f5;
+  --code:#16294a; --proved:#6cd39a; --assumed:#e0aa45; --failed:#f08a80; --notrun:#9aa6b4; --library:#8fd0f5;
+  --focus:#ffcc4d; --sel:#3d3512; --selline:#ffcc4d; --chip:#1b3150; --chipink:#b8d8f2; --end:#c79be6; --err:#f08a80; }
+* { box-sizing:border-box; }
+html, body { height:100%; }
+body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { display:flex; gap:.8rem; align-items:center; justify-content:space-between; padding:.45rem .9rem; border-bottom:1px solid var(--line); background:var(--panel); height:50px; }
+header h1 { font-size:1.05rem; margin:0; white-space:nowrap; }
+header p { margin:0; color:var(--muted); font-size:.78rem; }
+.tools { display:flex; gap:.4rem; align-items:center; }
+button, label.button { font:inherit; font-size:.85rem; color:inherit; background:none; border:1px solid var(--line); border-radius:6px; padding:.15rem .55rem; cursor:pointer; }
+button:focus-visible, [tabindex]:focus-visible { outline:3px solid var(--focus); outline-offset:1px; }
+input[type=file] { display:none; }
+main { display:grid; grid-template-columns:minmax(340px, 44%) 1fr; height:calc(100vh - 50px); }
+#left { display:flex; flex-direction:column; border-right:1px solid var(--line); min-height:0; }
+#tabs { display:flex; gap:2px; padding:.35rem .5rem 0; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+#tabs button { border:1px solid var(--line); border-bottom:none; border-radius:6px 6px 0 0; padding:.2rem .6rem; }
+#tabs button[aria-selected="true"] { background:var(--panel); font-weight:600; }
+#doc { overflow:auto; padding:.4rem 1rem 2rem; flex:1; background:var(--panel); }
+#doc h2 { font-size:1rem; margin:1.1rem 0 .4rem; }
+#doc h3 { font-size:.95rem; margin:1rem 0 .3rem; cursor:pointer; }
+#doc h4 { font-size:.9rem; margin:.8rem 0 .2rem; }
+#doc ul { margin:.2rem 0; padding-left:1.1rem; }
+#doc li, #doc p { margin:.15rem 0; }
+.u { cursor:pointer; border-radius:4px; padding:1px 3px; }
+.u:hover { background:var(--code); }
+.u.sel { background:var(--sel); box-shadow:inset 3px 0 0 var(--selline); }
+.u.rel { background:var(--sel); }
+code { background:var(--code); padding:0 .25em; border-radius:3px; font:12.5px/1.4 ui-monospace, Consolas, monospace; }
+pre { background:var(--code); padding:.5rem; border-radius:6px; overflow:auto; font:12px/1.4 ui-monospace, Consolas, monospace; }
+.chips { display:inline-flex; flex-wrap:wrap; gap:3px; margin-left:4px; vertical-align:baseline; }
+.chip { display:inline-block; font:11px/1.3 ui-monospace, Consolas, monospace; background:var(--chip); color:var(--chipink); padding:0 4px; border-radius:8px; cursor:pointer; border:none; }
+.src { font-size:.72rem; color:var(--muted); margin-left:4px; border:1px solid var(--line); border-radius:6px; padding:0 4px; }
+.src.unsure { color:var(--assumed); border-color:var(--assumed); }
+.src.model { color:var(--end); border-color:var(--end); }
+table { border-collapse:collapse; margin:.3rem 0 .6rem; font-size:.82rem; width:100%; }
+th, td { border:1px solid var(--line); padding:.2rem .35rem; vertical-align:top; text-align:left; }
+th { background:var(--code); font-weight:600; }
+details.fold { margin:.4rem 0; color:var(--muted); }
+details.fold summary { cursor:pointer; }
+caption { text-align:left; font-weight:600; font-size:.8rem; color:var(--muted); padding:.2rem 0; }
+#right { display:grid; grid-template-rows:42% 58%; min-height:0; }
+.pane { position:relative; min-height:0; display:flex; flex-direction:column; }
+.pane + .pane { border-top:1px solid var(--line); }
+.pane h2 { font-size:.78rem; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0; padding:.3rem .6rem; display:flex; justify-content:space-between; align-items:center; gap:.5rem; }
+.pane .canvas { flex:1; overflow:auto; min-height:0; }
+svg text { font:11.5px ui-monospace, Consolas, monospace; fill:var(--ink); }
+svg .label { font:10.5px system-ui, sans-serif; fill:var(--muted); }
+.node, .step { cursor:pointer; }
+.node rect, .node path, .node polygon, .node ellipse, .step rect, .step path, .step polygon { fill:var(--panel); stroke:var(--line); stroke-width:1.4; }
+.node.verdict *:is(rect,path,polygon,ellipse) , .step.verdict rect { stroke:var(--proved); }
+.node.assumed *:is(rect,path,polygon) { stroke:var(--assumed); }
+.node.failed *:is(rect,path,polygon) { stroke:var(--failed); }
+.node.notrun *:is(rect,path,polygon) { stroke:var(--notrun); }
+.node.library *:is(rect,path,polygon) { stroke:var(--library); }
+.node.ambiguous *:is(rect,path,polygon), .step.opaque rect { stroke-dasharray:4 3; }
+.node.current *:is(rect,path,polygon,ellipse) { stroke-width:3; }
+.node.hl *:is(rect,path,polygon,ellipse), .step.hl :is(rect,path,polygon) { fill:var(--sel); stroke:var(--selline); stroke-width:2.6; }
+.step.end rect { stroke:var(--end); }
+.step.loopbox > rect { fill:none; stroke:var(--accent); stroke-dasharray:2 2; }
+.edge { stroke:var(--muted); stroke-width:1.2; fill:none; }
+.edge.back { stroke:var(--accent); }
+.edge.err { stroke:var(--err); stroke-dasharray:3 2; }
+.edge.amb { stroke-dasharray:4 3; }
+.callmark, .step rect.callmark { fill:var(--accent); stroke:none; }
+.spawn { stroke:var(--accent); stroke-dasharray:3 2; fill:none; }
+#stepper { display:flex; gap:.3rem; align-items:center; font-size:.78rem; text-transform:none; letter-spacing:0; }
+#fact { position:fixed; right:.8rem; bottom:.8rem; max-width:min(560px, 46vw); max-height:50vh; overflow:auto; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:.5rem .7rem; font-size:.8rem; box-shadow:0 4px 18px rgba(0,0,0,.18); display:none; z-index:5; }
+#fact.open { display:block; }
+#drop { position:fixed; inset:0; background:rgba(47,93,138,.18); border:4px dashed var(--accent); display:none; align-items:center; justify-content:center; font-size:1.3rem; z-index:20; }
+#drop.open { display:flex; }
+.muted { color:var(--muted); }
+button[aria-pressed="true"] { background:var(--sel); }
+#modelbtn[hidden] { display:none; }
+
+:root { --iso-bg:#ffffff; --iso-line:#34506b; --iso-faint:rgba(52,80,107,.22); --iso-face:rgba(52,80,107,.06); --iso-text:#1f2f40;
+  --iso-grid:rgba(52,80,107,.10); --iso-sel:#c2410c; --iso-selface:rgba(247,222,208,.9); --k-derived:#34506b; --k-contract:#6b3fa0;
+  --k-status:#1f7a4a; --k-comment:#9a5b00; --iso-room:rgba(222,231,240,.86); --iso-litface:rgba(206,220,233,.9); --end-iso:#8a3fb0; --err-iso:#b3261e; }
+:root.dark { --iso-bg:#0a1730; --iso-line:#7fd8ff; --iso-faint:rgba(127,216,255,.25); --iso-face:rgba(127,216,255,.06); --iso-text:#e6f4ff;
+  --iso-grid:rgba(127,216,255,.07); --iso-sel:#ffffff; --iso-selface:rgba(52,98,132,.9); --k-derived:#7fd8ff; --k-contract:#c9a6ff;
+  --k-status:#7ef0b0; --k-comment:#ffc46b; --iso-room:rgba(22,54,88,.86); --iso-litface:rgba(30,74,112,.9); --end-iso:#d9a6ff; --err-iso:#ff8f84; }
+main.iso { grid-template-columns:minmax(300px, 27%) minmax(0, 1fr) var(--rcw, minmax(280px, 29%)); }
+main.iso.nocol { grid-template-columns:minmax(300px, 27%) minmax(0, 1fr) 0; }
+main.iso.nocol #right { display:none; }
+main.two-d #iso, main.two-d #colsplit { display:none; }
+/* The right column beside the map: nothing is clipped, and its width can be dragged. */
+main.iso #right { position:relative; min-width:0; grid-template-columns:minmax(0, 1fr); }
+/* A long story: what is scrolled away is neither laid out nor painted. */
+main.iso #doc.long > * { content-visibility:auto; contain-intrinsic-size:auto 60px; }
+main.iso .pane { min-width:0; }
+main.iso .pane h2 { flex-wrap:wrap; }
+main.iso .pane h2 > span:first-child { min-width:0; overflow-wrap:anywhere; }
+main.iso #stepper { flex-wrap:wrap; max-width:100%; }
+main.iso #where { min-width:0; overflow-wrap:anywhere; }
+main.iso .canvas { cursor:grab; }
+main.iso .canvas.dragging { cursor:grabbing; user-select:none; }
+main.iso .canvas svg { display:block; }
+#colsplit { position:absolute; left:-4px; top:0; bottom:0; width:8px; cursor:col-resize; z-index:4; touch-action:none; }
+#colsplit:hover, #colsplit:focus-visible, #colsplit.dragging { background:var(--accent); opacity:.55; outline:none; }
+#iso { position:relative; min-height:0; min-width:0; background:var(--iso-bg); border-right:1px solid var(--line); display:flex; flex-direction:column; }
+#isobar { display:flex; flex-wrap:wrap; gap:.25rem; align-items:center; padding:.25rem .5rem; font-size:.78rem; border-bottom:1px solid var(--iso-faint); color:var(--iso-text); }
+#isobar button, #isobar select { font:inherit; font-size:.76rem; color:var(--iso-text); background:transparent; border:1px solid var(--iso-faint); border-radius:5px; padding:.08rem .45rem; }
+#isobar select option { color:#111; }
+#isobar .lvl { margin-left:auto; font:11px ui-monospace, Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; opacity:.85; }
+#isosvg { flex:1; min-height:0; width:100%; display:block; cursor:grab; touch-action:none; user-select:none; overflow:hidden; }
+#isosvg.dragging { cursor:grabbing; }
+#isosvg:focus-visible { outline:3px solid var(--focus); outline-offset:-3px; }
+#isosvg text { fill:var(--iso-text); font-family:ui-monospace, Consolas, monospace; }
+#isoworld { transform-origin:0 0; will-change:transform; }
+#isoworld path, #isoworld ellipse { vector-effect:non-scaling-stroke; }
+#isosvg .wire { fill:none; stroke:var(--iso-line); stroke-width:1.2; stroke-linejoin:round; }
+#isosvg .back { fill:none; stroke:var(--iso-faint); stroke-width:.8; stroke-dasharray:2 3; }
+#isosvg .face { fill:var(--iso-face); stroke:none; }
+#isosvg .grid { stroke:var(--iso-grid); stroke-width:1; fill:none; }
+#isosvg .plate .wire { stroke:var(--iso-faint); }
+#isosvg .zone .wire { stroke:var(--iso-faint); stroke-dasharray:6 4; }
+#isosvg .zone.crate .wire { stroke:var(--iso-line); stroke-opacity:.55; stroke-dasharray:none; }
+#isosvg .room .face, #isosvg .cube .face { fill:var(--iso-room); }
+#isosvg .process:not(.lit) .wire { stroke-opacity:.6; }
+#isosvg .process.lit .face, #isosvg .machine.lit .face { fill:var(--iso-selface); fill-opacity:.5; }
+#isosvg.near [data-floor="processes"], #isosvg.near [data-floor="prisms"], #isosvg.near [data-floor="shaft"], #isosvg.near [data-floor="promises"] { opacity:.16; }
+#isosvg .lit .wire { stroke-width:2; }
+#isosvg .room.lit .face, #isosvg .cube.lit .face { fill:var(--iso-litface); }
+#isosvg .sel .wire, #isosvg .hl .wire { stroke:var(--iso-sel); stroke-width:2.6; }
+#isosvg .sel .face { stroke:var(--iso-sel); stroke-width:9; stroke-opacity:.22; stroke-linejoin:round; }
+#isosvg .sel .face, #isosvg .hl .face { fill:var(--iso-selface); }
+#isosvg [data-k] { cursor:pointer; }
+#isosvg [data-k]:focus { outline:none; }
+#isosvg [data-k]:focus .wire, #isosvg path[data-k]:focus { stroke:var(--focus); stroke-width:3; }
+#isosvg .st-notrun .wire { stroke-dasharray:1.5 3; }
+#isosvg .st-assumed .wire { stroke-dasharray:7 4; }
+#isosvg .st-failed .wire { stroke-dasharray:10 3 2 3; }
+#isosvg .pillar .wire { stroke:var(--k-status); }
+#isosvg .pillar.st-verdict .face { fill:var(--k-status); fill-opacity:.3; }
+#isosvg .pillar.st-verdict.lit .face { fill-opacity:.6; }
+#isosvg .pillar.hl .face, #isosvg .pillar.sel .face { fill:var(--iso-sel) !important; fill-opacity:.55 !important; }
+#isosvg .pillar.st-notrun .face { fill:none; }
+#isosvg .promise .wire { stroke:var(--k-contract); stroke-width:1.4; }
+#isosvg .promise .face { fill:var(--k-contract); fill-opacity:.16; }
+#isosvg .promise.lit .face { fill-opacity:.55; }
+#isosvg .promise.sel .wire, #isosvg .promise.hl .wire { stroke:var(--iso-sel); }
+#isosvg .ghost { fill:transparent; stroke:var(--iso-line); stroke-width:1; stroke-dasharray:3 3; stroke-opacity:.75; }
+#isosvg .ghost.lit { stroke-opacity:1; }
+#isosvg .ghost.sel, #isosvg .ghost.hl { stroke:var(--iso-sel); stroke-width:2; stroke-opacity:1; }
+#isosvg .pipe { fill:none; stroke:var(--iso-line); stroke-width:1.2; stroke-opacity:.6; }
+#isosvg .libpipe { fill:none; stroke:var(--iso-line); stroke-width:1; stroke-dasharray:5 3; stroke-opacity:.45; }
+#isosvg .shaft { fill:none; stroke:var(--iso-line); stroke-width:1; stroke-opacity:.45; }
+#isosvg .shaft.lit, #isosvg .pipe.lit, #isosvg .libpipe.lit { stroke:var(--iso-sel); stroke-opacity:.95; stroke-width:2; }
+/* The marks of a control skeleton: the same shapes at every level. */
+#isosvg .sk { pointer-events:none; }
+#isosvg .sk path, #isosvg .step path { fill:none; stroke:var(--iso-line); stroke-width:1.3; stroke-linejoin:round; }
+#isosvg .sk .belt, #isosvg #isoinside .belt { fill:none; stroke:var(--iso-line); stroke-opacity:.6; stroke-width:1.2; }
+#isosvg .sk .plain { fill:var(--iso-line); stroke:none; }
+#isosvg .sk .open, #isosvg .sk .opaque { fill:var(--iso-bg); stroke:var(--iso-text); stroke-width:1.6; }
+#isosvg .sk .opaque, #isosvg .step.st-assumed .shape { stroke-dasharray:3 2; }
+#isosvg .sk .out { fill:var(--end-iso); stroke:none; }
+#isosvg .sk .errx, #isosvg .step .errx { stroke:var(--err-iso); stroke-width:1.8; }
+#isosvg .sk .door { fill:var(--iso-text); fill-opacity:.85; stroke:none; }
+#isosvg .sk .nobody { stroke-dasharray:2 3; }
+#isosvg .sk .dots, #isosvg .step .dots { fill:var(--iso-text); stroke:none; }
+#isosvg .sk .circuit, #isosvg .step .circuit { fill:none; stroke:var(--iso-line); stroke-width:1.1; stroke-dasharray:4 2; }
+#isosvg .sk.off { display:none; }
+#isosvg .step .shape { fill:var(--iso-bg); stroke:var(--iso-text); stroke-width:2; }
+#isosvg .step.end .shape { fill:var(--end-iso); stroke:var(--end-iso); }
+#isosvg .step.hl .shape { fill:var(--iso-sel); stroke:var(--iso-sel); }
+#isosvg .step:focus .shape { stroke:var(--focus); stroke-width:3; }
+/* The overlay, in screen pixels. */
+#isosvg .lb { font-size:10.5px; paint-order:stroke; stroke:var(--iso-bg); stroke-width:3px; stroke-linejoin:round; }
+#isosvg .lb.flabel { font-size:10px; letter-spacing:.08em; text-transform:uppercase; }
+#isosvg .lb.zl { font-size:10px; letter-spacing:.06em; text-transform:uppercase; opacity:.85; }
+#isosvg .lb.promise { fill:var(--k-contract); }
+#isosvg .lb.on { font-weight:700; }
+#isosvg .lb.name { font-size:12px; font-weight:700; }
+#isosvg .lb.steptext { font-size:11.5px; }
+#isosvg .flabel-line { stroke:var(--iso-text); stroke-opacity:.7; stroke-width:1; fill:none; }
+#isosvg .note rect { fill:var(--iso-bg); fill-opacity:.94; stroke:var(--iso-faint); }
+#isosvg .note text { font-size:10.5px; }
+#isosvg .note:focus rect { stroke:var(--focus); stroke-width:2; }
+#isosvg .lead { fill:none; stroke:var(--k-derived); stroke-width:1; stroke-opacity:.9; pointer-events:none; }
+#isosvg .note.k-contract text { fill:var(--k-contract); }
+#isosvg .note.k-status text { fill:var(--k-status); }
+#isosvg .note.st-failed text { fill:var(--failed); } #isosvg .note.st-notrun text { fill:var(--notrun); } #isosvg .note.st-assumed text { fill:var(--assumed); }
+#isosvg .note.k-comment text { fill:var(--k-comment); }
+#isosvg .lead.k-contract { stroke:var(--k-contract); }
+#isosvg .lead.k-status { stroke:var(--k-status); }
+#isosvg .lead.k-comment { stroke:var(--k-comment); }
+#isosvg .note.rel rect { stroke:var(--iso-sel); stroke-width:2; }
+#isosvg .reticle { fill:none; stroke:var(--iso-sel); stroke-width:1; stroke-opacity:.75; pointer-events:none; }
+#isosvg .glyphs { pointer-events:none; }
+#isosvg .glyphs rect { fill:var(--iso-bg); fill-opacity:.88; stroke:var(--iso-faint); }
+#isosvg .glyphs text { font-size:9.5px; letter-spacing:.06em; }
+#isosvg .axis { stroke:var(--iso-line); stroke-width:1; fill:none; }
+#isosvg .axt { font-size:10.5px; }
+#isosvg #isomarker { pointer-events:none; }
+#isosvg #isomarker.move { transition:transform .35s ease; }
+#isosvg #isomarker path { fill:var(--iso-sel); stroke:var(--iso-bg); stroke-width:1; }
+#isotip { position:absolute; max-width:300px; background:var(--panel); color:var(--ink); border:1px solid var(--focus); border-radius:6px; padding:.3rem .5rem; font-size:.78rem; display:none; z-index:5; pointer-events:none; }
+#legend { position:absolute; right:.6rem; top:2.2rem; max-width:min(560px, 92%); max-height:80%; overflow:auto; background:var(--panel); color:var(--ink);
+  border:1px solid var(--line); border-radius:8px; padding:.5rem .8rem; font-size:.8rem; display:none; z-index:6; box-shadow:0 4px 18px rgba(0,0,0,.25); }
+#legend.open { display:block; }
+#legend td:first-child { white-space:nowrap; }
+.sw { display:inline-block; width:2.2em; height:.9em; vertical-align:middle; border:2px solid var(--iso-line); background:var(--iso-bg); }
+</style>
+</head>
+<body>
+<header><div><h1 id="title">rad2v</h1><p id="sub"></p></div><div class="tools"><label class="button" for="open">Open a .rad2v file</label><input type="file" id="open" accept=".rad2v,.json,.gz"><button id="twod" type="button" aria-pressed="false" title="Show only the story and the two diagrams, as in P3">2D only</button><button id="rightcol" type="button" aria-pressed="true" title="Show or hide the top-down diagram and the process map">Diagrams</button><button id="modelbtn" type="button" aria-pressed="false" hidden>Model wording: off</button><button id="theme" type="button">Dark theme</button></div></header>
+<main id="main" class="iso"><section id="left" aria-label="Story and parts"><div id="tabs" role="tablist"></div><div id="doc"></div></section><section id="iso" aria-label="Isometric map of the program"><div id="isobar" role="toolbar" aria-label="Isometric map"><button type="button" id="iso-fit" title="Fit (0)">Fit</button><button type="button" id="iso-focus" title="Zoom to the selection">Focus selection</button><button type="button" id="iso-left" title="Rotate a quarter turn left">⟲</button><button type="button" id="iso-right" title="Rotate a quarter turn right">⟳</button><button type="button" id="iso-explode" aria-pressed="false" title="Spread the floors apart">Explode</button><select id="iso-floor" aria-label="Floors shown"><option value="all">All floors</option><option value="promises">Promises</option><option value="processes">Processes</option><option value="parts">Parts</option><option value="slab">The system</option><option value="foundation">Foundation</option></select><button type="button" id="iso-legend">Legend</button><span class="lvl" id="isolvl"></span></div><svg id="isosvg" tabindex="0" role="application" aria-roledescription="isometric map" aria-label="Isometric map. Its text alternative is the story on the left; Tab goes through the elements in story order." aria-describedby="doc"></svg><div id="isotip" role="tooltip"></div>
+<div id="legend" role="dialog" aria-label="Legend of the isometric map"><button type="button" id="legend-close" style="float:right">Close</button>
+<strong>How to read the isometric map</strong>
+<table><thead><tr><th>In the picture</th><th>In the program</th></tr></thead><tbody>
+<tr><td>Ground slab and its grid</td><td>The project (the system)</td></tr>
+<tr><td>Level 4, top floor</td><td>Promises: what the entry points guarantee (one tile per promise feature)</td></tr>
+<tr><td>Level 3, hexagonal prisms</td><td>Processes: one per entry point</td></tr>
+<tr><td>Level 2, rooms in zones</td><td>Parts: one room per function, zones by crate and module, rooms in call order</td></tr>
+<tr><td>Marks on a room, at every zoom</td><td>Its function's control skeleton. The line is the belt: steps in order, from the wall inward. Bar = a step; ring = a loop; diamond = a branch; triangle = an end; red tick = a <code>?</code> or panic exit; dashed mark = an opaque step; bright door in the wall = it does IO; dashed square = no body read</td></tr>
+<tr><td>Added at middle zoom</td><td>Dot = a call; dashed line around steps = a loop's circuit, with a tick where it leaves</td></tr>
+<tr><td>Added at near zoom</td><td>The selected room only: each condition, call and end in words, the same marks in the same places</td></tr>
+<tr><td>Foundation: drums / boxes</td><td>Library functions / dependency functions the project calls</td></tr>
+<tr><td>Foundation: pillars</td><td>Proof status of each function: solid lit = <code>verdict</code>, hollow dotted = <code>not-run</code>, dashed = <code>assumed</code>, broken = <code>build-failed</code> or another failure</td></tr>
+<tr><td>Vertical shaft</td><td>A process: from its prism down to its entry function. Lit = the selected process; the marker is where the story is</td></tr>
+<tr><td>Pipes between rooms</td><td>Calls that rad2v resolved; dashed pipes down = calls to the foundation</td></tr>
+<tr><td>Small dashed cubes behind a room</td><td>Ambiguous calls and opaque steps: not known statically</td></tr>
+<tr><td>Floating cubes beside the stack</td><td>Parts no process reaches</td></tr>
+<tr><td>Notes at the right margin</td><td>The selected part's features, each a link to its sentence; hover or Tab to one for its full text and fact ids</td></tr>
+<tr><td>Ring and glyph strips</td><td>The selection, its status, and how many steps, ends, calls and error exits its room draws</td></tr>
+</tbody></table>
+<p><strong>Channels.</strong> Shape is kind. Line style is status: <span class="sw"></span> solid = verdict,
+<span class="sw" style="border-style:dotted"></span> dotted = not run, <span class="sw" style="border-style:dashed"></span> dashed = assumed or not known statically.
+Position is level and call order. Color separates only the four fact kinds:
+<span style="color:var(--k-derived)">derived (structure, calls)</span>, <span style="color:var(--k-contract)">contract</span>,
+<span style="color:var(--k-status)">status</span>, <span style="color:var(--k-comment)">author's comment</span>; and the selection.</p>
+<p><strong>Keys.</strong> In the map: drag or arrow keys to pan, wheel, pinch or <code>+</code>/<code>-</code> to zoom, <code>0</code> to fit,
+Tab to go through the elements in story order, Enter to select. Anywhere: <code>j</code>/<code>k</code> walk the story.</p>
+</div>
+</section><section id="right"><div id="colsplit" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Width of the diagrams column" title="Drag to resize"></div><div class="pane"><h2><span id="diagram-title">Top-down</span></h2><div class="canvas" id="diagram"></div></div><div class="pane"><h2><span id="map-title">Process map</span><span id="stepper"><button id="prev" type="button" title="Previous (←)">◀ Previous</button><span id="where"></span><button id="next" type="button" title="Next (→)">Next ▶</button></span></h2><div class="canvas" id="map"></div><div id="fact" role="dialog" aria-label="fact"></div></div></section></main>
+<div id="drop">Drop a .rad2v file to open it</div>
+<script type="application/json" id="data" data-encoding="gzip-base64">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</script>
+<script>
+'use strict';
+let D = null, UNITS = {}, FACTS = {}, FUNS = {}, FEATURES = {}, CTL = {};
+// Indexes from an id to what it names, so that a selection never scans the whole file.
+let ITEMFN = {}, PROCS = {}, FEATS = {}, IOFNS = new Set(), ABOUT = {}, PROOFROW = {}, DOCEL = {}, MARKED = { ids: [], els: [] };
+let state = { tab: 'topdown', part: null, fn: null, process: null, unit: null, step: null, walk: [], at: -1 };
+const $ = (id) => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) { if (v !== null && v !== undefined) e.setAttribute(k, v); }
+  for (const k of kids) { if (k !== null && k !== undefined) e.append(k); }
+  return e;
+}
+function sv(tag, attrs, ...kids) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) { if (v !== null && v !== undefined) e.setAttribute(k, v); }
+  for (const k of kids) { if (k !== null && k !== undefined) e.append(k); }
+  return e;
+}
+// Inline text: `code` and **bold**, nothing else; all text is set as text, never as HTML.
+function inline(text) {
+  const frag = document.createDocumentFragment();
+  const re = /(\*\*[^*]+\*\*|``\s?.+?\s?``|`[^`]+`)/g;
+  let last = 0, m;
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) frag.append(text.slice(last, m.index));
+    const t = m[0];
+    if (t.startsWith('**')) frag.append(el('strong', {}, inline(t.slice(2, -2))));
+    else if (t.startsWith('``')) frag.append(el('code', {}, t.slice(2, -2).trim()));
+    else frag.append(el('code', {}, t.slice(1, -1)));
+    last = m.index + t.length;
+  }
+  if (last < text.length) frag.append(text.slice(last));
+  return frag;
+}
+function chips(ids) {
+  const box = el('span', { class: 'chips' });
+  for (const id of ids || []) {
+    const b = el('button', { class: 'chip', type: 'button', title: 'fact ' + id }, id);
+    b.addEventListener('click', (ev) => { ev.stopPropagation(); showFact(id); });
+    box.append(b);
+  }
+  return box;
+}
+function short(t, n) { t = String(t || ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
+
+function load(data) {
+  D = data; ISO.ready = false; state.model = null;
+  UNITS = D.renderings.units; FACTS = {}; FUNS = {}; FEATURES = {}; CTL = D.signals.control || {};
+  for (const f of D.signals.facts) FACTS[f.id] = f;
+  for (const f of D.signals.functions) FUNS[f.id] = f;
+  ITEMFN = {}; PROCS = {}; FEATS = {}; IOFNS = new Set(); ABOUT = {}; PROOFROW = {}; MARKED = { ids: [], els: [] };
+  // The Proof tab has one row per function: what is proved about it, in plain words.
+  for (const b of D.renderings.documents.proof || []) if (b.t === 'table') for (const r of b.rows) PROOFROW[UNITS[r].nodes[0]] = r;
+  for (const f of D.signals.functions) ITEMFN[f.item] = f.id;
+  for (const f of D.insights.features) { FEATURES[f.id] = f; (FEATS[f.part] = FEATS[f.part] || []).push(f); }
+  for (const p of D.insights.tree.processes) PROCS[p.id] = p;
+  for (const f of D.signals.facts) if (f.kind === 'contract' && / io$/.test(f.clause_kind || '')) IOFNS.add(f.subject);
+  for (const [id, u] of Object.entries(UNITS)) for (const k of new Set([...(u.steps || []), ...(u.nodes || [])])) (ABOUT[k] = ABOUT[k] || []).push(id);
+  Object.assign(state, { unit: null, step: null, nodeSel: null });
+  $('title').textContent = 'rad2v: ' + D.project.title;
+  $('sub').textContent = D.format + ' · crates ' + D.project.crates.join(', ') + ' · ' + D.signals.facts.length + ' facts · ' + Object.keys(UNITS).length + ' units';
+  const procs = D.insights.tree.processes;
+  state.process = procs.length ? procs[0].id : null;
+  const first = procs.length ? procs[0].entry : (D.signals.functions[0] || {}).id;
+  setPart(first); drawAll();
+  setupModel();
+  showTab('topdown');
+  isoLoad();
+}
+
+const TABS = [['topdown', 'Story'], ['parts', 'Parts'], ['proof', 'Proof'], ['look', 'Where to look'], ['howto', 'How to read'], ['definitions', 'Definitions']];
+function buildTabs() {
+  const tabs = $('tabs'); tabs.replaceChildren();
+  for (const [key, label] of TABS) {
+    const b = el('button', { type: 'button', role: 'tab', 'aria-selected': 'false', 'data-tab': key }, label);
+    b.addEventListener('click', () => showTab(key));
+    tabs.append(b);
+  }
+}
+function showTab(key) {
+  state.tab = key;
+  for (const b of $('tabs').children) b.setAttribute('aria-selected', b.dataset.tab === key ? 'true' : 'false');
+  renderDoc(key);
+  markUnits();
+}
+function unitEl(id, tag) {
+  const u = UNITS[id];
+  const node = el(tag, { class: 'u', 'data-u': id, tabindex: '0' });
+  (DOCEL[id] = DOCEL[id] || []).push(node);
+  const worded = modelText(u);
+  node.append(inline(worded ? worded.text : (u.text || '')));
+  if (worded) node.append(el('span', { class: 'src model', title: 'worded by ' + worded.model + '; checked for citations, contradicting words and claims against the facts; not proved' }, 'model-worded · ' + worded.provider));
+  if (worded && worded.unsure.length) node.append(el('span', { class: 'src unsure', title: worded.unsure.join('\n') }, worded.unsure.length + ' sentence(s) not established by the facts cited'));
+  if (u.source === 'author') node.append(el('span', { class: 'src', title: "the author's words: nothing checks them" }, "author's words"));
+  node.append(chips(worded ? [...new Set([...(u.ids || []), ...worded.ids])] : u.ids));
+  node.addEventListener('click', () => selectUnit(id, true));
+  node.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') selectUnit(id, true); });
+  return node;
+}
+function renderDoc(key) {
+  const box = $('doc'); box.replaceChildren(); DOCEL = {}; MARKED = { ids: [], els: [] };
+  const blocks = (D.renderings.documents[key] || []);
+  box.classList.toggle('long', blocks.length > 600);
+  let list = null;
+  for (const b of blocks) {
+    if (b.t !== 'li') list = null;
+    if (b.t === 'h') {
+      const h = el('h' + Math.min(6, b.level + 0), { 'data-node': b.node || null }, inline(b.text));
+      if (b.node) h.addEventListener('click', () => selectNode(b.node, true));
+      box.append(h);
+    } else if (b.t === 'li') {
+      if (!list) { list = el('ul'); box.append(list); }
+      list.append(unitEl(b.u, 'li'));
+    } else if (b.t === 'p') {
+      if (b.fold) { const d = el('details', { class: 'fold' }, el('summary', {}, b.fold), unitEl(b.u, 'p')); box.append(d); } else box.append(unitEl(b.u, 'p'));
+    } else if (b.t === 'code') {
+      const pre = el('pre', {}, b.text); box.append(pre); box.append(chips(b.ids));
+    } else if (b.t === 'table') {
+      const t = el('table');
+      if (b.caption) t.append(el('caption', {}, b.caption));
+      const head = el('tr'); for (const c of b.cols) head.append(el('th', {}, c));
+      const withIds = !b.cols.includes('Basis');
+      if (withIds) head.append(el('th', {}, 'Ids'));
+      t.append(el('thead', {}, head));
+      const body = el('tbody');
+      for (const r of b.rows) {
+        const u = UNITS[r];
+        const tr = el('tr', { class: 'u', 'data-u': r, tabindex: '0' });
+        (DOCEL[r] = DOCEL[r] || []).push(tr);
+        u.cells.forEach((c, i) => {
+          const td = el('td');
+          if (b.cols[i] === 'Basis') td.append(chips(u.ids)); else td.append(inline(String(c)));
+          tr.append(td);
+        });
+        if (withIds) { const td = el('td'); td.append(chips(u.ids)); tr.append(td); }
+        tr.addEventListener('click', () => selectUnit(r, true));
+        body.append(tr);
+      }
+      t.append(body); box.append(t);
+    }
+  }
+}
+
+// Selection and linking
+
+function unitsAbout(stepKey, nodeKey) { return ABOUT[stepKey || nodeKey] || []; }
+function selectUnit(id, fromText) {
+  state.unit = id; state.step = null;
+  const u = UNITS[id];
+  const steps = u.steps || [];
+  const fns = steps.map(s => s.split(':')[0]);
+  const nodes = (u.nodes || []).filter(n => FUNS[n]);
+  const fn = fns[0] || nodes[nodes.length > 1 && u.nodes[0] === 'SYS' ? 1 : 0] || null;
+  if (fn && fn !== state.fn) setPart(fn);
+  markUnits();
+  drawAll();
+  const w = state.walk.indexOf(id); if (w >= 0) state.at = w;
+  updateStepper();
+}
+function selectStep(key) {
+  state.step = key; state.unit = null;
+  const about = unitsAbout(key, null);
+  markUnits(about);
+  drawAll();
+  scrollToUnit(about);
+}
+function selectNode(node, scroll) {
+  if (FUNS[node]) setPart(node);
+  state.unit = null; state.step = null; state.nodeSel = node;
+  const about = unitsAbout(null, node);
+  markUnits(about);
+  drawAll();
+  if (scroll) scrollToUnit(about);
+}
+function setPart(fn) {
+  state.part = fn; state.fn = FUNS[fn] ? fn : null; state.nodeSel = null;
+  const procs = D.insights.tree.processes.filter(p => p.parts.includes(fn));
+  if (procs.length && !procs.some(p => p.id === state.process)) state.process = procs[0].id;
+  buildWalk();
+}
+function selectPart(fn) { setPart(fn); drawAll(); }
+function scrollToUnit(ids) {
+  for (const id of ids) {
+    const node = (DOCEL[id] || [])[0];
+    if (node) { node.scrollIntoView({ block: 'nearest' }); return; }
+  }
+  // Not on this tab: switch to the first tab that has one.
+  for (const [key] of TABS) {
+    const blocks = D.renderings.documents[key] || [];
+    const has = blocks.some(b => ids.includes(b.u) || (b.rows || []).some(r => ids.includes(r)));
+    if (has && key !== state.tab) { showTab(key); markUnits(ids); return scrollToUnit(ids); }
+  }
+}
+function markUnits(related) {
+  // Only the sentences marked before and the ones to mark now are touched.
+  related = related || (state.unit ? [state.unit] : []);
+  for (const node of MARKED.els) node.classList.remove('sel', 'rel');
+  MARKED = { ids: related, els: [] };
+  for (const id of new Set(related)) for (const node of DOCEL[id] || []) { node.classList.add(id === state.unit ? 'sel' : 'rel'); MARKED.els.push(node); }
+  const sel = state.unit && (DOCEL[state.unit] || [])[0];
+  if (sel) sel.scrollIntoView({ block: 'nearest' });
+}
+function highlighted() {
+  const steps = new Set(), nodes = new Set();
+  if (state.unit) {
+    const u = UNITS[state.unit];
+    for (const s of u.steps || []) steps.add(s);
+    for (const n of u.nodes || []) nodes.add(n);
+    for (const s of u.steps || []) nodes.add(s.split(':')[0]);
+  }
+  if (state.step) { steps.add(state.step); nodes.add(state.step.split(':')[0]); }
+  if (state.nodeSel) nodes.add(state.nodeSel);
+  return { steps, nodes };
+}
+
+// The walk: the selected process's story, unit by unit
+
+function buildWalk() {
+  const blocks = D.renderings.documents.topdown || [];
+  const proc = D.insights.tree.processes.find(p => p.id === state.process);
+  const walk = [];
+  let inside = !proc;
+  for (const b of blocks) {
+    if (b.t === 'h' && b.node && b.node.startsWith('process:')) inside = proc && b.node === 'process:' + proc.id;
+    else if (inside && b.u) walk.push(b.u);
+  }
+  state.walk = walk; state.at = -1;
+  updateStepper();
+}
+function walkTo(delta) {
+  if (!state.walk.length) return;
+  state.at = Math.max(0, Math.min(state.walk.length - 1, state.at + delta));
+  if (state.tab !== 'topdown') showTab('topdown');
+  selectUnit(state.walk[state.at], true);
+}
+function updateStepper() {
+  const proc = D && D.insights.tree.processes.find(p => p.id === state.process);
+  $('where').textContent = proc ? ('process ' + FUNS[proc.entry].name + ' · ' + (state.at + 1) + '/' + state.walk.length) : 'no process';
+}
+
+// The top-down diagram
+
+function statusClass(fn) {
+  const f = FUNS[fn]; if (!f) return '';
+  const s = f.status || 'not-run';
+  return s === 'verdict' ? 'verdict' : s === 'assumed' ? 'assumed' : (s === 'not-run' || s === 'trial-passed') ? 'notrun' : 'failed';
+}
+function nodeShape(kind, w, h) {
+  if (kind === 'system') return sv('rect', { x: 0, y: 0, width: w, height: h, rx: 14 });
+  if (kind === 'process') return sv('polygon', { points: `10,0 ${w - 10},0 ${w},${h / 2} ${w - 10},${h} 10,${h} 0,${h / 2}` });
+  if (kind === 'library') return sv('polygon', { points: `0,${h} ${w / 2 - 0},0 ${w},${h}`.replace(/(\d+),0 /, (m) => m) });
+  return sv('rect', { x: 0, y: 0, width: w, height: h, rx: 3 });
+}
+function drawNode(svg, n, hl) {
+  const g = sv('g', { class: 'node ' + (n.cls || '') + (hl.nodes.has(n.key) ? ' hl' : '') + (n.key === state.part ? ' current' : ''),
+                      transform: `translate(${n.x},${n.y})`, 'data-node': n.key, tabindex: '0' });
+  let shape;
+  if (n.kind === 'library') shape = sv('path', { d: `M0,${n.h} L10,0 L${n.w - 10},0 L${n.w},${n.h} Z` });
+  else shape = nodeShape(n.kind, n.w, n.h);
+  g.append(shape);
+  g.append(sv('text', { x: n.w / 2, y: n.h / 2 + 4, 'text-anchor': 'middle' }, short(n.label, Math.floor(n.w / 7))));
+  g.append(sv('title', {}, n.title || n.label));
+  g.addEventListener('click', () => { if (n.key && (FUNS[n.key] || n.key === 'SYS' || n.key.startsWith('process:'))) selectNode(n.key, true); });
+  svg.append(g);
+}
+function drawDiagram() {
+  const box = $('diagram'); box.replaceChildren();
+  if (!D) return;
+  const hl = highlighted();
+  const fn = state.part;
+  const proc = D.insights.tree.processes.find(p => p.id === state.process);
+  const nodes = [], edges = [];
+  const W = 132, H = 28, GX = 26, GY = 34;
+  nodes.push({ key: 'SYS', kind: 'system', label: D.project.title, title: 'the system', tier: 0 });
+  if (proc) nodes.push({ key: 'process:' + proc.id, kind: 'process', label: 'process ' + FUNS[proc.entry].name, tier: 1 });
+  // The call path from the entry point to the part (breadth-first over the process's edges).
+  let path = [];
+  if (proc && FUNS[fn] && proc.parts.includes(fn)) {
+    const prev = {}; const queue = [proc.entry]; prev[proc.entry] = null;
+    while (queue.length) { const a = queue.shift(); if (a === fn) break;
+      for (const e of proc.edges) if (e.from === a && !(e.to in prev)) { prev[e.to] = a; queue.push(e.to); } }
+    for (let a = fn; a; a = prev[a]) path.unshift(a);
+  } else if (FUNS[fn]) path = [fn];
+  path.forEach((p, i) => nodes.push({ key: p, kind: 'function', label: FUNS[p].name, tier: 2, col: i, cls: statusClass(p), title: FUNS[p].name + ' · ' + (FUNS[p].status || '') + ' · ' + FUNS[p].behavior }));
+  // What it is made of and calls.
+  const below = [];
+  if (FUNS[fn]) {
+    for (const m of FUNS[fn].made_of || []) below.push({ key: m, kind: 'function', label: FUNS[m].name, cls: statusClass(m), title: FUNS[m].name });
+    const ctl = CTL[fn];
+    const seen = new Set();
+    if (ctl) for (const c of ctl.calls) {
+      const fid = ctl.facts[c.id]; if (!fid) continue;
+      const fact = FACTS[fid]; if (!fact || (fact.target && ITEMFN[fact.target])) continue;
+      const amb = fact.text.includes('(ambiguous');
+      const lib = fact.text.includes("the library's");
+      if (!amb && !lib) continue;
+      const key = 'leaf:' + c.callee; if (seen.has(key)) continue; seen.add(key);
+      below.push({ key, kind: lib ? 'library' : 'function', label: c.callee, cls: amb ? 'ambiguous' : 'library', title: fact.text, fact: fid });
+    }
+  }
+  below.slice(0, 12).forEach((b, i) => { b.tier = 3; b.col = i; nodes.push(b); });
+  // Layout: tiers top to bottom, columns left to right.
+  const flat = $('main').classList.contains('two-d');
+  if (!flat) return fitDiagram(box, nodes, path, proc, fn, hl);
+  const perTier = {};
+  for (const n of nodes) { perTier[n.tier] = (perTier[n.tier] || 0) + 1; }
+  const widest = Math.max(...Object.values(perTier));
+  const width = Math.max(420, widest * (W + GX) + GX);
+  const counters = {};
+  for (const n of nodes) {
+    const k = counters[n.tier] = (counters[n.tier] || 0) + 1;
+    const count = perTier[n.tier];
+    n.w = n.kind === 'system' ? Math.min(260, width - 40) : W; n.h = H;
+    const span = count * (W + GX) - GX;
+    n.x = n.kind === 'system' ? (width - n.w) / 2 : (width - span) / 2 + (k - 1) * (W + GX);
+    n.y = 12 + n.tier * (H + GY);
+  }
+  const at = (key) => nodes.find(n => n.key === key);
+  const svg = sv('svg', { width, height: 12 + 4 * (H + GY), viewBox: `0 0 ${width} ${12 + 4 * (H + GY)}`, role: 'img', 'aria-label': 'top-down diagram' });
+  const defs = sv('defs'); defs.append(sv('marker', { id: 'arr', viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 7, markerHeight: 7, orient: 'auto' }, sv('path', { d: 'M0,0 L8,4 L0,8 z', fill: 'currentColor', class: 'callmark' })));
+  svg.append(defs);
+  const link = (a, b, cls) => { if (!a || !b) return; svg.append(sv('path', { class: 'edge ' + (cls || ''), d: `M${a.x + a.w / 2},${a.y + a.h} C${a.x + a.w / 2},${a.y + a.h + 16} ${b.x + b.w / 2},${b.y - 16} ${b.x + b.w / 2},${b.y}`, 'marker-end': 'url(#arr)' })); };
+  if (proc) link(at('SYS'), at('process:' + proc.id));
+  if (path.length) link(at(proc ? 'process:' + proc.id : 'SYS'), at(path[0]));
+  for (let i = 1; i < path.length; i++) { const a = at(path[i - 1]), b = at(path[i]);
+    svg.append(sv('path', { class: 'edge', d: `M${a.x + a.w},${a.y + a.h / 2} L${b.x},${b.y + b.h / 2}`, 'marker-end': 'url(#arr)' })); }
+  const cur = at(fn);
+  for (const b of nodes.filter(n => n.tier === 3)) link(cur, b, b.cls === 'ambiguous' ? 'amb' : '');
+  for (const n of nodes) drawNode(svg, n, hl);
+  box.append(svg);
+  $('diagram-title').textContent = 'Top-down: ' + (FUNS[fn] ? FUNS[fn].name : D.project.title);
+}
+
+// Beside the isometric map: long rows are folded, and the drawing is scaled down to its pane.
+const DIAGRAM_MIN = 0.45;
+function fitDiagram(box, nodes, path, proc, fn, hl) {
+  const W = 132, H = 28, GX = 26, GY = 34, RY = 16, paneW = Math.max(120, box.clientWidth), paneH = Math.max(80, box.clientHeight);
+  const tiers = [0, 1, 2, 3].map(t => nodes.filter(n => n.tier === t)), most = Math.max(...tiers.map(t => t.length));
+  const sizeFor = (cols) => { let h = 12; for (const t of tiers) if (t.length) { const rows = Math.ceil(t.length / cols); h += rows * H + (rows - 1) * RY + GY; } const w = Math.max(280, Math.min(cols, most) * (W + GX) + GX); return { cols, w, h: h - GY + 12 }; };
+  let best = null;
+  for (let c = 1; c <= most; c++) { const s = sizeFor(c); s.scale = Math.min(1, paneW / s.w, paneH / s.h); if (!best || s.scale > best.scale - 1e-9) best = s; }
+  const scale = Math.max(DIAGRAM_MIN, best.scale), cols = best.cols, width = best.w;
+  let y = 12;
+  for (const t of tiers) { if (!t.length) continue;
+    t.forEach((n, i) => { const row = Math.floor(i / cols), k = i % cols, count = Math.min(cols, t.length - row * cols); n.w = n.kind === 'system' ? Math.min(260, width - 20) : W; n.h = H; n.row = row;
+      n.x = n.kind === 'system' ? (width - n.w) / 2 : (width - ((t.length > cols && n.tier === 3 ? cols : count) * (W + GX) - GX)) / 2 + k * (W + GX); n.y = y + row * (H + RY); });
+    y += (t[t.length - 1].row + 1) * (H + RY) - RY + GY; }
+  const svg = sv('svg', { width: Math.floor(width * scale), height: Math.floor(best.h * scale), viewBox: `0 0 ${width} ${best.h}`, role: 'img', 'aria-label': 'top-down diagram', style: 'margin:0 auto' });
+  svg.append(sv('defs', {}, sv('marker', { id: 'arr', viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 7, markerHeight: 7, orient: 'auto' }, sv('path', { d: 'M0,0 L8,4 L0,8 z', fill: 'currentColor', class: 'callmark' }))));
+  const at = {}; for (const n of nodes) at[n.key] = n;
+  const down = (a, b, cls) => { if (a && b) svg.append(sv('path', { class: 'edge ' + (cls || ''), d: `M${a.x + a.w / 2},${a.y + a.h} C${a.x + a.w / 2},${a.y + a.h + 16} ${b.x + b.w / 2},${b.y - 16} ${b.x + b.w / 2},${b.y}`, 'marker-end': 'url(#arr)' })); };
+  if (proc) down(at.SYS, at['process:' + proc.id]);
+  if (path.length) down(at[proc ? 'process:' + proc.id : 'SYS'], at[path[0]]);
+  for (let i = 1; i < path.length; i++) { const a = at[path[i - 1]], b = at[path[i]];
+    if (a.row === b.row) svg.append(sv('path', { class: 'edge', d: `M${a.x + a.w},${a.y + a.h / 2} L${b.x},${b.y + b.h / 2}`, 'marker-end': 'url(#arr)' })); else down(a, b); }
+  // Folded rows: every edge runs down the gutter beside its column, so none passes behind another node and reads as that node's call.
+  const folded = tiers[3].length > cols, a = at[fn];
+  for (const b of tiers[3]) { const cls = b.cls === 'ambiguous' ? 'amb' : ''; if (!folded || !a) { down(a, b, cls); continue; }
+    svg.append(sv('path', { class: 'edge ' + cls, 'data-to': b.key, d: `M${a.x + a.w / 2},${a.y + a.h}V${a.y + a.h + 14}H${b.x - GX / 2}V${b.y + b.h / 2}H${b.x}`, 'marker-end': 'url(#arr)' })); }
+  for (const n of nodes) drawNode(svg, n, hl);
+  box.append(svg);
+  $('diagram-title').textContent = 'Top-down: ' + (FUNS[fn] ? FUNS[fn].name : D.project.title);
+}
+
+// The process map
+
+const BW = 250, GAP = 18, PAD = 14;
+function stepOf(fn, id) { return CTL[fn].steps.find(s => s.id === id); }
+function kids(fn, s) { return (s.children || []).map(id => stepOf(fn, id)); }
+function boxHeight(fn, s) { return 26 + 13 * Math.min(3, callsOf(fn, s).length); }
+function callsOf(fn, s) { const ctl = CTL[fn]; return (s.calls || []).map(id => ctl.calls.find(c => c.id === id)).filter(c => c && ctl.facts[c.id]); }
+function measureSeq(fn, list) {
+  let w = 0, h = 0;
+  for (const s of list) { const m = measure(fn, s); w = Math.max(w, m.w); h += m.h + GAP; }
+  return { w: Math.max(w, 60), h: Math.max(0, h - GAP) };
+}
+function measure(fn, s) {
+  if (s._m) return s._m;
+  let m;
+  if (s.kind === 'if' || s.kind === 'match') {
+    const branches = kids(fn, s);
+    let w = 0, h = 0;
+    for (const b of branches) { const inner = measureSeq(fn, kids(fn, b)); b._m = { w: Math.max(inner.w, 110), h: inner.h + 18 }; w += b._m.w + GAP; h = Math.max(h, b._m.h); }
+    if (s.kind === 'if' && branches.length < 2) { w += 110 + GAP; }
+    m = { w: Math.max(BW, w - GAP), h: 34 + GAP + h + GAP };
+  } else if (s.kind === 'let' && (s.children || []).length) {
+    // let-else: the let's box, then a test of the pattern whose `else` block is the "no" branch.
+    let w = 110 + GAP, h = 0;
+    for (const b of kids(fn, s)) { const inner = measureSeq(fn, kids(fn, b)); b._m = { w: Math.max(inner.w, 110), h: inner.h + 18 }; w += b._m.w + GAP; h = Math.max(h, b._m.h); }
+    m = { w: Math.max(BW, w - GAP), h: boxHeight(fn, s) + GAP + 34 + GAP + h + GAP };
+  } else if (s.kind === 'loop') {
+    const inner = measureSeq(fn, kids(fn, s));
+    m = { w: Math.max(BW, inner.w) + 2 * PAD + 18, h: 30 + inner.h + PAD + 18 };
+  } else if (s.kind === 'block' || s.kind === 'then' || s.kind === 'else' || s.kind === 'arm') {
+    const inner = measureSeq(fn, kids(fn, s)); m = { w: inner.w, h: inner.h };
+  } else {
+    m = { w: BW, h: boxHeight(fn, s) };
+  }
+  s._m = m; return m;
+}
+function endsAt(fn, sid) { return (CTL[fn].ends || []).filter(e => e.step === sid); }
+function drawSeq(svg, fn, list, x, y, width, hl) {
+  let cy = y, prev = null;
+  for (const s of list) {
+    const m = measure(fn, s);
+    const sx = x + (width - m.w) / 2;
+    if (prev) svg.append(sv('path', { class: 'edge', d: `M${x + width / 2},${prev} L${x + width / 2},${cy}`, 'marker-end': 'url(#arr2)' }));
+    drawStep(svg, fn, s, sx, cy, m.w, hl);
+    prev = cy + m.h; cy += m.h + GAP;
+  }
+  return cy - GAP;
+}
+function stepGroup(fn, s, extra, hl) {
+  const key = fn + ':' + s.id;
+  const g = sv('g', { class: 'step ' + extra + (hl.steps.has(key) ? ' hl' : ''), 'data-step': key, tabindex: '0' });
+  g.addEventListener('click', (ev) => { ev.stopPropagation(); selectStep(key); });
+  g.append(sv('title', {}, hoverText(fn, s)));
+  return g;
+}
+function hoverText(fn, s) {
+  const ctl = CTL[fn];
+  const lines = ['line ' + s.line + ': ' + s.text];
+  for (const b of ctl.bindings || []) {
+    if (b.step === s.id) {
+      const f = ctl.facts[b.id] && FACTS[ctl.facts[b.id]];
+      lines.push(f ? f.text : (b.name + ' ← ' + JSON.stringify(b.from)));
+    }
+  }
+  for (const v of ctl.values || []) if (v.step === s.id && ctl.facts[v.id]) lines.push(FACTS[ctl.facts[v.id]].text);
+  for (const c of callsOf(fn, s)) lines.push('calls ' + c.text + (c.checked ? ' · ' + c.checked : ''));
+  return lines.join('\n');
+}
+function drawStep(svg, fn, s, x, y, w, hl) {
+  const m = measure(fn, s);
+  if (s.kind === 'if' || s.kind === 'match') {
+    const g = stepGroup(fn, s, '', hl);
+    const label = s.kind === 'if' ? 'if ' + s.cond : 'match ' + s.scrutinee;
+    const dw = Math.min(w, BW);
+    g.append(sv('polygon', { points: `${x + w / 2 - dw / 2},${y + 15} ${x + w / 2},${y} ${x + w / 2 + dw / 2},${y + 15} ${x + w / 2},${y + 30}` }));
+    g.append(sv('text', { x: x + w / 2, y: y + 19, 'text-anchor': 'middle' }, short(label, 34)));
+    svg.append(g);
+    const branches = kids(fn, s);
+    let bx = x + (w - (branches.reduce((a, b) => a + b._m.w + GAP, 0) - GAP + (s.kind === 'if' && branches.length < 2 ? 110 + GAP : 0))) / 2;
+    const top = y + 34 + GAP;
+    const bottoms = [];
+    for (const b of branches) {
+      const label2 = s.kind === 'if' ? (b.kind === 'then' ? 'true' : 'false') : b.pattern + (b.guard_text ? ' if ' + b.guard_text : '');
+      svg.append(sv('path', { class: 'edge', d: `M${x + w / 2},${y + 30} L${bx + b._m.w / 2},${top}`, 'marker-end': 'url(#arr2)' }));
+      const lg = stepGroup(fn, b, '', hl);
+      lg.append(sv('text', { x: bx + b._m.w / 2, y: top + 9, 'text-anchor': 'middle', class: 'label' }, short(label2, 30)));
+      svg.append(lg);
+      const end = drawSeq(svg, fn, kids(fn, b), bx, top + 16, b._m.w, hl);
+      const inner = kids(fn, b); const last = inner[inner.length - 1];
+      if (!last || !['return', 'end', 'break', 'continue'].includes(last.kind)) bottoms.push([bx + b._m.w / 2, Math.max(end, top + 14)]);
+      bx += b._m.w + GAP;
+    }
+    if (s.kind === 'if' && branches.length < 2) {
+      svg.append(sv('path', { class: 'edge', d: `M${x + w / 2},${y + 30} L${bx + 55},${top}` }));
+      svg.append(sv('text', { x: bx + 55, y: top + 9, 'text-anchor': 'middle', class: 'label' }, 'false: go on'));
+      bottoms.push([bx + 55, top + 14]);
+    }
+    const merge = y + m.h - 2;
+    for (const [mx, my] of bottoms) svg.append(sv('path', { class: 'edge', d: `M${mx},${my} L${mx},${merge} L${x + w / 2},${merge}` }));
+    return;
+  }
+  if (s.kind === 'let' && (s.children || []).length) {
+    const bh = boxHeight(fn, s);
+    drawBox(svg, fn, s, x + (w - BW) / 2, y, BW, bh, hl);
+    const dy = y + bh + GAP;
+    svg.append(sv('path', { class: 'edge', d: `M${x + w / 2},${y + bh} L${x + w / 2},${dy}`, 'marker-end': 'url(#arr2)' }));
+    const g = stepGroup(fn, s, '', hl);
+    const dw = Math.min(w, BW);
+    g.append(sv('polygon', { points: `${x + w / 2 - dw / 2},${dy + 15} ${x + w / 2},${dy} ${x + w / 2 + dw / 2},${dy + 15} ${x + w / 2},${dy + 30}` }));
+    g.append(sv('text', { x: x + w / 2, y: dy + 19, 'text-anchor': 'middle' }, short('matches ' + (s.pattern || '') + '?', 34)));
+    svg.append(g);
+    const top = dy + 34 + GAP;
+    let bx = x;
+    const bottoms = [];
+    for (const b of kids(fn, s)) {
+      svg.append(sv('path', { class: 'edge', d: `M${x + w / 2},${dy + 30} L${bx + b._m.w / 2},${top}`, 'marker-end': 'url(#arr2)' }));
+      const lg = stepGroup(fn, b, '', hl);
+      lg.append(sv('text', { x: bx + b._m.w / 2, y: top + 9, 'text-anchor': 'middle', class: 'label' }, 'no: else'));
+      svg.append(lg);
+      const end = drawSeq(svg, fn, kids(fn, b), bx, top + 16, b._m.w, hl);
+      const inner = kids(fn, b); const last = inner[inner.length - 1];
+      if (!last || !['return', 'end', 'break', 'continue'].includes(last.kind)) bottoms.push([bx + b._m.w / 2, Math.max(end, top + 14)]);
+      bx += b._m.w + GAP;
+    }
+    svg.append(sv('path', { class: 'edge', d: `M${x + w / 2},${dy + 30} L${bx + 55},${top}` }));
+    svg.append(sv('text', { x: bx + 55, y: top + 9, 'text-anchor': 'middle', class: 'label' }, 'yes: go on'));
+    bottoms.push([bx + 55, top + 14]);
+    const merge = y + m.h - 2;
+    for (const [mx, my] of bottoms) svg.append(sv('path', { class: 'edge', d: `M${mx},${my} L${mx},${merge} L${x + w / 2},${merge}` }));
+    return;
+  }
+  if (s.kind === 'loop') {
+    const g = stepGroup(fn, s, 'loopbox', hl);
+    g.append(sv('rect', { x: x + 18, y, width: w - 18, height: m.h - 4, rx: 10 }));
+    g.append(sv('text', { x: x + 28, y: y + 17 }, short(s.head || 'loop', 40)));
+    const loop = (CTL[fn].loops || []).find(l => l.step === s.id);
+    const exits = loop ? loop.exits.map(e => e.kind === 'condition' ? 'exit when ' + e.text.replace(/`/g, '') : e.kind === 'try' ? '?' : e.kind).join(' · ') : '';
+    g.append(sv('text', { x: x + 28, y: y + m.h - 10, class: 'label' }, short(exits || 'no exit', 60)));
+    svg.append(g);
+    // The back edge, on the left side.
+    svg.append(sv('path', { class: 'edge back', d: `M${x + 18},${y + m.h - 18} L${x + 6},${y + m.h - 18} L${x + 6},${y + 10} L${x + 18},${y + 10}`, 'marker-end': 'url(#arr2)' }));
+    drawSeq(svg, fn, kids(fn, s), x + 18 + PAD, y + 28, w - 18 - 2 * PAD, hl);
+    return;
+  }
+  if (s.kind === 'block' || s.kind === 'then' || s.kind === 'else' || s.kind === 'arm') {
+    drawSeq(svg, fn, kids(fn, s), x, y, w, hl);
+    return;
+  }
+  drawBox(svg, fn, s, x, y, w, m.h, hl);
+}
+function drawBox(svg, fn, s, x, y, w, h, hl) {
+  const isEnd = s.kind === 'end' || s.kind === 'return';
+  const g = stepGroup(fn, s, (isEnd ? 'end ' : '') + (s.kind === 'opaque' ? 'opaque' : ''), hl);
+  g.append(sv('rect', { x, y, width: w, height: h, rx: isEnd ? h / 2 : 4 }));
+  const head = s.kind === 'end' ? 'ends with ' + (s.value || s.text) : s.kind === 'opaque' ? 'opaque: ' + s.text : s.text;
+  g.append(sv('text', { x: x + 8, y: y + 16 }, short(head, 36)));
+  let ly = y + 16;
+  for (const c of callsOf(fn, s).slice(0, 3)) {
+    ly += 13;
+    const spawned = c.spawned;
+    g.append(sv(spawned ? 'circle' : 'rect', spawned ? { cx: x + 12, cy: ly - 4, r: 3.5, class: 'spawn' } : { x: x + 9, y: ly - 7, width: 6, height: 6, class: 'callmark' }));
+    g.append(sv('text', { x: x + 20, y: ly, class: 'label' }, short('calls ' + c.callee + (c.awaited ? ' (.await)' : '') + (spawned ? ' (not waited for)' : ''), 40)));
+  }
+  svg.append(g);
+  const errs = endsAt(fn, s.id).filter(e => e.kind === 'try' || e.kind === 'panic');
+  errs.forEach((e, i) => {
+    const ey = y + 10 + i * 12;
+    svg.append(sv('path', { class: 'edge err', d: `M${x + w},${ey} L${x + w + 22},${ey}`, 'marker-end': 'url(#arr2)' }));
+    svg.append(sv('text', { x: x + w + 25, y: ey + 4, class: 'label' }, e.kind === 'try' ? '? → Err' : 'panic'));
+  });
+}
+function drawMap() {
+  const box = $('map'); box.replaceChildren();
+  const fn = state.fn;
+  if (!fn || !CTL[fn]) { box.append(el('p', { class: 'muted', style: 'padding:.6rem' }, fn ? 'This function has no body that rad2v read.' : 'Select a function.')); $('map-title').textContent = 'Process map'; return; }
+  const hl = highlighted();
+  for (const s of CTL[fn].steps) delete s._m;
+  const roots = CTL[fn].steps.filter(s => !s.parent);
+  const size = measureSeq(fn, roots);
+  // Room at the right for the labels of `?` and panic exits; beside the isometric map, only when there are any.
+  const flat = $('main').classList.contains('two-d'), exits = (CTL[fn].ends || []).some(e => e.kind === 'try' || e.kind === 'panic');
+  const width = size.w + (flat || exits ? 120 : 20), height = size.h + 70;
+  // Beside the isometric map it is scaled to its pane's width, down to 42%; past that, drag to pan.
+  const fit = flat ? 1 : Math.max(0.42, Math.min(1, box.clientWidth / width));
+  const svg = sv('svg', { width: Math.floor(width * fit), height: Math.floor(height * fit), viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': 'process map of ' + FUNS[fn].name });
+  const defs = sv('defs'); defs.append(sv('marker', { id: 'arr2', viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 6, markerHeight: 6, orient: 'auto' }, sv('path', { d: 'M0,0 L8,4 L0,8 z', class: 'callmark' })));
+  svg.append(defs);
+  svg.append(sv('rect', { x: 10 + size.w / 2 - 40, y: 6, width: 80, height: 18, rx: 9, fill: 'none', stroke: 'currentColor', class: 'edge' }));
+  svg.append(sv('text', { x: 10 + size.w / 2, y: 19, 'text-anchor': 'middle', class: 'label' }, 'start'));
+  svg.append(sv('path', { class: 'edge', d: `M${10 + size.w / 2},24 L${10 + size.w / 2},36`, 'marker-end': 'url(#arr2)' }));
+  drawSeq(svg, fn, roots, 10, 40, size.w, hl);
+  box.append(svg);
+  $('map-title').textContent = 'Process map: ' + FUNS[fn].name + (CTL[fn].opaque && CTL[fn].opaque.length ? ' (' + CTL[fn].opaque.length + ' opaque)' : '');
+  const first = box.querySelector('.step.hl');
+  if (first) first.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+function drawAll() { drawDiagram(); drawMap(); if (ISO.ready) { const key = isoKeyOf(state.nodeSel) || state.part; isoSelect(); if (key !== ISO.lastSel) { ISO.lastSel = key; ensureVisible(key); } } }
+
+// Facts
+
+function showFact(id) {
+  const f = FACTS[id]; const box = $('fact'); box.replaceChildren();
+  if (!f) { box.append('No fact ' + id); box.classList.add('open'); return; }
+  const close = el('button', { type: 'button', style: 'float:right' }, 'Close');
+  close.addEventListener('click', () => box.classList.remove('open'));
+  box.append(close, el('strong', {}, id + ' · ' + f.kind + ' · ' + f.template));
+  box.append(el('p', {}, inline(f.text)));
+  if (f.original) box.append(el('pre', {}, f.original));
+  if (f.at) { const file = D.files[f.at[0]]; box.append(el('p', { class: 'muted' }, 'Source: ' + file.path + (f.at[1] ? ':' + f.at[1] : '') + (file.sha256 ? ' · sha256 ' + file.sha256.slice(0, 12) : ''))); }
+  if (f.evidence) box.append(el('p', { class: 'muted' }, inline(f.evidence)));
+  if (f.rule) box.append(el('p', { class: 'muted' }, 'Rule: ' + f.rule));
+  if (f.steps) { const b = el('button', { type: 'button' }, 'Show in the map'); b.addEventListener('click', () => { const fn = f.steps[0].split(':')[0]; selectPart(fn, false); selectStep(f.steps[0]); }); box.append(b); }
+  box.classList.add('open');
+}
+
+// Theme, file opening, keys
+
+// Layout: the isometric map as the main view, or P3's two panes ("2D only").
+function setLayout(mode) {
+  const m = $('main'); m.classList.toggle('two-d', mode === '2d'); m.classList.toggle('iso', mode !== '2d');
+  if (mode === '2d') m.classList.remove('nocol');
+  $('twod').setAttribute('aria-pressed', String(mode === '2d'));
+  $('rightcol').hidden = mode === '2d';
+  $('rightcol').setAttribute('aria-pressed', String(!m.classList.contains('nocol')));
+  if (D) drawAll();
+}
+// Model wording: off by default; shown labelled, per provider, only when the file has a model section.
+function setupModel() {
+  const providers = Object.keys(D.model || {}).sort();
+  $('modelbtn').hidden = !providers.length;
+  state.model = null; $('modelbtn').textContent = 'Model wording: off'; $('modelbtn').setAttribute('aria-pressed', 'false');
+}
+function cycleModel() {
+  const providers = Object.keys(D.model || {}).sort();
+  const i = state.model ? providers.indexOf(state.model) + 1 : 0;
+  state.model = i < providers.length ? providers[i] : null;
+  $('modelbtn').textContent = 'Model wording: ' + (state.model || 'off');
+  $('modelbtn').setAttribute('aria-pressed', String(!!state.model));
+  renderDoc(state.tab); markUnits();
+}
+function modelText(u) {
+  if (!state.model || !u.label || !D.model || !D.model[state.model]) return null;
+  const section = D.model[state.model], row = (section.features || {})[u.label];
+  if (!row || row.verdict !== 'accepted' || u.text === undefined) return null;
+  const feature = FEATURES[u.label]; const own = feature ? feature.text.replace(/\.$/, '') : '';
+  const text = own && u.text.includes(own) ? u.text.replace(own, row.text.replace(/\.$/, '')) : u.text + ' Model-worded: ' + row.text;
+  const unsure = (D.prose_checks || []).filter(c => c.provider === state.model && c.feature === u.label && c.verdict === 'not-established').map(c => c.sentence);
+  return { text, unsure, ids: row.ids || [], provider: state.model, model: section.model };
+}
+function setTheme(dark) {
+  document.documentElement.classList.toggle('dark', dark);
+  $('theme').textContent = dark ? 'Light theme' : 'Dark theme';
+}
+// The right column: drag its edge (or focus it and use the arrow keys) to size it; drag a drawing to pan it.
+// The width lives in this variable only, so it lasts as long as the page is open.
+let columnWidth = null;
+function setColumn(w) { columnWidth = Math.round(Math.max(240, Math.min(window.innerWidth * 0.55, w))); $('main').style.setProperty('--rcw', columnWidth + 'px'); }
+function columnSetup() {
+  const bar = $('colsplit'); let from = null;
+  bar.addEventListener('pointerdown', (ev) => { bar.setPointerCapture(ev.pointerId); from = { x: ev.clientX, w: $('right').getBoundingClientRect().width }; bar.classList.add('dragging'); ev.preventDefault(); });
+  bar.addEventListener('pointermove', (ev) => { if (from) setColumn(from.w + from.x - ev.clientX); });
+  const stop = () => { from = null; bar.classList.remove('dragging'); };
+  bar.addEventListener('pointerup', stop); bar.addEventListener('pointercancel', stop);
+  bar.addEventListener('keydown', (ev) => { const d = { ArrowLeft: 24, ArrowRight: -24 }[ev.key]; if (d) { setColumn($('right').getBoundingClientRect().width + d); ev.preventDefault(); ev.stopPropagation(); } });
+  let seen = ''; new ResizeObserver(() => { const now = $('diagram').clientWidth + 'x' + $('diagram').clientHeight + 'x' + $('map').clientWidth; if (D && now !== seen && !$('main').classList.contains('two-d')) { seen = now; drawDiagram(); drawMap(); } }).observe($('diagram'));
+  for (const id of ['diagram', 'map']) { const box = $(id); let at = null;
+    box.addEventListener('pointerdown', (ev) => { if (ev.button === 0 && !$('main').classList.contains('two-d')) at = { x: ev.clientX, y: ev.clientY, l: box.scrollLeft, t: box.scrollTop }; });
+    window.addEventListener('pointermove', (ev) => { if (!at) return; const dx = ev.clientX - at.x, dy = ev.clientY - at.y; if (Math.abs(dx) + Math.abs(dy) > 4) { at.moved = true; box.classList.add('dragging'); } if (at.moved) { box.scrollLeft = at.l - dx; box.scrollTop = at.t - dy; } });
+    window.addEventListener('pointerup', () => { if (at && at.moved) { const stopClick = (ev) => { ev.stopPropagation(); }; box.addEventListener('click', stopClick, { capture: true, once: true }); setTimeout(() => box.removeEventListener('click', stopClick, { capture: true }), 0); } at = null; box.classList.remove('dragging'); }); }
+}
+async function gunzip(bytes) {
+  if (typeof DecompressionStream === 'undefined') throw new Error('this browser cannot read gzip (it has no DecompressionStream); use a current browser');
+  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+}
+async function readFile(file) {
+  let bytes = new Uint8Array(await file.arrayBuffer());
+  if (bytes[0] === 0x1f && bytes[1] === 0x8b) bytes = await gunzip(bytes);
+  const data = JSON.parse(new TextDecoder().decode(bytes));
+  if (!String(data.format || '').startsWith('rad2v/')) throw new Error('not a rad2v viz file');
+  load(data);
+}
+// The embedded viz file: JSON as text, or its gzip bytes in base64 when that makes the page smaller.
+async function embedded() {
+  const text = $('data').textContent.trim(); if (!text) return null;
+  if ($('data').dataset.encoding !== 'gzip-base64') return JSON.parse(text);
+  const raw = atob(text), bytes = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  return JSON.parse(new TextDecoder().decode(await gunzip(bytes)));
+}
+window.rad2vReady = false;  // For checks: true once the file is drawn.
+async function setup() {
+  buildTabs();
+  // `#dark`, `#walk=6`, or both: `#dark&walk=6` (the walk opens on its sixth step).
+  const hash = new Map(location.hash.slice(1).split('&').filter(Boolean).map(p => p.split('=')));
+  setTheme(!hash.has('light'));
+  isoSetup(); columnSetup();
+  setLayout(hash.has('2d') ? '2d' : 'iso');
+  $('twod').addEventListener('click', () => setLayout($('main').classList.contains('two-d') ? 'iso' : '2d'));
+  $('rightcol').addEventListener('click', () => { const m = $('main'); m.classList.toggle('nocol'); $('rightcol').setAttribute('aria-pressed', String(!m.classList.contains('nocol'))); });
+  $('modelbtn').addEventListener('click', cycleModel);
+  $('legend-close').addEventListener('click', () => $('legend').classList.remove('open'));
+  $('theme').addEventListener('click', () => setTheme(!document.documentElement.classList.contains('dark')));
+  $('open').addEventListener('change', (ev) => { const f = ev.target.files[0]; if (f) readFile(f).catch(e => alert(e.message)); });
+  $('prev').addEventListener('click', () => walkTo(-1));
+  $('next').addEventListener('click', () => walkTo(1));
+  document.addEventListener('keydown', (ev) => {
+    if (ev.target.tagName === 'INPUT' || ev.target.tagName === 'SELECT') return;
+    if (ev.target.closest && ev.target.closest('#isosvg') && ev.key.startsWith('Arrow')) return;
+    if (ev.key === 'ArrowRight' || ev.key === 'j') { walkTo(1); ev.preventDefault(); }
+    if (ev.key === 'ArrowLeft' || ev.key === 'k') { walkTo(-1); ev.preventDefault(); }
+    if (ev.key === 'Escape') { $('fact').classList.remove('open'); $('legend').classList.remove('open'); }
+  });
+  window.addEventListener('dragover', (ev) => { ev.preventDefault(); $('drop').classList.add('open'); });
+  window.addEventListener('dragleave', (ev) => { if (ev.target === $('drop')) $('drop').classList.remove('open'); });
+  window.addEventListener('drop', (ev) => { ev.preventDefault(); $('drop').classList.remove('open');
+    const f = ev.dataTransfer.files[0]; if (f) readFile(f).catch(e => alert(e.message)); });
+  const data = await embedded();
+  if (data) {
+    load(data);
+    for (let n = Number(hash.get('walk') || 0); n > 0; n--) walkTo(1);
+  }
+  else { $('doc').append(el('p', {}, 'Open a .rad2v file (button above, or drop it on the page).')); }
+  window.rad2vReady = true; performance.mark('rad2v-ready');
+}
+
+// ===== The isometric map =====
+const ISO = { rot: 0, explode: false, only: 'all', k: 1, tx: 0, ty: 0, kFit: 1, L: null, els: {}, kinds: {}, floorOf: {}, list: [], focus: null, W: 800, H: 600, ready: false,
+  lvl: '', marks: { lit: new Set(), hl: new Set(), sel: null }, stale: new Set(), bb: null, mid: null, midIn: false, steps: {}, notes: [], noteBottom: 0 };
+const C30 = Math.cos(Math.PI / 6), S30 = 0.5;
+const RW = 56, RH = 22, RG = 24, MPAD = 12, CGAP = 18, SLAB = 6, CW = 30;
+// The notes' width follows the pane's, within limits.
+function noteW() { return Math.round(Math.max(200, Math.min(290, ISO.W * 0.41))); }
+const MIDDLE_AT = 1.3, MIDDLE = 1.4, NEAR_ROOM = 225, NEAR_AT = 1.9;
+const CONTAINERS = new Set(['then', 'else', 'arm', 'block']);
+const FLOOR_NAMES = { promises: 'Level 4 · promises', processes: 'Level 3 · processes', parts: 'Level 2 · parts', slab: 'Level 1 · the system', foundation: 'Foundation' };
+const FLOOR_FULL = { ...FLOOR_NAMES, foundation: 'Foundation · library and proof' };
+// The space between floors follows the size of the plan, so the building keeps its proportions.
+function gap() { const e = ISO.L.ext.slab; return Math.max(70, Math.round((e.x1 - e.x0 + e.y1 - e.y0) * (ISO.explode ? 0.29 : 0.21))); }
+function pillarH() { return Math.max(40, Math.round(gap() * 0.5)); }
+function floorZ(f) { const G = gap(); return f === 'promises' ? 3 * G : f === 'processes' ? 2 * G : f === 'parts' ? G : f === 'foundation' ? -SLAB - pillarH() : 0; }
+function statusOf(fn) { const s = (FUNS[fn] || {}).status || 'not-run'; return s === 'verdict' ? 'verdict' : s === 'assumed' ? 'assumed' : (s === 'not-run' || s === 'trial-passed') ? 'notrun' : 'failed'; }
+function moduleOf(fn) { const f = FUNS[fn]; if (f.module !== undefined) return f.module || '(crate root)'; return f.at ? D.files[f.at[0]].path : ''; }
+function factKind(id) { const f = FACTS[id]; return f ? ({ contract: 'contract', status: 'status', comment: 'comment' }[f.kind] || 'derived') : 'derived'; }
+// A function does IO when its contract has an IO clause, or when nothing confines it (the rule of lint L4).
+function doesIO(fn) { return IOFNS.has(FUNS[fn].item) || FUNS[fn].io === 'unconfined'; }
+
+// --- Layout: ground coordinates, from the file alone, in a fixed order ---
+// Packs boxes {w, d} in shelves, in the order given; returns the size used.
+function shelves(list, space) {
+  const area = list.reduce((a, m) => a + (m.w + space) * (m.d + space), 0);
+  const target = Math.max(Math.max(...list.map(m => m.w)), Math.sqrt(area) * 1.2);
+  let x = 0, y = 0, rowH = 0, w = 0;
+  for (const m of list) { if (x > 0 && x + m.w > target) { x = 0; y += rowH + space; rowH = 0; } m.x = x; m.y = y; x += m.w + space; rowH = Math.max(rowH, m.d); w = Math.max(w, x - space); }
+  return { w, d: y + rowH };
+}
+function extent(rects, pad) {
+  return { x0: Math.min(...rects.map(r => r[0])) - pad, y0: Math.min(...rects.map(r => r[1])) - pad, x1: Math.max(...rects.map(r => r[2])) + pad, y1: Math.max(...rects.map(r => r[3])) + pad };
+}
+function isoLayout() {
+  const tree = D.insights.tree, unreached = new Set((tree.unreached || []).filter(f => FUNS[f]));
+  const order = [], seen = new Set();
+  for (const p of tree.processes) for (const f of p.parts) if (FUNS[f] && !seen.has(f) && !unreached.has(f)) { seen.add(f); order.push(f); }
+  for (const f of D.signals.functions) if (!seen.has(f.id) && !unreached.has(f.id)) { seen.add(f.id); order.push(f.id); }
+  const crateNames = D.project.crates.slice();
+  for (const f of order) if (!crateNames.includes(FUNS[f].crate)) crateNames.push(FUNS[f].crate);
+  const crates = [], rooms = {}, cubes = {};
+  for (const name of crateNames) {
+    const fns = order.filter(f => FUNS[f].crate === name); if (!fns.length) continue;
+    const mods = [], byMod = {};
+    for (const f of fns) { const m = moduleOf(f); if (!byMod[m]) { byMod[m] = { name: m, rooms: [] }; mods.push(byMod[m]); } byMod[m].rooms.push(f); }
+    for (const m of mods) { const n = m.rooms.length; m.cols = Math.ceil(Math.sqrt(n)); m.rows = Math.ceil(n / m.cols);
+      m.w = m.cols * RW + (m.cols - 1) * RG + 2 * MPAD; m.d = m.rows * RW + (m.rows - 1) * RG + 2 * MPAD; }
+    const size = shelves(mods, 14);
+    crates.push({ name, mods, w: size.w + 20, d: size.d + 20 });
+  }
+  if (crates.length) shelves(crates, CGAP);
+  for (const c of crates) for (const m of c.mods) {
+    m.x += c.x + 10; m.y += c.y + 10;
+    m.rooms.forEach((f, i) => { rooms[f] = { x: m.x + MPAD + (i % m.cols) * (RW + RG), y: m.y + MPAD + Math.floor(i / m.cols) * (RW + RG) }; });
+  }
+  const plan = extent(crates.length ? crates.map(c => [c.x, c.y, c.x + c.w, c.y + c.d]) : [[0, 0, 100, 100]], 10);
+  // Parts no process reaches float beside the stack, in columns along its side.
+  const perCol = Math.max(1, Math.floor((plan.y1 - plan.y0) / (CW + 18)));
+  [...unreached].forEach((f, i) => { cubes[f] = { x: plan.x1 + 20 + Math.floor(i / perCol) * (CW + 18), y: plan.y0 + 6 + (i % perCol) * (CW + 18), dz: (i % 2) * 14 }; });
+  // What the project stands on: library and dependency functions, once each, in order of first call.
+  const machines = [], byName = {}, libpipes = [], seenPipe = new Set();
+  for (const p of tree.processes) for (const leaf of p.leaves || []) {
+    if (!byName[leaf.name]) { byName[leaf.name] = { name: leaf.name, origin: leaf.origin, from: leaf.from, process: p.id }; machines.push(byName[leaf.name]); }
+    const key = leaf.from + '>' + leaf.name; if (!seenPipe.has(key) && (rooms[leaf.from] || cubes[leaf.from])) { seenPipe.add(key); libpipes.push({ from: leaf.from, name: leaf.name, key }); }
+  }
+  const perRow = Math.max(1, Math.floor((plan.x1 - plan.x0 - 10) / 54));
+  machines.forEach((m, i) => { m.x = plan.x0 + 28 + (i % perRow) * 54; m.y = plan.y1 + 14 + Math.floor(i / perRow) * 54; });
+  const pipes = [], seenEdge = new Set();
+  for (const p of tree.processes) for (const e of p.edges || []) {
+    const key = e.from + '>' + e.to; if (seenEdge.has(key) || !(rooms[e.from] || cubes[e.from]) || !(rooms[e.to] || cubes[e.to])) continue;
+    seenEdge.add(key); pipes.push({ from: e.from, to: e.to, fact: e.fact, key });
+  }
+  const promises = [], byPart = {};
+  for (const t of D.insights.features) if (t.group === 'promises') (byPart[t.part] = byPart[t.part] || []).push(t);
+  for (const p of tree.processes) if (rooms[p.entry]) (byPart[p.entry] || []).forEach((t, i) => promises.push({ id: t.id, part: p.entry, i }));
+  const ghosts = [], perFn = {};
+  for (const g of D.insights.findings || []) {
+    if (g.kind !== 'ambiguous' && g.kind !== 'opaque') continue;
+    const f = FACTS[(g.ids || [])[0]]; if (!f) continue;
+    const fn = f.subject && ITEMFN[f.subject] ? ITEMFN[f.subject] : (f.steps && f.steps.length ? f.steps[0].split(':')[0] : null);
+    if (!fn || !(rooms[fn] || cubes[fn])) continue;
+    const i = perFn[fn] = (perFn[fn] || 0) + 1;
+    ghosts.push({ fact: f.id, fn, i: i - 1, kind: g.kind });
+  }
+  // Each floor is as large as what stands on it.
+  const square = (r, s) => [r.x, r.y, r.x + s, r.y + s], middle = [[(plan.x0 + plan.x1) / 2 - 20, (plan.y0 + plan.y1) / 2 - 20, (plan.x0 + plan.x1) / 2 + 20, (plan.y0 + plan.y1) / 2 + 20]];
+  const entries = tree.processes.filter(p => rooms[p.entry]).map(p => square(rooms[p.entry], RW));
+  const tiled = promises.map(t => square(rooms[t.part], RW));
+  const base = [...Object.values(rooms).map(r => square({ x: r.x + 16, y: r.y + 16 }, RW - 32)), ...Object.values(cubes).map(c => square(c, CW)), ...machines.map(m => [m.x - 15, m.y - 15, m.x + 15, m.y + 15])];
+  const ext = { slab: plan, parts: plan, processes: extent(entries.length ? entries : middle, 10), promises: extent(tiled.length ? tiled : middle, 8), foundation: extent(base.length ? base : middle, 10) };
+  return { crates, rooms, cubes, machines, libpipes, pipes, promises, ghosts, ext, cx: (plan.x0 + plan.x1) / 2, cy: (plan.y0 + plan.y1) / 2, order, unreached: [...unreached] };
+}
+
+// --- Projection: true isometric, rotation in quarter turns about the floor's center ---
+function rot(x, y) { const L = ISO.L; let a = x - L.cx, b = y - L.cy; for (let i = 0; i < ISO.rot; i++) { const t = a; a = -b; b = t; } return [a, b]; }
+function P(x, y, z) { const [a, b] = rot(x, y); return [(a - b) * C30, (a + b) * S30 - z]; }
+function depthOf(x, y) { const [a, b] = rot(x, y); return a + b; }
+// While the building is being drawn, its bounding box grows with every shape: `isoFit` fits that box.
+function grow(list) { const b = ISO.bb; if (!ISO.measuring) return; for (const p of list) { b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]); } }
+function pathOf(list, close) { return 'M' + list.map(p => p[0].toFixed(2) + ',' + p[1].toFixed(2)).join('L') + (close ? 'Z' : ''); }
+// A box: translucent faces toward the viewer, and its 12 edges (the hidden ones faint).
+function boxShape(g, x, y, z, w, d, h) {
+  const foot = [[x, y], [x + w, y], [x + w, y + d], [x, y + d]];
+  const bot = foot.map(p => P(p[0], p[1], z)), top = foot.map(p => P(p[0], p[1], z + h));
+  grow(bot); grow(top);
+  const dep = foot.map(p => depthOf(p[0], p[1]));
+  const far = dep.indexOf(Math.min(...dep));
+  const faces = [];
+  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; if (i !== far && j !== far) faces.push([bot[i], bot[j], top[j], top[i]]); }
+  if (h > 0) g.append(sv('path', { class: 'face', d: faces.map(f => pathOf(f, true)).join('') + pathOf(top, true) }));
+  else g.append(sv('path', { class: 'face', d: pathOf(top, true) }));
+  let back = '', front = pathOf(top, true);
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4; const seg = pathOf([bot[i], bot[j]]);
+    if (i === far || j === far) back += seg; else front += seg;
+    if (h > 0) { if (i === far) back += pathOf([bot[i], top[i]]); else front += pathOf([bot[i], top[i]]); }
+  }
+  if (back && h > 0) g.append(sv('path', { class: 'back', d: back }));
+  g.append(sv('path', { class: 'wire', d: front }));
+  return { top, bot };
+}
+function prismShape(g, cx, cy, z, r, h) {
+  const ring = []; for (let i = 0; i < 6; i++) { const t = Math.PI / 6 + i * Math.PI / 3; ring.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); }
+  const bot = ring.map(p => P(p[0], p[1], z)), top = ring.map(p => P(p[0], p[1], z + h));
+  grow(bot); grow(top);
+  let side = '', wire = pathOf(top, true);
+  for (let i = 0; i < 6; i++) { const j = (i + 1) % 6; const mx = (ring[i][0] + ring[j][0]) / 2, my = (ring[i][1] + ring[j][1]) / 2;
+    const n = depthOf(mx, my) - depthOf(cx, cy);
+    if (n > 0) { side += pathOf([bot[i], bot[j], top[j], top[i]], true); wire += pathOf([bot[i], bot[j]]) + pathOf([bot[i], top[i]]) + pathOf([bot[j], top[j]]); } }
+  g.append(sv('path', { class: 'face', d: side + pathOf(top, true) }));
+  g.append(sv('path', { class: 'wire', d: wire }));
+}
+function drumShape(g, cx, cy, z, r, h) {
+  const [bx, by] = P(cx, cy, z), [tx, ty] = P(cx, cy, z + h); const rx = r * Math.SQRT2 * C30, ry = r * Math.SQRT2 * S30;
+  grow([[bx - rx, by + ry], [tx + rx, ty - ry]]);
+  g.append(sv('path', { class: 'face', d: `M${bx - rx},${by} L${tx - rx},${ty} A${rx},${ry} 0 0 1 ${tx + rx},${ty} L${bx + rx},${by} A${rx},${ry} 0 0 1 ${bx - rx},${by} Z` }));
+  g.append(sv('path', { class: 'back', d: `M${bx - rx},${by} A${rx},${ry} 0 0 1 ${bx + rx},${by}` }));
+  g.append(sv('path', { class: 'wire', d: `M${bx - rx},${by} A${rx},${ry} 0 0 0 ${bx + rx},${by} M${bx - rx},${by} L${tx - rx},${ty} M${bx + rx},${by} L${tx + rx},${ty}` }));
+  g.append(sv('ellipse', { class: 'wire', cx: tx, cy: ty, rx, ry }));
+}
+// The corner of a square that is farthest from the viewer in this rotation.
+function farCorner(x, y, s, inset) {
+  const c = [[x + inset, y + inset], [x + s - inset, y + inset], [x + s - inset, y + s - inset], [x + inset, y + s - inset]];
+  return c.reduce((a, b) => depthOf(b[0], b[1]) < depthOf(a[0], a[1]) - 1e-6 ? b : a);
+}
+// Where a function stands: a room on the parts floor, or a cube beside the stack.
+function boxOf(fn) { const L = ISO.L, G = gap(), r = L.rooms[fn], c = L.cubes[fn];
+  return r ? { x: r.x, y: r.y, z: G, s: RW, h: RH } : c ? { x: c.x, y: c.y, z: G + 20 + c.dz, s: CW, h: 14 } : null; }
+function processAt(p) { const r = ISO.L.rooms[p.entry]; return r ? farCorner(r.x, r.y, RW, 3) : null; }
+function tileAt(t) { const r = ISO.L.rooms[t.part]; return { x: r.x + 2, y: r.y + 1 + (t.i % 4) * 14, z: 3 * gap() + Math.floor(t.i / 4) * 12 }; }
+function mids(a, b) { return (a + b) / 2; }
+
+function reg(key, kind, e) { ISO.els[key] = e; ISO.kinds[key] = kind; ISO.floorOf[key] = ISO.floorNow; return e; }
+function isoEl(layer, key, kind, attrs) {
+  const g = sv('g', Object.assign({ 'data-k': key, 'data-iso-kind': kind, tabindex: '-1', role: 'button' }, attrs || {}));
+  layer.append(g); return reg(key, kind, g);
+}
+function n1(v) { return Math.round(v * 100) / 100; }
+
+// --- A function's control skeleton: one drawing, three levels of detail ---
+// Steps stand on the room's top in order, on a belt that turns at each row; the same places at every level.
+function skeleton(fn) {
+  if (ISO.skel[fn] !== undefined) return ISO.skel[fn];
+  const b = boxOf(fn), c = CTL[fn]; let out = null;
+  const steps = b && c ? c.steps.filter(s => !CONTAINERS.has(s.kind)) : [];
+  if (steps.length) {
+    const cols = Math.ceil(Math.sqrt(steps.length)), rows = Math.ceil(steps.length / cols), pad = b.s * 0.08, cw = (b.s - 2 * pad) / cols, ch = (b.s - 2 * pad) / rows, z = b.z + b.h;
+    const ground = {}, at = {}, errs = {}, outs = {};
+    steps.forEach((s, i) => { const row = Math.floor(i / cols), c0 = i % cols, col = row % 2 ? cols - 1 - c0 : c0;
+      ground[s.id] = [b.x + pad + (col + 0.5) * cw, b.y + pad + (row + 0.5) * ch]; at[s.id] = P(ground[s.id][0], ground[s.id][1], z); });
+    for (const e of c.ends || []) { const into = e.kind === 'try' || e.kind === 'panic' ? errs : outs; into[e.step] = (into[e.step] || 0) + 1; }
+    out = { b, steps, ground, at, errs, outs, z, cell: Math.min(cw, ch), size: Math.min(Math.min(cw, ch) * 0.27, b.s * 0.1), start: P(b.x, ground[steps[0].id][1], z) };
+  }
+  ISO.skel[fn] = out; return out;
+}
+function markOf(s) { return s.kind === 'loop' ? 'ring' : s.kind === 'if' || s.kind === 'match' || (s.kind === 'let' && (s.children || []).length) ? 'diamond' : s.kind === 'return' || s.kind === 'end' ? 'outlet' : 'box'; }
+function markPath(mark, x, y, s) {
+  const p = (dx, dy) => n1(x + dx * s) + ',' + n1(y + dy * s);
+  if (mark === 'ring') return `M${p(-1.25, 0)}a${n1(1.25 * s)},${n1(0.9 * s)} 0 1 0 ${n1(2.5 * s)},0a${n1(1.25 * s)},${n1(0.9 * s)} 0 1 0 ${n1(-2.5 * s)},0Z`;
+  if (mark === 'diamond') return `M${p(0, -1.2)}L${p(1.3, 0)}L${p(0, 1.2)}L${p(-1.3, 0)}Z`;
+  if (mark === 'outlet') return `M${p(-1, -0.75)}L${p(1, -0.75)}L${p(0, 0.95)}Z`;
+  return `M${p(-0.95, -0.6)}L${p(0.95, -0.6)}L${p(0.95, 0.6)}L${p(-0.95, 0.6)}Z`;
+}
+function errPath(x, y, s, n) { let d = ''; for (let i = 0; i < n; i++) d += `M${n1(x + s * 0.9)},${n1(y - s * (0.2 + 0.55 * i))}l${n1(s * 1.3)},${n1(-s * 0.8)}`; return d; }
+function dotsPath(x, y, s, n) { let d = ''; const r = n1(s * 0.24); for (let i = 0; i < n; i++) { const cx = x + s * (-0.9 + 0.62 * (i % 4)), cy = y + s * (1.55 + 0.6 * Math.floor(i / 4)); d += `M${n1(cx - r)},${n1(cy)}a${r},${r} 0 1 0 ${n1(2 * r)},0a${r},${r} 0 1 0 ${n1(-2 * r)},0Z`; } return d; }
+function circuitPath(fn, sk, s) {
+  // The loop's circuit: a dashed line around the steps inside it, and a tick where it leaves.
+  const inner = [], byId = {}; for (const t of CTL[fn].steps) byId[t.id] = t;
+  const walk = (id) => { const t = byId[id]; if (!t) return; if (sk.ground[id] && id !== s.id) inner.push(sk.ground[id]); for (const c of t.children || []) walk(c); }; walk(s.id);
+  const [x, y] = sk.at[s.id], z = sk.size; let d = `M${n1(x + z * 1.3)},${n1(y + z * 0.2)}l${n1(z * 1.3)},${n1(z * 0.75)}`;
+  if (inner.length) { const xs = inner.map(p => p[0]), ys = inner.map(p => p[1]), pad = sk.cell * 0.44, x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, y0 = Math.min(...ys) - pad, y1 = Math.max(...ys) + pad;
+    d += pathOf([[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(p => P(p[0], p[1], sk.z)), true); }
+  return d;
+}
+// The door on a wall that faces the viewer: this function does IO.
+function doorPath(b) {
+  const c = [[b.x, b.y], [b.x + b.s, b.y], [b.x + b.s, b.y + b.s], [b.x, b.y + b.s]], near = c.reduce((p, q, i) => depthOf(q[0], q[1]) > depthOf(c[p][0], c[p][1]) + 1e-6 ? i : p, 0);
+  const a = c[near], e = c[(near + 1) % 4], on = (t, z) => P(a[0] + (e[0] - a[0]) * t, a[1] + (e[1] - a[1]) * t, b.z + z);
+  return pathOf([on(0.4, 0), on(0.4, b.h * 0.7), on(0.6, b.h * 0.7), on(0.6, 0)], true);
+}
+// What a room draws, counted: every mark that isn't an end is a step. The strip under the selection says these numbers.
+function drawnIn(fn) {
+  const sk = skeleton(fn), n = { steps: 0, ends: 0, calls: 0, exits: 0 }; if (!sk) return null;
+  for (const s of sk.steps) { if (markOf(s) === 'outlet') n.ends++; else { n.steps++; if (sk.outs[s.id]) n.ends++; } n.calls += (s.calls || []).length; n.exits += sk.errs[s.id] || 0; }
+  return n;
+}
+function drawnWords(fn) {
+  const n = drawnIn(fn); if (!n) return 'NO BODY READ'; const say = (k, one, many) => k + ' ' + (k === 1 ? one : many);
+  return [say(n.steps, 'STEP', 'STEPS'), say(n.ends, 'END', 'ENDS'), say(n.calls, 'CALL', 'CALLS'), ...(n.exits ? [say(n.exits, 'ERROR EXIT', 'ERROR EXITS')] : [])].join(' · ');
+}
+// Far: the silhouette. Steps, loops, branches, ends, `?` and panic exits, and the IO door.
+function silhouette(layer, fn) {
+  const sk = skeleton(fn), b = boxOf(fn), io = doesIO(fn);
+  const g = sv('g', { class: 'sk', 'data-iso-kind': 'silhouette', 'data-fn': fn }); layer.append(g);
+  ISO.sil[fn] = g;
+  if (io) g.append(sv('path', { class: 'door', d: doorPath(b) }));
+  if (!sk) { const p = [[0.3, 0.3], [0.7, 0.3], [0.7, 0.7], [0.3, 0.7]].map(q => P(b.x + q[0] * b.s, b.y + q[1] * b.s, b.z + b.h)); g.append(sv('path', { class: 'nobody', d: pathOf(p, true) })); return; }
+  const d = { plain: '', open: '', opaque: '', out: '', errx: '' }, count = { steps: sk.steps.length, loops: 0, branches: 0, ends: 0, exits: 0 };
+  for (const s of sk.steps) {
+    const [x, y] = sk.at[s.id], m = markOf(s);
+    if (m === 'ring') count.loops++; if (m === 'diamond') count.branches++;
+    if (m === 'outlet') d.out += markPath(m, x, y, sk.size); else d[s.kind === 'opaque' ? 'opaque' : m === 'box' ? 'plain' : 'open'] += markPath(m, x, y, sk.size);
+    // An end on a step that is not itself an end: a small outlet under it.
+    if (m !== 'outlet' && sk.outs[s.id]) d.out += markPath('outlet', x, y + sk.size * 1.7, sk.size * 0.6);
+    count.ends += sk.outs[s.id] || 0;
+    if (sk.errs[s.id]) { d.errx += errPath(x, y, sk.size, sk.errs[s.id]); count.exits += sk.errs[s.id]; }
+  }
+  for (const [k, v] of Object.entries(count)) g.setAttribute('data-' + k, v);
+  g.setAttribute('data-io', io ? 1 : 0);
+  g.append(sv('path', { class: 'belt', d: pathOf([sk.start, ...sk.steps.map(s => sk.at[s.id])]) }));
+  for (const k of ['plain', 'open', 'opaque', 'out', 'errx']) if (d[k]) g.append(sv('path', { class: k, d: d[k] }));
+}
+// Middle: what the miniature adds to the silhouette. A dot per call, each loop's circuit and exit tick.
+function miniature(layer, fn) {
+  const sk = skeleton(fn); if (!sk) return;
+  const g = sv('g', { class: 'sk', 'data-iso-kind': 'miniature', 'data-fn': fn }); let dots = '', circuit = '', calls = 0;
+  for (const s of sk.steps) { const n = (s.calls || []).length; if (n) { dots += dotsPath(sk.at[s.id][0], sk.at[s.id][1], sk.size, n); calls += n; } if (s.kind === 'loop') circuit += circuitPath(fn, sk, s); }
+  g.setAttribute('data-calls', calls);
+  if (circuit) g.append(sv('path', { class: 'circuit', d: circuit }));
+  if (dots) g.append(sv('path', { class: 'dots', d: dots }));
+  layer.append(g); ISO.mini[fn] = g;
+}
+
+// --- Build: the static picture for the current file, rotation and spread ---
+function isoBuild() {
+  const svg = $('isosvg'); if (!svg || !D) return;
+  ISO.L = isoLayout(); const L = ISO.L, G = gap(), PHT = pillarH();
+  Object.assign(ISO, { els: {}, kinds: {}, floorOf: {}, skel: {}, sil: {}, mini: {}, mid: null, midIn: false, lvl: '', stale: new Set(), marks: { lit: new Set(), hl: new Set(), sel: null }, steps: {}, insideFor: null, bb: [Infinity, Infinity, -Infinity, -Infinity], measuring: true });
+  const world = $('isoworld'); world.replaceChildren();
+  const floorEls = {}, slots = {};
+  const fl = (name) => { const g = sv('g', { 'data-floor': name }); world.append(g); floorEls[name] = g; ISO.floorNow = name; return g; };
+  const slot = (parent, name) => { slots[name] = sv('g'); slots[name].dataset.slot = name; parent.append(slots[name]); };
+  const plate = (parent, name, e, z, h) => { const g = isoEl(parent, name === 'slab' ? 'SYS' : 'floor:' + name, name === 'slab' ? 'slab' : 'floor', { class: 'plate' + (name === 'foundation' ? ' zone' : ''), 'aria-label': name === 'slab' ? 'the system ' + D.project.title : FLOOR_FULL[name] }); boxShape(g, e.x0, e.y0, z, e.x1 - e.x0, e.y1 - e.y0, h); };
+  // Foundation: a pillar per function (proof status), standing under it, and the basement machines (what the project stands on).
+  const fnd = fl('foundation'), baseZ = floorZ('foundation');
+  plate(fnd, 'foundation', L.ext.foundation, baseZ, 0);
+  const statusFact = {}; for (const f of D.signals.facts) if (f.kind === 'status' && f.subject) statusFact[f.subject] = f.id;
+  const pil = [...L.order, ...L.unreached].map(fn => { const b = boxOf(fn); return { fn, x: b.x + b.s / 2 - 5, y: b.y + b.s / 2 - 5 }; });
+  pil.sort((a, b) => depthOf(a.x, a.y) - depthOf(b.x, b.y));
+  for (const p of pil) {
+    const st = statusOf(p.fn);
+    const g = isoEl(fnd, 'pillar:' + p.fn, 'pillar', { class: 'pillar st-' + st, 'aria-label': 'proof of ' + titleOf('pillar:' + p.fn), 'data-fact': statusFact[FUNS[p.fn].item] || '' });
+    if (st === 'failed') { boxShape(g, p.x, p.y, -SLAB - PHT * 0.45, 10, 10, PHT * 0.45); boxShape(g, p.x + 2, p.y + 2, baseZ, 10, 10, PHT * 0.42); }
+    else boxShape(g, p.x, p.y, baseZ, 10, 10, PHT);
+  }
+  slot(fnd, 'libpipes');
+  for (const m of L.machines.slice().sort((a, b) => depthOf(a.x, a.y) - depthOf(b.x, b.y))) {
+    const g = isoEl(fnd, 'machine:' + m.name, 'machine', { class: 'machine ' + m.origin, 'aria-label': m.origin + ' function ' + m.name });
+    if (m.origin === 'library') drumShape(g, m.x, m.y, baseZ, 13, 18); else boxShape(g, m.x - 12, m.y - 12, baseZ, 24, 24, 18);
+  }
+  // The slab: the system.
+  const slab = fl('slab'), e = L.ext.slab;
+  plate(slab, 'slab', e, -SLAB, SLAB);
+  let gd = '';
+  for (let x = Math.ceil(e.x0 / 40) * 40; x <= e.x1; x += 40) gd += pathOf([P(x, e.y0, 0), P(x, e.y1, 0)]);
+  for (let y = Math.ceil(e.y0 / 40) * 40; y <= e.y1; y += 40) gd += pathOf([P(e.x0, y, 0), P(e.x1, y, 0)]);
+  slab.append(sv('path', { class: 'grid', d: gd }));
+  // Parts: the floor plate, crate and module zones, pipes and ghosts, rooms with their skeletons.
+  const parts = fl('parts');
+  plate(parts, 'parts', L.ext.parts, G, 0);
+  for (const c of L.crates) boxShape(isoEl(parts, 'crate:' + c.name, 'crate', { class: 'zone crate', 'aria-label': 'crate ' + c.name }), c.x, c.y, G, c.w, c.d, 0);
+  slot(parts, 'modules'); slot(parts, 'pipes'); slot(parts, 'ghosts');
+  const placed = [...L.order.map(fn => [fn, 'room']), ...L.unreached.map(fn => [fn, 'cube'])].map(([fn, kind]) => ({ fn, kind, b: boxOf(fn) }));
+  placed.sort((p, q) => depthOf(p.b.x + p.b.s / 2, p.b.y + p.b.s / 2) - depthOf(q.b.x + q.b.s / 2, q.b.y + q.b.s / 2));
+  for (const { fn, kind, b } of placed) {
+    const g = isoEl(parts, fn, kind, { class: kind + ' st-' + statusOf(fn), 'aria-label': 'function ' + FUNS[fn].name + (kind === 'cube' ? ', reached by no process' : ', status ' + (FUNS[fn].status || 'not-run')) });
+    boxShape(g, b.x, b.y, b.z, b.s, b.s, b.h);
+  }
+  const sils = sv('g'); parts.append(sils);
+  for (const { fn } of placed) silhouette(sils, fn);
+  slot(parts, 'minis');
+  const inside = sv('g', { id: 'isoinside' }); parts.append(inside);
+  // Processes: a prism above each entry room's far corner, and the shaft down to it.
+  const procs = fl('processes');
+  plate(procs, 'processes', L.ext.processes, 2 * G, 0);
+  const shaftLayer = fl('shaft'); procs.after(shaftLayer);
+  ISO.floorNow = 'processes';
+  const prisms = sv('g', { 'data-floor': 'prisms' }); world.append(prisms); floorEls.prisms = prisms;
+  for (const p of D.insights.tree.processes) {
+    const at = processAt(p); if (!at) continue;
+    const top = L.ext.promises, up = L.promises.some(t => t.part === p.entry) ? 3 * G : 2 * G;
+    const sh = sv('path', { class: 'shaft', d: pathOf([P(at[0], at[1], up), P(at[0], at[1], G + RH)]), 'data-iso-kind': 'shaft', 'data-proc': p.id });
+    shaftLayer.append(sh); reg('shaft:' + p.id, 'shaft', sh);
+    prismShape(isoEl(prisms, 'process:' + p.id, 'process', { class: 'process st-' + statusOf(p.entry), 'aria-label': 'process ' + FUNS[p.entry].name }), at[0], at[1], 2 * G, 15, 14);
+  }
+  // Promises: what the entry points guarantee, as tiles above them.
+  const prom = fl('promises');
+  plate(prom, 'promises', L.ext.promises, 3 * G, 0);
+  for (const t of L.promises) { const at = tileAt(t);
+    boxShape(isoEl(prom, 'promise:' + t.id, 'promise', { class: 'promise', 'aria-label': 'promise of ' + FUNS[t.part].name + ': ' + FEATURES[t.id].text }), at.x, at.y, at.z, RW - 4, 11, 3); }
+  // The keys of what the middle level adds, so that selection and Tab know them before they are drawn.
+  for (const c of L.crates) for (const m of c.mods) { ISO.kinds['module:' + c.name + ':' + m.name] = 'module'; }
+  for (const gh of L.ghosts) ISO.kinds['ghost:' + gh.fact] = 'ghost';
+  for (const p of L.pipes) ISO.kinds['pipe:' + p.key] = 'pipe';
+  for (const p of L.libpipes) ISO.kinds['libpipe:' + p.key] = 'libpipe';
+  ISO.floorEls = floorEls; ISO.slots = slots;
+  isoStoryOrder();
+  ISO.measuring = false; ISO.ready = true;
+  applyFloors();
+}
+// The middle level's own elements: built the first time they are needed, out of the document at far zoom.
+function buildMid() {
+  const L = ISO.L, G = gap(), baseZ = floorZ('foundation'), mid = ISO.mid = { modules: sv('g'), pipes: sv('g'), ghosts: sv('g'), minis: sv('g'), libpipes: sv('g') };
+  ISO.floorNow = 'parts';
+  for (const c of L.crates) for (const m of c.mods) boxShape(isoEl(mid.modules, 'module:' + c.name + ':' + m.name, 'module', { class: 'zone', 'aria-label': 'module ' + m.name }), m.x, m.y, G, m.w, m.d, 0);
+  // Pipes run on the floor, from wall to wall: along one side of the plan, then the other.
+  for (const p of L.pipes) {
+    const a = boxOf(p.from), b = boxOf(p.to), ax = a.x + a.s / 2, ay = a.y + a.s / 2, bx = b.x + b.s / 2, by = b.y + b.s / 2; let d;
+    if (p.from === p.to) { const [x, y] = P(...farCorner(a.x, a.y, a.s, 0), a.z + a.h); d = `M${n1(x - 8)},${n1(y - 1)} a8,5 0 1 1 16,0`; }
+    else {
+      const ox = Math.sign(bx - ax), oy = Math.sign(by - ay), ea = a.s / 2 + 1, eb = b.s / 2 + 3, za = a.z + 1, zb = b.z + 1;
+      const line = Math.abs(bx - ax) < 1 ? [[ax, ay + oy * ea, za], [bx, by - oy * eb, zb]] : Math.abs(by - ay) < 1 ? [[ax + ox * ea, ay, za], [bx - ox * eb, by, zb]] : [[ax + ox * ea, ay, za], [bx, ay, za], [bx, by - oy * eb, zb]];
+      d = pathOf(line.map(q => P(q[0], q[1], q[2])));
+    }
+    const el = sv('path', { class: 'pipe', d, 'data-iso-kind': 'pipe', 'data-pipe': p.key, 'marker-end': 'url(#isoarr)' });
+    mid.pipes.append(el); reg('pipe:' + p.key, 'pipe', el);
+  }
+  // Ghosts hover outside the two walls that face away, level with the room's top, so they never cover its skeleton.
+  for (const gh of L.ghosts) {
+    const p = ghostAt(gh), g = { append(x) { this.d = (this.d || '') + (x.getAttribute('class') === 'wire' ? x.getAttribute('d') : ''); } };
+    boxShape(g, p[0], p[1], p[2], 8, 8, 8);
+    const el = sv('path', { class: 'ghost', d: g.d, 'data-k': 'ghost:' + gh.fact, 'data-iso-kind': 'ghost', tabindex: '-1', role: 'button', 'aria-label': (gh.kind === 'ambiguous' ? 'ambiguous call in ' : 'opaque step in ') + FUNS[gh.fn].name, 'data-fact': gh.fact });
+    mid.ghosts.append(el); reg('ghost:' + gh.fact, 'ghost', el);
+  }
+  for (const fn of [...L.order, ...L.unreached]) miniature(mid.minis, fn);
+  ISO.floorNow = 'foundation';
+  const machineOf = {}; for (const m of L.machines) machineOf[m.name] = m;
+  for (const p of L.libpipes) {
+    const b = boxOf(p.from), m = machineOf[p.name], x = b.x + b.s / 2 + 9, y = b.y + b.s / 2 + 9;
+    const el = sv('path', { class: 'libpipe', d: pathOf([P(x, y, b.z), P(x, y, baseZ + 8), P(m.x, y, baseZ + 8), P(m.x, m.y - 14, baseZ + 8)]), 'data-iso-kind': 'libpipe', 'data-pipe': p.key });
+    mid.libpipes.append(el); reg('libpipe:' + p.key, 'libpipe', el);
+  }
+  for (const k of [...ISO.marks.lit, ...ISO.marks.hl, ISO.marks.sel]) if (k) paintMarks(k);
+}
+function ghostAt(gh) {
+  const b = boxOf(gh.fn), n = Math.floor((b.s + 2) / 11), layer = Math.floor(gh.i / (2 * n)), i = gh.i % (2 * n), far = farCorner(b.x, b.y, b.s, 0);
+  const sx = far[0] === b.x ? 1 : -1, sy = far[1] === b.y ? 1 : -1, along = 2 + (i >> 1) * 11, off = 4;
+  // Alternate the two far walls, starting at the far corner.
+  const x = i % 2 ? (sx > 0 ? b.x - off - 8 : b.x + b.s + off) : (sx > 0 ? b.x + along : b.x + b.s - along - 8);
+  const y = i % 2 ? (sy > 0 ? b.y + along : b.y + b.s - along - 8) : (sy > 0 ? b.y - off - 8 : b.y + b.s + off);
+  return [x, y, b.z + b.h - 6 + layer * 11];
+}
+function midOn(on) {
+  if (on && !ISO.mid) buildMid();
+  if (ISO.midIn === on) return;
+  ISO.midIn = on;
+  for (const [name, g] of Object.entries(ISO.mid || {})) if (on) ISO.slots[name].append(g); else g.remove();
+}
+
+// Keyboard order follows the story: the system, its promises, then each process and its parts in call order.
+function isoStoryOrder() {
+  const L = ISO.L, set = new Set(['SYS']), add = (k) => { if (ISO.kinds[k]) set.add(k); }, ghosts = {}, machines = {};
+  for (const gh of L.ghosts) (ghosts[gh.fn] = ghosts[gh.fn] || []).push('ghost:' + gh.fact);
+  for (const m of L.machines) (machines[m.from] = machines[m.from] || []).push('machine:' + m.name);
+  for (const t of L.promises) add('promise:' + t.id);
+  const partStuff = (fn) => { add(fn); (ghosts[fn] || []).forEach(add); add('pillar:' + fn); (machines[fn] || []).forEach(add); };
+  for (const p of D.insights.tree.processes) { add('process:' + p.id); p.parts.forEach(partStuff); }
+  [...L.order, ...L.unreached].forEach(partStuff);
+  for (const [k, kind] of Object.entries(ISO.kinds)) if (!['pipe', 'libpipe', 'shaft'].includes(kind)) set.add(k);
+  ISO.list = [...set];
+}
+// What Tab walks now: the elements in the document, the selected room followed by its steps and its notes.
+function tabList() {
+  const own = [...Object.keys(ISO.steps).filter(k => ISO.els[k]), ...ISO.notes.map(n => n.key)], out = [];
+  for (const k of ISO.list) { if (ISO.els[k] && ISO.els[k].isConnected && floorShown(ISO.floorOf[k])) out.push(k); if (k === state.fn) out.push(...own.filter(x => ISO.els[x] && ISO.els[x].isConnected)); }
+  return out;
+}
+function floorShown(name) { return ISO.only === 'all' || ISO.only === name; }
+function applyFloors() {
+  for (const [name, g] of Object.entries(ISO.floorEls || {})) g.style.display = floorShown(name === 'prisms' ? 'processes' : name) ? '' : 'none';
+  flushStale();
+}
+
+// --- Camera: pan and zoom by one transform on the world; levels of detail by what is in the document ---
+function isoSize() { const r = $('isosvg').getBoundingClientRect(); ISO.W = Math.max(50, r.width); ISO.H = Math.max(50, r.height); $('isosvg').setAttribute('viewBox', `0 0 ${ISO.W} ${ISO.H}`); }
+function isoFit() {
+  if (!ISO.ready) return; isoSize();
+  const [x0, y0, x1, y1] = ISO.bb, mx = 20, top = 24, bottom = 18;
+  const k = Math.min((ISO.W - 2 * mx) / (x1 - x0), (ISO.H - top - bottom) / (y1 - y0));
+  ISO.kFit = k; ISO.k = k; ISO.tx = ISO.W / 2 - (x0 + x1) / 2 * k; ISO.ty = top + (ISO.H - top - bottom) / 2 - (y0 + y1) / 2 * k;
+  isoCamera(true);
+}
+function isoLevel() { const rel = ISO.k / ISO.kFit; return { name: rel >= NEAR_AT && RW * ISO.k >= NEAR_ROOM ? 'near' : rel >= MIDDLE_AT ? 'middle' : 'far' }; }
+// Go to a level's default view: the whole building, or the selection at the middle or near scale, clear of the notes.
+function isoGo(level) {
+  if (!ISO.ready) return; if (level === 'far') return isoFit();
+  isoSize(); const key = selKey() || 'SYS', f = footOf(key); if (!f) return;
+  const nearK = Math.min((ISO.W - 56) / (2 * RW * C30), ISO.H * 0.6 / (RW + RH));
+  if (level === 'middle') { [ISO.k, ISO.tx, ISO.ty] = frameMiddle(key); return isoCamera(true); }
+  ISO.k = Math.max(nearK, NEAR_ROOM / RW + 0.01, ISO.kFit * (NEAR_AT + 0.01));
+  ISO.tx = ISO.W / 2 - f.c[0] * ISO.k; ISO.ty = ISO.H * 0.62 - f.c[1] * ISO.k;
+  isoCamera(true);
+  // Near: when the notes would hang over the room's top, move it below them, a little smaller if it must be.
+  if (level === 'near' && ISO.notes.length) {
+    const half = (RW + RH) / 2, top = ISO.noteBottom + 8 - Math.max(0, ISO.notes[0].x - 10 - ISO.W / 2) * S30 / C30;
+    if (top <= ISO.H * 0.62 - half * ISO.k) return;
+    ISO.k = Math.max(NEAR_ROOM / RW + 0.01, ISO.kFit * (NEAR_AT + 0.01), Math.min(ISO.k, (ISO.H - 48 - top) / (2 * half)));
+    ISO.tx = ISO.W / 2 - f.c[0] * ISO.k; ISO.ty = top + half * ISO.k - f.c[1] * ISO.k; isoCamera(true);
+  }
+}
+// The rooms on the selected path: from the process's entry down to the selection, and what the selection calls.
+function pathRooms(key) {
+  const proc = PROCS[state.process], out = new Set(); if (!FUNS[key]) return []; out.add(key);
+  if (proc && proc.parts.includes(key)) {
+    const prev = { [proc.entry]: null }, queue = [proc.entry];
+    while (queue.length) { const a = queue.shift(); if (a === key) break; for (const e of proc.edges) if (e.from === a && !(e.to in prev)) { prev[e.to] = a; queue.push(e.to); } }
+    for (let a = prev[key] === undefined ? null : key; a; a = prev[a]) out.add(a);
+    for (const e of proc.edges) if (e.from === key) out.add(e.to);
+  }
+  return [...out].filter(fn => boxOf(fn));
+}
+// The middle level's default view. Of a fixed grid of places at three scales, the first best one: no room of the selected
+// path is cut by the pane's edge; as few of them as possible are outside or under the notes; the parts floor's name is in
+// view; as much of the building as possible is inside; and the selection is near the middle of what the notes leave.
+function frameMiddle(key) {
+  const f = footOf(key), rooms = pathRooms(key).map(footOf), [bx0, by0, bx1, by1] = ISO.bb, M = 6, free = ISO.W - (FUNS[key] ? noteW() + 14 : 0);
+  const e = ISO.L.ext.parts, floorY = [[e.x0, e.y0], [e.x1, e.y0], [e.x1, e.y1], [e.x0, e.y1]].map(c => P(c[0], c[1], gap())).reduce((a, b) => a[0] < b[0] ? a : b)[1];
+  let best = null;
+  for (const rel of [MIDDLE, (MIDDLE + MIDDLE_AT) / 2, MIDDLE_AT + 0.01]) {
+    const k = ISO.kFit * rel, tx0 = M - bx0 * k, tx1 = ISO.W - M - bx1 * k, ty0 = M - by0 * k, ty1 = ISO.H - M - by1 * k, N = 16;
+    for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) {
+      const tx = tx0 + (tx1 - tx0) * i / N, ty = ty0 + (ty1 - ty0) * j / N; let cut = 0, out = 0, under = 0;
+      for (const r of rooms) { const x = r.c[0] * k + tx, y = r.c[1] * k + ty, rx = r.rx * k, ry = r.ry * k;
+        const inside = x - rx >= M && x + rx <= ISO.W - M && y - ry >= M && y + ry <= ISO.H - M, away = x + rx <= 0 || x - rx >= ISO.W || y + ry <= 0 || y - ry >= ISO.H;
+        if (!inside) { if (away) out++; else cut++; } else if (x + rx > free) under++; }
+      const x = f.c[0] * k + tx, y = f.c[1] * k + ty, own = x - f.rx * k >= M && x + f.rx * k <= ISO.W - M && y - f.ry * k >= M && y + f.ry * k <= ISO.H - M ? 0 : 1, name = floorY * k + ty, lost = name < 20 || name > ISO.H - 20 ? 1 : 0;
+      const w = bx1 * k - bx0 * k, h = by1 * k - by0 * k, spill = Math.max(0, M - bx0 * k - tx) + Math.max(0, bx1 * k + tx - ISO.W + M) + Math.max(0, M - by0 * k - ty) + Math.max(0, by1 * k + ty - ISO.H + M) - Math.max(0, w - ISO.W + 2 * M) - Math.max(0, h - ISO.H + 2 * M);
+      const score = [own, cut, out, under, lost, Math.round(spill), Math.round(Math.abs(x - free / 2) + Math.abs(y - ISO.H * 0.55))];
+      let less = !best; if (best) for (let n = 0; n < score.length; n++) if (score[n] !== best.score[n]) { less = score[n] < best.score[n]; break; }
+      if (less) best = { score, at: [k, tx, ty] };
+    }
+    if (best.score[0] + best.score[1] + best.score[2] === 0) break;
+  }
+  return best.at;
+}
+function isoCamera(force) {
+  const world = $('isoworld'); if (!world || !ISO.ready) return;
+  world.style.transform = `translate(${n1(ISO.tx)}px,${n1(ISO.ty)}px) scale(${ISO.k})`;
+  const name = isoLevel().name, pan = !force && ISO.placed && ISO.placed.k === ISO.k && name === ISO.lvl;
+  if (name !== ISO.lvl) { ISO.lvl = name; $('isosvg').classList.toggle('near', name === 'near'); midOn(name !== 'far'); isoMarks(); isoInside(); isoNotes(); }
+  if (ISO.stale.size) flushStale();
+  if (!pan) $('isolvl').textContent = name + ' · ×' + (ISO.k / ISO.kFit).toFixed(1);
+  $('isomarker').classList.remove('move'); placeMarker();
+  if (pan) {
+    // Labels move with the picture; they are placed again, for the new view, when the pan rests.
+    $('isolabels').setAttribute('transform', `translate(${n1(ISO.tx - ISO.placed.tx)},${n1(ISO.ty - ISO.placed.ty)})`);
+    isoReticle(); clearTimeout(ISO.timer); ISO.timer = setTimeout(isoPlace, 120);
+  } else isoPlace();
+}
+function zoomAt(f, sx, sy) {
+  const k = Math.max(ISO.kFit * 0.4, Math.min(Math.max(ISO.kFit * 40, 14), ISO.k * f));
+  ISO.tx = sx - (sx - ISO.tx) * (k / ISO.k); ISO.ty = sy - (sy - ISO.ty) * (k / ISO.k); ISO.k = k; isoCamera();
+}
+function placeMarker() { const t = ISO.markerAt, m = $('isomarker'); if (!t || !m) return; const [x, y] = toScreen(t); m.style.transform = `translate(${n1(x)}px,${n1(y - 10)}px)`; }
+function toScreen(p) { return [p[0] * ISO.k + ISO.tx, p[1] * ISO.k + ISO.ty]; }
+
+// An element's place in the picture: its center `c` and half sizes `rx`, `ry`, in world units.
+function footOf(key) {
+  const L = ISO.L, G = gap(); if (!L || !key) return null;
+  const box = (x, y, z, w, d, h) => { const c = P(x + w / 2, y + d / 2, z + h / 2); return { c, rx: (w + d) / 2 * C30, ry: (w + d) / 4 + h / 2 }; };
+  if (FUNS[key]) { const b = boxOf(key); return b && box(b.x, b.y, b.z, b.s, b.s, b.h); }
+  const id = key.slice(key.indexOf(':') + 1);
+  if (key === 'SYS') { const e = L.ext.slab; return { c: P((e.x0 + e.x1) / 2, (e.y0 + e.y1) / 2, 0), rx: 14, ry: 8 }; }
+  if (key.startsWith('process:')) { const p = D.insights.tree.processes.find(x => x.id === id), at = p && processAt(p); return at && { c: P(at[0], at[1], 2 * G + 7), rx: 19, ry: 17 }; }
+  if (key.startsWith('crate:')) { const c = L.crates.find(x => x.name === id); return c && { ...box(c.x, c.y, G, c.w, c.d, 0), wide: true }; }
+  if (key.startsWith('module:')) { for (const c of L.crates) for (const m of c.mods) if (id === c.name + ':' + m.name) return { ...box(m.x, m.y, G, m.w, m.d, 0), wide: true }; return null; }
+  if (key.startsWith('floor:')) { const e = L.ext[id]; return e && { ...box(e.x0, e.y0, floorZ(id), e.x1 - e.x0, e.y1 - e.y0, 0), wide: true }; }
+  if (key.startsWith('pillar:')) { const b = boxOf(id); return b && box(b.x + b.s / 2 - 5, b.y + b.s / 2 - 5, floorZ('foundation'), 10, 10, pillarH()); }
+  if (key.startsWith('machine:')) { const m = L.machines.find(x => x.name === id); return m && box(m.x - 13, m.y - 13, floorZ('foundation'), 26, 26, 18); }
+  if (key.startsWith('promise:')) { const t = L.promises.find(x => x.id === id); if (!t) return null; const a = tileAt(t); return box(a.x, a.y, a.z, RW - 4, 11, 3); }
+  if (key.startsWith('ghost:')) { const gh = L.ghosts.find(x => x.fact === id); if (!gh) return null; const p = ghostAt(gh); return box(p[0], p[1], p[2], 8, 8, 8); }
+  return null;
+}
+function anchorOf(key) { if (ISO.steps[key]) return ISO.steps[key].p; const f = footOf(key); return f ? f.c : null; }
+function selKey() { return isoKeyOf(state.nodeSel) || state.part; }
+function onScreen(key) { const f = footOf(key); if (!f) return true; const [x, y] = toScreen(f.c), rx = f.rx * ISO.k, ry = f.ry * ISO.k; return x + rx > 0 && x - rx < ISO.W && y + ry > 0 && y - ry < ISO.H; }
+function ensureVisible(key) {
+  const a = anchorOf(key); if (!a) return;
+  const [x, y] = toScreen(a), m = 40, notes = ISO.lvl !== 'far' && ISO.notes.length;
+  if (x < m || x > ISO.W - m || y < m || y > ISO.H - m || (notes && x > ISO.W - noteW() - 20 && y < ISO.noteBottom + 10)) {
+    ISO.tx += (notes ? (ISO.W - noteW() - 14) / 2 : ISO.W / 2) - x; ISO.ty += ISO.H * 0.58 - y; isoCamera(true); }
+}
+
+// --- Selection: only the elements whose state changes are touched ---
+function paintMarks(key) {
+  const e = ISO.els[key]; if (!e) return;
+  if (e.isConnected && (!floorShown(ISO.floorOf[key]) || !onScreen(key))) { ISO.stale.add(key); return; }
+  ISO.stale.delete(key); const m = ISO.marks;
+  e.classList.toggle('lit', m.lit.has(key)); e.classList.toggle('hl', m.hl.has(key)); e.classList.toggle('sel', m.sel === key);
+}
+function flushStale() { for (const key of [...ISO.stale]) paintMarks(key); }
+function isoMarks() {
+  const L = ISO.L, hl = highlighted(), proc = PROCS[state.process], lit = new Set(), hot = new Set();
+  if (proc) {
+    if (ISO.litFor !== proc.id || ISO.litL !== L) {
+      const s = ISO.litSet = new Set(['process:' + proc.id, 'shaft:' + proc.id]), parts = new Set(proc.parts); ISO.litFor = proc.id; ISO.litL = L;
+      for (const f of proc.parts) { s.add(f); s.add('pillar:' + f); }
+      for (const e of proc.edges || []) s.add('pipe:' + e.from + '>' + e.to);
+      for (const l of proc.leaves || []) { s.add('machine:' + l.name); s.add('libpipe:' + l.from + '>' + l.name); }
+      for (const t of L.promises) if (t.part === proc.entry) s.add('promise:' + t.id);
+      for (const gh of L.ghosts) if (parts.has(gh.fn)) s.add('ghost:' + gh.fact);
+    }
+    for (const k of ISO.litSet) lit.add(k);
+  }
+  let sel = selKey();
+  // At far zoom a ghost is not drawn: its room stands for it.
+  if (sel && sel.startsWith('ghost:') && !ISO.midIn) sel = L.ghosts.find(g => 'ghost:' + g.fact === sel).fn;
+  for (const n of hl.nodes) if (ISO.kinds[n] && n !== sel) hot.add(n);
+  // A row of the Proof tab lights its function's pillar.
+  if (state.unit && UNITS[state.unit].cells && PROOFROW[UNITS[state.unit].nodes[0]] === state.unit) hot.add('pillar:' + UNITS[state.unit].nodes[0]);
+  if (state.unit) { const u = UNITS[state.unit]; if (u.label && ISO.kinds['promise:' + u.label]) hot.add('promise:' + u.label); }
+  const old = ISO.marks; ISO.marks = { lit, hl: hot, sel };
+  const changed = new Set();
+  if (old.litSrc !== ISO.litSet) { for (const k of old.lit) if (!lit.has(k)) changed.add(k); for (const k of lit) if (!old.lit.has(k)) changed.add(k); }
+  for (const k of old.hl) if (!hot.has(k)) changed.add(k); for (const k of hot) if (!old.hl.has(k)) changed.add(k);
+  if (old.sel !== sel) { if (old.sel) changed.add(old.sel); if (sel) changed.add(sel); }
+  ISO.marks.litSrc = ISO.litSet;
+  for (const k of changed) paintMarks(k);
+}
+function isoSelect() {
+  if (!ISO.ready || !D || $('main').classList.contains('two-d')) return;
+  isoMarks();
+  const hl = highlighted(), sel = selKey(), sk = state.fn && skeleton(state.fn);
+  ISO.steps = {};
+  if (sk) for (const s of sk.steps) ISO.steps[state.fn + ':' + s.id] = { p: sk.at[s.id], step: s };
+  // The marker: the step or element the story is at.
+  let target = null;
+  for (const s of hl.steps) if (ISO.steps[s]) { target = ISO.steps[s].p; break; }
+  if (!target) { let key = sel; if (state.unit) for (const n of UNITS[state.unit].nodes || []) if (footOf(n)) key = n;
+    const f = footOf(key || 'SYS'); target = f && [f.c[0] - (f.wide ? 0 : f.rx), f.c[1] - (f.wide ? 0 : f.ry * 0.25)]; }
+  ISO.markerAt = target;
+  isoInside(); isoNotes();
+  isoPlace();
+  $('isomarker').classList.add('move'); placeMarker();
+}
+// A diagram leaf (a library call, an ambiguous call) is a machine or a ghost in the map.
+function isoKeyOf(node) {
+  if (!node || !node.startsWith('leaf:')) return node;
+  const name = node.slice(5);
+  if (ISO.kinds['machine:' + name]) return 'machine:' + name;
+  const ctl = CTL[state.part];
+  if (ctl) for (const c of ctl.calls) { const fid = c.callee === name && ctl.facts[c.id]; if (fid && ISO.kinds['ghost:' + fid]) return 'ghost:' + fid; }
+  return null;
+}
+// Near: the selected function's full skeleton, in the places its miniature has; its text is in the overlay.
+function isoInside() {
+  const box = $('isoinside'), fn = state.fn, near = ISO.lvl === 'near' && fn, sk = near ? skeleton(fn) : null, hl = highlighted();
+  const key = sk ? fn + '|' + [...hl.steps].join() : '';
+  if (ISO.insideFor === key) return;
+  ISO.insideFor = key;
+  if (ISO.openRoom) { for (const g of [ISO.sil[ISO.openRoom], ISO.mini[ISO.openRoom]]) if (g) g.classList.remove('off'); ISO.openRoom = null; }
+  for (const k of ISO.insideKeys || []) delete ISO.els[k];
+  ISO.insideKeys = []; box.replaceChildren();
+  if (!sk) return;
+  ISO.openRoom = fn; for (const g of [ISO.sil[fn], ISO.mini[fn]]) if (g) g.classList.add('off');
+  if (doesIO(fn)) box.append(sv('g', { class: 'sk' }, sv('path', { class: 'door', d: doorPath(sk.b) })));
+  const line = [sk.start, ...sk.steps.map(s => sk.at[s.id])], half = line.slice(1).map((p, i) => [mids(line[i][0], p[0]), mids(line[i][1], p[1])]);
+  box.append(sv('path', { class: 'belt', d: pathOf(line) }));
+  box.append(sv('path', { class: 'belt', d: half.map((p, i) => { const q = line[i]; return `M${n1(q[0])},${n1(q[1])}L${n1(p[0])},${n1(p[1])}`; }).join(''), 'marker-end': 'url(#isoarr)', 'marker-mid': 'url(#isoarr)' }));
+  for (const s of sk.steps) {
+    const k = fn + ':' + s.id, [x, y] = sk.at[s.id], m = markOf(s);
+    const g = sv('g', { class: 'step' + (m === 'outlet' ? ' end' : '') + (s.kind === 'opaque' ? ' st-assumed' : '') + (hl.steps.has(k) ? ' hl' : ''), 'data-k': k, 'data-iso-kind': 'step', tabindex: '-1', role: 'button', 'aria-label': 'step, line ' + s.line + ': ' + s.text });
+    if (s.kind === 'loop') g.append(sv('path', { class: 'circuit', d: circuitPath(fn, sk, s) }));
+    g.append(sv('path', { class: 'shape', d: markPath(m, x, y, sk.size) + (m !== 'outlet' && sk.outs[s.id] ? markPath('outlet', x, y + sk.size * 1.7, sk.size * 0.6) : '') }));
+    if (sk.errs[s.id]) g.append(sv('path', { class: 'errx', d: errPath(x, y, sk.size, sk.errs[s.id]) }));
+    if ((s.calls || []).length) g.append(sv('path', { class: 'dots', d: dotsPath(x, y, sk.size, s.calls.length) }));
+    box.append(g); ISO.els[k] = g; ISO.floorOf[k] = 'parts'; ISO.insideKeys.push(k);
+  }
+}
+// A step's words at near zoom: a condition as written, else the calls it makes, else its text.
+function stepWords(fn, s) {
+  const m = markOf(s), loop = m === 'ring' && (CTL[fn].loops || []).find(l => l.step === s.id);
+  if (m === 'ring') return (s.head || 'loop') + (loop ? ' · exits ' + loop.exits.length : '');
+  if (m === 'diamond') return s.kind === 'if' ? 'if ' + s.cond : s.kind === 'match' ? 'match ' + s.scrutinee : 'let ' + (s.pattern || '') + ' else';
+  const names = [...new Set((s.calls || []).map(id => (CTL[fn].calls.find(c => c.id === id) || {}).callee).filter(Boolean))].map(n => n + '()');
+  if (m === 'outlet') return 'ends: ' + (names.length ? names.join(', ') : s.value || s.text);
+  return names.length ? names.join(', ') : s.text;
+}
+
+// --- The overlay, in screen pixels: notes, reticle, labels ---
+const CH = 0.6;  // A monospace character is at most this wide, in ems.
+function wrap(text, n, max) {
+  // Lines of at most n characters, at most `max` of them; `cut` when words are left over.
+  const words = text.split(/\s+/).flatMap(w => { const out = []; while (w.length > n) { out.push(w.slice(0, n)); w = w.slice(n); } out.push(w); return out; }), lines = [];
+  let at = ''; for (const w of words) { if (!at) at = w; else if (at.length + 1 + w.length <= n) at += ' ' + w; else { lines.push(at); at = w; } } if (at) lines.push(at);
+  if (lines.length <= max) return { lines, cut: false };
+  const kept = lines.slice(0, max); kept[max - 1] = kept[max - 1].slice(0, n - 1) + '…'; return { lines: kept, cut: true };
+}
+function relatedLabels() { const out = new Set(); for (const u of MARKED.ids) if (DOCEL[u] && UNITS[u].label) out.add(UNITS[u].label); return out; }
+// The selected part's features, at the right margin: full text on at most three lines, each a link to its sentence.
+function isoNotes() {
+  const box = $('isonotes'), sel = selKey(), feats = ISO.lvl !== 'far' && FUNS[sel] ? (FEATS[sel] || []) : [], rel = relatedLabels();
+  const key = sel + '|' + feats.length + '|' + ISO.W + 'x' + ISO.H + '|' + ISO.only;
+  if (ISO.notesFor === key && ISO.notesL === ISO.L) { for (const n of ISO.notes) n.g.classList.toggle('rel', rel.has(n.id)); return; }
+  ISO.notesFor = key; ISO.notesL = ISO.L;
+  for (const n of ISO.notes) delete ISO.els[n.key];
+  ISO.notes = []; box.replaceChildren(); ISO.noteBottom = 0;
+  if (!feats.length) return;
+  const NW = noteW(), x0 = ISO.W - NW - 6, chars = Math.floor((NW - 12) / (10.5 * CH)), LH = 13, texts = feats.map(t => t.group + ' · ' + t.text.replace(/`/g, ''));
+  // Fewer lines per note when the function has many features, so that all of them fit.
+  let rows, max = 3; for (; max >= 1; max--) { rows = texts.map(t => wrap(t, chars, max)); if (rows.reduce((a, r) => a + r.lines.length * LH + 8, 0) <= ISO.H * (max > 1 ? 0.5 : 0.92)) break; }
+  let y = 8, left = 0;
+  feats.forEach((t, i) => {
+    const r = rows[i], h = r.lines.length * LH + 5;
+    if (y + h > ISO.H - 22) { left++; return; }
+    const k = 'note:' + t.id, full = t.group + ' · ' + t.text + '  [' + (t.basis || []).join(', ') + ']', kind = factKind((t.basis || [])[0]);
+    const bad = kind === 'status' && statusOf(sel) !== 'verdict' ? ' st-' + statusOf(sel) : '';
+    const g = sv('g', { class: 'note k-' + kind + bad + (rel.has(t.id) ? ' rel' : ''), 'data-iso-kind': 'note', 'data-k': k, tabindex: '-1', role: 'button', 'aria-label': full, 'data-cut': r.cut ? 1 : 0 });
+    g.append(sv('path', { class: 'lead k-' + kind, d: `M${x0},${y + h / 2} h-10` }), sv('rect', { x: x0, y, width: NW, height: h, rx: 3 }));
+    r.lines.forEach((line, j) => g.append(sv('text', { x: x0 + 6, y: y + 12 + j * LH }, line)));
+    g.append(sv('title', {}, full));
+    box.append(g); ISO.els[k] = g; ISO.notes.push({ key: k, id: t.id, g, x: x0, y, w: NW, h }); y += h + 3;
+  });
+  if (left) { box.append(sv('text', { class: 'axt', x: x0 + 6, y: ISO.H - 8 }, left + ' more in the Parts tab')); }
+  const first = ISO.notes[0], last = ISO.notes[ISO.notes.length - 1];
+  if (last) { ISO.noteBottom = last.y + last.h; ISO.trunk = { x: x0 - 10, y0: first.y + first.h / 2, y1: last.y + last.h / 2 }; box.append(sv('path', { class: 'lead', d: `M${ISO.trunk.x},${ISO.trunk.y0}V${ISO.trunk.y1}` })); }
+}
+// The ring around the selection (never through it), its glyph strips, and one thin line to the notes' trunk.
+function isoRing() {
+  const f = footOf(selKey()); if (!f || (ISO.only !== 'all' && !floorShown(ISO.floorOf[ISO.marks.sel]))) return null;
+  const [x, y] = toScreen(f.c); return f.wide ? { x, y, rx: 22, ry: 13 } : { x, y, rx: Math.max(18, f.rx * ISO.k * 1.04 + 8), ry: Math.max(14, f.ry * ISO.k * 1.04 + 8) };
+}
+function leadLine(r) {
+  const t = ISO.trunk; if (!ISO.notes.length || !r || !t) return null;
+  if (r.x + r.rx > t.x - 6 && r.y - r.ry < t.y1) return null;
+  const y = Math.max(t.y0, Math.min(t.y1, r.y - r.ry * 0.5)), dx = (t.x - r.x) / r.rx, dy = (y - r.y) / r.ry, n = Math.hypot(dx, dy); if (n <= 1) return null;
+  return [t.x, y, r.x + (t.x - r.x) / n, r.y + (y - r.y) / n];
+}
+function isoReticle() {
+  const box = $('isoret'), r = isoRing(), sel = selKey(); ISO.ring = r; ISO.lead = null; ISO.strips = [];
+  if (!r || r.x + r.rx < 0 || r.x - r.rx > ISO.W || r.y + r.ry < 0 || r.y - r.ry > ISO.H) { box.replaceChildren(); return; }
+  const kids = []; let ticks = '';
+  for (let i = 0; i < 36; i++) { const a = i * Math.PI / 18, e = i % 9 === 0 ? 8 : 4, c = Math.cos(a), s = Math.sin(a); ticks += `M${n1(r.x + r.rx * c)},${n1(r.y + r.ry * s)}l${n1(e * c)},${n1(e * s)}`; }
+  kids.push(sv('g', { class: 'reticle' }, sv('ellipse', { cx: n1(r.x), cy: n1(r.y), rx: n1(r.rx), ry: n1(r.ry) }), sv('path', { d: ticks })));
+  ISO.lead = leadLine(r);
+  if (ISO.lead) kids.push(sv('path', { class: 'lead', id: 'isolead', d: `M${ISO.lead.slice(0, 2).map(n1)}L${ISO.lead.slice(2).map(n1)}` }));
+  if (FUNS[sel]) {
+    const f = FUNS[sel];
+    const rows = [(f.status || 'not-run').toUpperCase() + ' · ' + f.behavior.toUpperCase(), drawnWords(sel)];
+    const top = Math.max(4, Math.min(ISO.H - 40, r.y + r.ry + 11));
+    rows.forEach((text, i) => { const w = Math.ceil(text.length * (9.5 * CH + 0.57)) + 10, x = Math.max(4, Math.min(ISO.W - w - 4, r.x - w / 2)), y = top + i * 18;
+      ISO.strips.push([x, y, x + w, y + 15]);
+      kids.push(sv('g', { class: 'glyphs' }, sv('rect', { x: n1(x), y: n1(y), width: w, height: 15, rx: 2 }), sv('text', { x: n1(x + 5), y: n1(y + 11) }, text))); });
+  }
+  box.replaceChildren(...kids);
+}
+function promiseWords(t) { return / has no clause /.test(t.text) ? 'default promise' : t.text.replace(/`/g, '').replace(/^(When it returns( \([^)]*\))?|After each system call|Of its system calls, once it returns|At the end)\s*:\s*/, '').replace(/^["“]/, '').replace(/^the /i, '').replace(/\.$/, ''); }
+// The placement rule (docs/ISO-MAP.md): labels in a fixed order of priority; each takes the first of its
+// places that is free, whole, then shortened, else it is hidden. Free: inside the pane, and clear of the
+// notes, the strips, the ring, the leader, the marker and every label already placed.
+function isoLabels() {
+  const L = ISO.L, G = gap(), out = [], sel = ISO.marks.sel, far = ISO.lvl === 'far', near = ISO.lvl === 'near', lit = ISO.marks.lit;
+  const add = (key, text, prio, cls, places, full, cut) => out.push({ key, text, prio, cls, places, full: full || text, cut: cut || 14, n: out.length });
+  const around = (f, over) => { const [x, y] = toScreen(f.c), rx = f.rx * ISO.k, ry = f.ry * ISO.k; const p = [[x, y - ry - 5, 'middle'], [x, y - ry - 19, 'middle'], [x + rx + 5, y + 4, 'start'], [x - rx - 5, y + 4, 'end'], [x, y + ry + 13, 'middle']]; return over ? [[x, y + 4, 'middle'], p[4], p[0], ...p.slice(2, 4)] : p; };
+  for (const [name, z] of [['promises', 3 * G], ['processes', 2 * G], ['parts', G], ['slab', 0], ['foundation', floorZ('foundation')]]) {
+    if (!floorShown(name)) continue; const e = L.ext[name];
+    const left = [[e.x0, e.y0], [e.x1, e.y0], [e.x1, e.y1], [e.x0, e.y1]].map(c => toScreen(P(c[0], c[1], z))).reduce((a, b) => a[0] < b[0] ? a : b);
+    add('floor:' + name, FLOOR_NAMES[name], 0, 'flabel', [0, -13, 13, -26, 26, -39, 39].map(d => [8, left[1] + 3 + d, 'start']), FLOOR_FULL[name]); Object.assign(out[out.length - 1], { left, brief: FLOOR_NAMES[name].split(' · ')[0] });
+  }
+  const r = ISO.ring;
+  if (sel && r) { const name = FUNS[sel] ? FUNS[sel].name : sel === 'SYS' ? D.project.title : sel.startsWith('ghost:') ? (FACTS[sel.slice(6)] || {}).text : sel.startsWith('process:') ? 'process ' + FUNS[PROCS[sel.slice(8)].entry].name : sel.startsWith('promise:') ? promiseWords(FEATURES[sel.slice(8)]) : sel.slice(sel.indexOf(':') + 1);
+    add(sel, short(name, 34), 1, 'name', [[r.x, r.y - r.ry - 10, 'middle'], [r.x - r.rx * 0.6, r.y - r.ry - 10, 'end'], [r.x, r.y - r.ry - 25, 'middle'], [r.x - r.rx - 12, r.y, 'end'], [r.x, r.y + r.ry + 60, 'middle'], [r.x, 16, 'middle']], name, 20); }
+  const show = (key) => key !== sel && onScreen(key), onFloor = (f) => floorShown(f);
+  if (near && state.fn && onFloor('parts')) { const sk = skeleton(state.fn); if (sk) for (const s of sk.steps) {
+    const [x, y] = toScreen(sk.at[s.id]), u = sk.size * ISO.k, m = markOf(s), words = stepWords(state.fn, s), low = y + u * ((s.calls || []).length ? 2 + 0.6 * Math.floor((s.calls.length - 1) / 4) : 1.1) + 12;
+    add(state.fn + ':' + s.id, short(words, 30), m === 'ring' || m === 'diamond' ? 2 : (s.calls || []).length ? 3 : 4, 'steptext', [[x, low, 'middle'], [x, y - u * 1.2 - 6, 'middle'], [x + u * 1.4 + 5, y + 4, 'start'], [x - u * 1.4 - 5, y + 4, 'end']], hoverText(state.fn, s), 15); } }
+  if (far) for (const t of L.promises) { const k = 'promise:' + t.id; if (onFloor('promises') && show(k)) add(k, short(promiseWords(FEATURES[t.id]), 26), 2, 'promise', around(footOf(k), true), FEATURES[t.id].text, 13); }
+  if (!far) {
+    if (onFloor('processes')) for (const p of D.insights.tree.processes) { const k = 'process:' + p.id; if (L.rooms[p.entry] && show(k)) add(k, 'process ' + short(FUNS[p.entry].name, 24), 5, lit.has(k) ? 'on' : '', around(footOf(k)), 'process ' + FUNS[p.entry].name, 18); }
+    if (onFloor('parts')) for (const fn of [...L.order, ...L.unreached]) if (show(fn)) add(fn, short(FUNS[fn].name, 26), lit.has(fn) ? 6 : 8, lit.has(fn) ? 'on' : '', around(footOf(fn)), FUNS[fn].name);
+    if (onFloor('foundation')) for (const m of L.machines) { const k = 'machine:' + m.name; if (show(k)) add(k, short(m.name, 26), lit.has(k) ? 7 : 9, '', around(footOf(k)).reverse(), m.name); }
+    if (!near && onFloor('promises')) for (const t of L.promises) { const k = 'promise:' + t.id; if (show(k)) add(k, short(promiseWords(FEATURES[t.id]), 26), 10, 'promise', around(footOf(k), true), FEATURES[t.id].text, 13); }
+  }
+  if (onFloor('parts')) for (const c of L.crates) {
+    const zone = (key, text, z) => { if (key === sel) return; const top = toScreen(P(...(z.w ? cornerOf(z) : [0, 0]), G)); add(key, text, 11, 'zl', [[top[0], top[1] - 4, 'middle'], [top[0] + 8, top[1] + 4, 'start'], [top[0] - 8, top[1] + 4, 'end']]); };
+    zone('crate:' + c.name, 'crate ' + short(c.name, 24), c);
+    if (!far) for (const m of c.mods) zone('module:' + c.name + ':' + m.name, short(m.name, 28), m);
+  }
+  return out.sort((a, b) => a.prio - b.prio || a.n - b.n);
+}
+function cornerOf(z) { const c = [[z.x, z.y], [z.x + z.w, z.y], [z.x + z.w, z.y + z.d], [z.x, z.y + z.d]]; return c.reduce((a, b) => depthOf(b[0], b[1]) < depthOf(a[0], a[1]) - 1e-6 ? b : a); }
+function hitsLine(q, s) {
+  // Does the segment s cross the box q? (Liang and Barsky's clipping.)
+  let t0 = 0, t1 = 1; const dx = s[2] - s[0], dy = s[3] - s[1];
+  for (const [p, d] of [[-dx, s[0] - q[0]], [dx, q[2] - s[0]], [-dy, s[1] - q[1]], [dy, q[3] - s[1]]]) { if (p === 0) { if (d < 0) return false; } else { const t = d / p; if (p < 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t); if (t0 > t1) return false; } }
+  return true;
+}
+function isoPlace() {
+  clearTimeout(ISO.timer); if (!ISO.ready || $('main').classList.contains('two-d')) return;
+  isoReticle();
+  const taken = [...ISO.strips, ...ISO.notes.map(n => [n.x - 12, n.y - 2, n.x + n.w, n.y + n.h + 2])], r = ISO.ring, kids = [];
+  if (ISO.markerAt) { const [x, y] = toScreen(ISO.markerAt); taken.push([x - 7, y - 20, x + 7, y]); }
+  // Its text: whole, then its short form.
+  const forms = (it) => it.brief ? [it.text, it.brief] : [it.text, ...(it.cls === 'steptext' ? [it.cut, 8] : [it.cut]).filter(n => it.text.length > n).map(n => short(it.text, n))];
+  const SIZE = { name: 12, steptext: 11.5, flabel: 10, zl: 10 }, SPACE = { flabel: 0.8, zl: 0.6 };
+  const boxAt = (it, text, p) => { const s = SIZE[it.cls] || 10.5, w = text.length * (s * CH + (SPACE[it.cls] || 0)) + 2, x = p[2] === 'middle' ? p[0] - w / 2 : p[2] === 'end' ? p[0] - w : p[0]; return [x - 1, p[1] - s, x + w + 1, p[1] + s * 0.32]; };
+  const free = (it, q) => {
+    if (q[0] < 2 || q[1] < 1 || q[2] > ISO.W - 2 || q[3] > ISO.H - 1) return false;
+    if (r && it.cls !== 'steptext') { const dx = Math.max(q[0] - r.x, 0, r.x - q[2]) / (r.rx + 5), dy = Math.max(q[1] - r.y, 0, r.y - q[3]) / (r.ry + 5); if (dx * dx + dy * dy < 1) return false; }
+    if (ISO.lead && hitsLine([q[0] - 2, q[1] - 2, q[2] + 2, q[3] + 2], ISO.lead)) return false;
+    for (const t of taken) if (q[0] < t[2] && q[2] > t[0] && q[1] < t[3] && q[3] > t[1]) return false;
+    return true;
+  };
+  // Two things a label only avoids: a name beside or under its room must not reach another room (it would read as
+  // that room's name), and a step's words should not cover another mark, while there is any other place.
+  const feet = [], marks = [];
+  if (ISO.lvl !== 'far') for (const fn of [...ISO.L.order, ...ISO.L.unreached]) { const f = footOf(fn), [x, y] = toScreen(f.c), rx = f.rx * ISO.k, ry = f.ry * ISO.k; if (x + rx > 0 && x - rx < ISO.W && y + ry > 0 && y - ry < ISO.H) feet.push([x - rx, y - ry, x + rx, y + ry, fn]); }
+  if (ISO.openRoom) { const sk = skeleton(ISO.openRoom), u = sk.size * ISO.k; for (const s of sk.steps) { const [x, y] = toScreen(sk.at[s.id]); marks.push([x - u, y - u * 0.8, x + u, y + u * 0.8]); } }
+  const meets = (q, list, own = null) => list.some(t => t[4] !== own && q[0] < t[2] && q[2] > t[0] && q[1] < t[3] && q[3] > t[1]);
+  // What a floor's name must never cover: the rooms, cubes and pillars that reach the left margin, and the axes in the corner.
+  const solid = [[8, ISO.H - 54, 62, ISO.H]]; for (const fn of [...ISO.L.order, ...ISO.L.unreached]) for (const key of [fn, 'pillar:' + fn]) { const f = footOf(key), [x, y] = toScreen(f.c), rx = f.rx * ISO.k + 2, ry = f.ry * ISO.k + 2; if (x - rx < 190 && x + rx > 0 && y + ry > 0 && y - ry < ISO.H) solid.push([x - rx, y - ry, x + rx, y + ry]); }
+  ISO.hidden = 0;
+  for (const it of isoLabels()) {
+    let done = false;
+    const tries = forms(it).flatMap(text => it.places.map(p => [text, p]));
+    for (const [text, p, clear] of it.cls === 'steptext' ? [...tries.map(t => [...t, true]), ...tries] : tries) {
+        const q = boxAt(it, text, p); if (!free(it, q)) continue;
+        if (it.cls === 'flabel' && meets([q[0], q[1], q[2] + 16, q[3]], solid)) continue;
+        if ((p[2] !== 'middle' || p === it.places[4]) && FUNS[it.key] && it.cls !== 'name' && meets(q, feet, it.key)) continue;
+        if (clear && meets(q, marks)) continue;
+        const t = sv('text', { class: 'lb ' + it.cls, x: n1(p[0]), y: n1(p[1]), 'text-anchor': p[2], 'data-k': it.key }, text);
+        if (text !== it.full) t.append(sv('title', {}, it.full));
+        // A short tick from the name toward its floor's height, inside the margin.
+        if (it.left) kids.push(sv('path', { class: 'flabel-line', d: `M${n1(q[2] + 2)},${n1(p[1] - 3)}L${n1(q[2] + 14)},${n1(it.left[1])}` }));
+        kids.push(t); taken.push(q); done = true; break;
+    }
+    if (!done) ISO.hidden++;
+  }
+  const g = $('isolabels'); g.removeAttribute('transform'); g.replaceChildren(...kids);
+  ISO.placed = { k: ISO.k, tx: ISO.tx, ty: ISO.ty };
+  isoAxis();
+}
+function isoAxis() {
+  const g = $('isoaxis'), key = ISO.rot + '|' + ISO.H; if (g.dataset.key === key) return; g.dataset.key = key;
+  const L = ISO.L, o = [30, ISO.H - 22], oc = P(L.cx, L.cy, 0), v = [P(L.cx + 20, L.cy, 0), P(L.cx, L.cy + 20, 0)].map(p => [p[0] - oc[0], p[1] - oc[1]]);
+  g.replaceChildren(sv('path', { class: 'axis', d: `M${o}l${v[0].map(n1)}M${o}l${v[1].map(n1)}M${o}l0,-18` }), ...v.map((p, i) => sv('text', { class: 'axt', x: n1(o[0] + p[0] * 1.3 - 3), y: n1(o[1] + p[1] * 1.3 + 3) }, 'xy'[i])), sv('text', { class: 'axt', x: o[0] - 3, y: o[1] - 21 }, 'z'));
+}
+
+// --- What a click or Enter on an element does: select it everywhere ---
+function unitLabelled(id) { for (const [k, u] of Object.entries(UNITS)) if (u.label === id) return k; return null; }
+function activate(key) {
+  const fact = (k) => { const el = ISO.els[k]; return el && el.getAttribute('data-fact'); };
+  ISO.focus = key;
+  if (key === 'SYS' || key.startsWith('process:') || FUNS[key]) { selectNode(key, true); }
+  else if (key.startsWith('pillar:')) { const fn = key.slice(7); selectNode(fn, true); const f = fact(key); if (f) showFact(f); }
+  else if (key.startsWith('ghost:')) { const gh = ISO.L.ghosts.find(x => 'ghost:' + x.fact === key); selectNode(gh.fn, true); showFact(gh.fact); }
+  else if (key.startsWith('machine:')) { const m = ISO.L.machines.find(x => 'machine:' + x.name === key); selectNode(m.from, true); }
+  else if (key.startsWith('promise:') || key.startsWith('note:')) { const id = key.split(':')[1]; const u = unitLabelled(id);
+    if (u) { selectUnit(u, true); scrollToUnit([u]); } else showFact((FEATURES[id].basis || [])[0]); }
+  else if (ISO.steps && ISO.steps[key]) { selectStep(key); }
+  else if (key.startsWith('crate:')) { selectNode(key, true); }
+}
+
+function isoSetup() {
+  const svg = $('isosvg');
+  const defs = sv('defs');
+  defs.append(sv('marker', { id: 'isoarr', viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 5, markerHeight: 5, orient: 'auto' }, sv('path', { d: 'M0,0 L8,4 L0,8 z', fill: 'var(--iso-line)' })));
+  // The world, moved and scaled as one; then the overlay, in screen pixels.
+  svg.append(defs, sv('g', { id: 'isoworld' }), sv('g', { id: 'isoov' }, sv('g', { id: 'isoaxis' }), sv('g', { id: 'isoret' }), sv('g', { id: 'isolabels' }),
+    sv('g', { id: 'isomarker' }, sv('path', { d: 'M0,-9 L6,0 L0,9 L-6,0 Z' })), sv('g', { id: 'isonotes' })));
+  let drag = null; const pointers = new Map(); let pinch = null;
+  svg.addEventListener('pointerdown', (ev) => { svg.setPointerCapture(ev.pointerId); pointers.set(ev.pointerId, [ev.clientX, ev.clientY]);
+    if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); }
+    drag = { x: ev.clientX, y: ev.clientY, tx: ISO.tx, ty: ISO.ty, moved: false, target: ev.target }; });
+  svg.addEventListener('pointermove', (ev) => {
+    if (!pointers.has(ev.pointerId)) return; pointers.set(ev.pointerId, [ev.clientX, ev.clientY]);
+    if (pointers.size === 2 && pinch) { const [a, b] = [...pointers.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); const r = svg.getBoundingClientRect();
+      zoomAt(d / pinch, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); pinch = d; if (drag) drag.moved = true; return; }
+    if (!drag) return; const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 3) { drag.moved = true; svg.classList.add('dragging'); }
+    if (drag.moved) { ISO.tx = drag.tx + dx; ISO.ty = drag.ty + dy; isoCamera(); } });
+  const up = (ev) => { pointers.delete(ev.pointerId); if (pointers.size < 2) pinch = null;
+    if (drag && !drag.moved && pointers.size === 0) { const g = drag.target.closest && drag.target.closest('[data-k]'); if (g) activate(g.getAttribute('data-k')); }
+    if (pointers.size === 0) { drag = null; svg.classList.remove('dragging'); } };
+  // An element's title is written when the pointer first reaches it; focus shows a note's or a step's full text beside it.
+  svg.addEventListener('pointerover', (ev) => { const g = ev.target.closest && ev.target.closest('[data-k]'); if (g && !g.querySelector('title')) { const t = titleOf(g.getAttribute('data-k')); if (t) g.append(sv('title', {}, t)); } });
+  svg.addEventListener('focusin', (ev) => { const g = ev.target.closest('[data-k]'), tip = $('isotip'); if (!g || !/^(note|step)/.test(g.getAttribute('class') || '')) { tip.style.display = 'none'; return; }
+    const t = g.querySelector('title'); tip.textContent = t ? t.textContent : titleOf(g.getAttribute('data-k')) || g.getAttribute('aria-label'); tip.style.display = 'block';
+    const r = g.getBoundingClientRect(), o = $('iso').getBoundingClientRect(); tip.style.left = Math.max(6, Math.min(r.left - o.left - 310, o.width - 310)) + 'px'; tip.style.top = Math.max(40, Math.min(r.top - o.top, o.height - tip.offsetHeight - 8)) + 'px'; });
+  svg.addEventListener('focusout', () => { $('isotip').style.display = 'none'; });
+  svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+  svg.addEventListener('wheel', (ev) => { ev.preventDefault(); const r = svg.getBoundingClientRect(); zoomAt(Math.exp(-ev.deltaY * 0.0015), ev.clientX - r.left, ev.clientY - r.top); }, { passive: false });
+  svg.addEventListener('keydown', (ev) => {
+    const k = ev.key;
+    if (k === '+' || k === '=') { zoomAt(1.25, ISO.W / 2, ISO.H / 2); ev.preventDefault(); }
+    else if (k === '-' || k === '_') { zoomAt(0.8, ISO.W / 2, ISO.H / 2); ev.preventDefault(); }
+    else if (k === '0') { isoFit(); ev.preventDefault(); }
+    else if (k.startsWith('Arrow')) { const d = 40; ISO.tx += k === 'ArrowLeft' ? d : k === 'ArrowRight' ? -d : 0; ISO.ty += k === 'ArrowUp' ? d : k === 'ArrowDown' ? -d : 0; isoCamera(); ev.preventDefault(); ev.stopPropagation(); }
+    else if (k === 'Tab') {
+      const list = tabList(); let i = ISO.focus ? list.indexOf(ISO.focus) : -1;
+      const inside = ev.target !== svg;
+      const next = ev.shiftKey ? (inside ? i - 1 : -1) : (inside ? i + 1 : Math.max(0, i));
+      if (next >= 0 && next < list.length) { focusEl(list[next]); ev.preventDefault(); }
+      else if (inside) { svg.focus(); if (!ev.shiftKey) { ev.preventDefault(); const after = $('right').querySelector('button, [tabindex="0"]'); (after || $('theme')).focus(); } else ev.preventDefault(); }
+    }
+    else if ((k === 'Enter' || k === ' ') && ev.target !== svg) { activate(ev.target.closest('[data-k]').getAttribute('data-k')); ev.preventDefault(); }
+  });
+  new ResizeObserver(() => { const r = svg.getBoundingClientRect(); if (ISO.ready && r.width > 0 && (Math.abs(r.width - ISO.W) > 0.5 || Math.abs(r.height - ISO.H) > 0.5)) { const k = ISO.k / ISO.kFit; isoFit(); if (Math.abs(k - 1) > 0.01) zoomAt(k, ISO.W / 2, ISO.H / 2); } }).observe(svg);
+  $('iso-fit').addEventListener('click', isoFit);
+  $('iso-focus').addEventListener('click', () => isoGo('near'));
+  $('iso-left').addEventListener('click', () => { ISO.rot = (ISO.rot + 3) % 4; isoRebuild(); });
+  $('iso-right').addEventListener('click', () => { ISO.rot = (ISO.rot + 1) % 4; isoRebuild(); });
+  $('iso-explode').addEventListener('click', () => { ISO.explode = !ISO.explode; $('iso-explode').setAttribute('aria-pressed', ISO.explode); isoRebuild(true); });
+  $('iso-floor').addEventListener('change', (ev) => { ISO.only = ev.target.value; applyFloors(); isoNotes(); isoPlace(); });
+  $('iso-legend').addEventListener('click', () => $('legend').classList.toggle('open'));
+}
+// The hover text of an element of the map.
+function titleOf(key) {
+  if (FUNS[key]) return FUNS[key].name + (ISO.L.cubes[key] ? ' · reached by no process' : '') + ' · ' + (FUNS[key].status || 'not-run') + ' · ' + FUNS[key].behavior + (doesIO(key) ? ' · does IO' : '');
+  if (ISO.steps[key]) return hoverText(key.split(':')[0], ISO.steps[key].step);
+  const kind = ISO.kinds[key], id = key.slice(key.indexOf(':') + 1);
+  if (kind === 'pillar') { const r = PROOFROW[id]; return FUNS[id].name + ' · ' + (r ? UNITS[r].cells[1].replace(/`/g, '') : FUNS[id].status || 'not-run'); }
+  if (kind === 'machine') return ISO.L.machines.find(m => m.name === id).origin + ' · ' + id;
+  if (kind === 'ghost') return FACTS[id].text.slice(0, 220);
+  if (kind === 'process') return 'process ' + FUNS[PROCS[id].entry].name + ' (' + PROCS[id].kind + ')';
+  if (kind === 'promise') return FEATURES[id].text;
+  return kind === 'slab' ? 'the system ' + D.project.title : kind === 'crate' || kind === 'module' ? kind + ' ' + id : null;
+}
+function focusEl(key) { const prev = ISO.focus && ISO.els[ISO.focus]; if (prev) prev.setAttribute('tabindex', '-1');
+  ISO.focus = key; const e = ISO.els[key]; if (!e) return; e.setAttribute('tabindex', '0'); e.focus({ preventScroll: true }); if (!key.startsWith('note:')) ensureVisible(key); }
+function isoRebuild(fit) { const rel = ISO.k / ISO.kFit; isoBuild(); isoFit(); isoSelect(); if (!fit && rel > 1.01) zoomAt(rel, ISO.W / 2, ISO.H / 2); }
+function isoLoad() { if (!$('isosvg')) return; ISO.focus = null; ISO.lastSel = selKey(); isoBuild(); isoFit(); isoSelect(); }
+// For checks: every element's place in picture coordinates, in a fixed order, drawn at this level or not.
+function isoDump() { const out = []; for (const k of Object.keys(ISO.kinds).sort()) { const a = anchorOf(k); out.push([k, ISO.kinds[k], a ? [n1(a[0]), n1(a[1])] : null]); } return out; }
+window.rad2vIso = { drawn: drawnIn, path: pathRooms, foot: footOf, screen: toScreen, dump: isoDump, state: () => ISO, level: isoLevel, fit: isoFit, go: isoGo, settle: isoPlace, zoomAt, activate };
+
+setup().catch(e => { $('doc').textContent = 'rad2v could not open its viz file: ' + e.message; throw e; });</script>
+</body>
+</html>

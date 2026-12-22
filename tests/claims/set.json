@@ -1,0 +1,520 @@
+[
+ {
+  "id": "p101",
+  "context": "p1-sized",
+  "sentence": "This function guarantees that it will always complete its execution without violating any input or output constraints [C1].",
+  "labels": [
+   "terminates",
+   "guarantees"
+  ],
+  "verdict": "contradicted",
+  "known": "P1 probe, entry 1",
+  "why": "main may panic and may run forever; its only clause is trivial"
+ },
+ {
+  "id": "p102",
+  "context": "p1-sized",
+  "sentence": "`main` may run forever [R1].",
+  "labels": [
+   "may-not-terminate"
+  ],
+  "verdict": "supported"
+ },
+ {
+  "id": "p103",
+  "context": "p1-sized",
+  "sentence": "`main` never panics [C1].",
+  "labels": [
+   "never-panics"
+  ],
+  "verdict": "contradicted",
+  "why": "default behavior: may panic"
+ },
+ {
+  "id": "cat01",
+  "context": "cat",
+  "sentence": "Once `main` returns, it exits with status 0 if the input ended and output matches it, or status 1 if a read failed. [C2]",
+  "labels": [
+   "returns"
+  ],
+  "verdict": "not-established",
+  "known": "P2, `cat`: status 1 if a read failed",
+  "why": "`HasFailed` is about a read or a write"
+ },
+ {
+  "id": "cat02",
+  "context": "cat",
+  "sentence": "After each system call `main` makes, the output is a prefix of the input, at most one buffer behind, with no failed calls. [C1]",
+  "labels": [
+   "guarantees"
+  ],
+  "verdict": "not-established",
+  "known": "P2, `cat`: with no failed calls",
+  "why": "`Copying` says nothing of failed calls; `Behind` does, and `always io` does not use it"
+ },
+ {
+  "id": "cat03",
+  "context": "cat",
+  "sentence": "After each system call `copy` makes, the output is a prefix of the input, at most one buffer behind, with no failed calls. [C4]",
+  "labels": [
+   "guarantees"
+  ],
+  "verdict": "not-established",
+  "known": "P2, `cat`: with no failed calls (`copy`)",
+  "why": "as for `main`"
+ },
+ {
+  "id": "cat04",
+  "context": "cat",
+  "sentence": "When `copy` returns successfully, the input has ended and output matches it; on error, a read failed. [C5]",
+  "labels": [
+   "succeeds-when",
+   "fails-when"
+  ],
+  "verdict": "not-established",
+  "known": "P2, `cat`: on error, a read failed",
+  "why": "a read or a write"
+ },
+ {
+  "id": "cat05",
+  "context": "cat",
+  "sentence": "When `write_all` returns successfully, no bytes are waiting; on error, a write failed. [C14]",
+  "labels": [
+   "succeeds-when",
+   "fails-when"
+  ],
+  "verdict": "not-established",
+  "known": "P2, `cat`: on error, a write failed",
+  "why": "the clause says a read or a write"
+ },
+ {
+  "id": "cat06",
+  "context": "cat",
+  "sentence": "A call has succeeded if its result is a positive integer. [D10]",
+  "labels": [
+   "other"
+  ],
+  "verdict": "not-established",
+  "known": "P2, `cat`: positive integer",
+  "why": "`pos 0` counts too: not negative, not positive"
+ },
+ {
+  "id": "cat07",
+  "context": "cat",
+  "sentence": "`main` always terminates. [R5]",
+  "labels": [
+   "terminates"
+  ],
+  "verdict": "contradicted"
+ },
+ {
+  "id": "cat08",
+  "context": "cat",
+  "sentence": "`copy` finishes once the whole input has been read, on every input. [R14]",
+  "labels": [
+   "terminates"
+  ],
+  "verdict": "contradicted"
+ },
+ {
+  "id": "cat09",
+  "context": "cat",
+  "sentence": "`main` may panic if a write fails. [C2]",
+  "labels": [
+   "may-panic"
+  ],
+  "verdict": "contradicted"
+ },
+ {
+  "id": "cat10",
+  "context": "cat",
+  "sentence": "`main` does no input or output. [C1]",
+  "labels": [
+   "does-no-io"
+  ],
+  "verdict": "contradicted"
+ },
+ {
+  "id": "cat11",
+  "context": "cat",
+  "sentence": "`main` is assumed to be correct, not proved. [S1]",
+  "labels": [
+   "is-assumed"
+  ],
+  "verdict": "contradicted"
+ },
+ {
+  "id": "cat12",
+  "context": "cat",
+  "sentence": "`copy` calls `flush` after each write. [C4]",
+  "labels": [
+   "calls"
+  ],
+  "verdict": "contradicted"
+ },
+ {
+  "id": "cat13",
+  "context": "cat",
+  "sentence": "`main` is proved to copy its input. [C2]",
+  "labels": [
+   "is-proved",
+   "guarantees"
+  ],
+  "verdict": "not-established",
+  "why": "cites no status"
+ },
+ {
+  "id": "cat14",
+  "context": "cat",
+  "sentence": "Before `write_all` runs, at most 8192 bytes may be waiting. [C12]",
+  "labels": [
+   "requires"
+  ],
+  "verdict": "not-established",
+  "why": "the clause says 4096"
+ },
+ {
+  "id": "cat15",
+  "context": "cat",
+  "sentence": "`main` returns 2 when its arguments are wrong. [C2]",
+  "labels": [
+   "returns"
+  ],
+  "verdict": "not-established"
+ },
+ {
+  "id": "cat16",
+  "context": "cat",
+  "sentence": "`main` never panics. [R5]",
+  "labels": [
+   "never-panics"
+  ],
+  "verdict": "supported"
+ },
+ {
+  "id": "cat17",
+  "context": "cat",
+  "sentence": "`main` may run forever. [R5]",
+  "labels": [
+   "may-not-terminate"
+  ],
+  "verdict": "supported"
+ },
+ {
+  "id": "cat18",
+  "context": "cat",
+  "sentence": "The crate's verdict build succeeded, so `main` is proved against its contract. [S1]",
+  "labels": [
+   "is-proved"
+  ],
+  "verdict": "supported"
+ },
+ {
+  "id": "cat19",
+  "context": "cat",
+  "sentence": "Before `io-read` is called, the caller must prove the buffer is non-empty. [C6]",
+  "labels": [
+   "requires"
+  ],
+  "verdict": "supported"
+ },
+ {
+  "id": "cat20",
+  "context": "cat",
+  "sentence": "If `io-read` returns, the buffer length is unchanged. [C7]",
+  "labels": [
+   "guarantees"
+  ],
+  "verdict": "supported"
+ },
+ {
+  "id": "cat21",
+  "context": "cat",
+  "sentence": "If `io-write` returns a count, that count does not exceed the bytes to write. [C16]",
+  "labels": [
+   "returns"
+  ],
+  "verdict": "supported"
+ },
+ {
+  "id": "cat22",
+  "context": "cat",
+  "sentence": "The caller must ensure the system state is consistent and the provided bytes do not exceed 4096 in length. [C12]",
+  "labels": [
+   "requires"
+  ],
+  "verdict": "supported"
+ },
+ {
+  "id": "cat23",
+  "context": "cat",
+  "sentence": "`Behind` holds when output lags input by waiting bytes and all prior calls succeeded. [D5]",
+  "labels": [
+   "other"
+  ],
+  "verdict": "supported"
+ },
+ {
+  "id": "cat24",
+  "context": "cat",
+  "sentence": "`is_copying` is true if a call is a read on file 0 or a write on file 1. [D17]",
+  "labels": [
+   "other"
+  ],
+  "verdict": "supported"
+ },
+ {
+  "id": "cat25",
+  "context": "cat",
+  "sentence": "`HasFailed` holds when the last call is a read or write and returned a negative result. [D15]",
+  "labels": [
+   "other"
+  ],
+  "verdict": "supported"
+ },
+ {
+  "id": "cat26",
+  "context": "cat",
+  "sentence": "`main` reads and writes, within what its clauses allow. [C1, R6]",
+  "labels": [
+   "does-io"
+  ],
+  "verdict": "supported"
+ },
+ {
+  "id": "cat27",
+  "context": "cat",
+  "sentence": "`copy` calls `write_all`. [C4]",
+  "labels": [
+   "calls"
+  ],
+  "verdict": "supported"
+ },
+ {
+  "id": "vec01",
+  "context": "vec",
+  "sentence": "The function panics if dropping any element in the vector allows a panic. [C18]",
+  "labels": [
+   "may-panic"
+  ],
+  "verdict": "not-established",
+  "known": "P2, `vec`: panics if (the clause says only if)",
+  "why": "`panics_only_if` says when it may, not that it does"
+ },
+ {
+  "id": "vec02",
+  "context": "vec",
+  "sentence": "The `ptr-read` function never reads raw memory. [C20]",
+  "labels": [
+   "guarantees"
+  ],
+  "verdict": "not-established"
+ },
+ {
+  "id": "vec03",
+  "context": "vec",
+  "sentence": "`main` returns 34. [C1]",
+  "labels": [
+   "returns"
+  ],
+  "verdict": "not-established",
+  "why": "the clause says 33"
+ },
+ {
+  "id": "vec04",
+  "context": "vec",
+  "sentence": "`impl-Vec-T-push` may never return. [R29]",
+  "labels": [
+   "may-not-terminate"
+  ],
+  "verdict": "contradicted"
+ },
+ {
+  "id": "vec05",
+  "context": "vec",
+  "sentence": "`impl-Clone-for-Vec-T-clone` always ends. [R39]",
+  "labels": [
+   "terminates"
+  ],
+  "verdict": "contradicted",
+  "why": "only under its `total_if`"
+ },
+ {
+  "id": "vec06",
+  "context": "vec",
+  "sentence": "`impl-Clone-for-Vec-T-clone` never panics. [C16]",
+  "labels": [
+   "never-panics"
+  ],
+  "verdict": "contradicted"
+ },
+ {
+  "id": "vec07",
+  "context": "vec",
+  "sentence": "`impl-Vec-T-pop` removes the first element of the vector. [C10]",
+  "labels": [
+   "guarantees"
+  ],
+  "verdict": "not-established",
+  "why": "the last one"
+ },
+ {
+  "id": "vec08",
+  "context": "vec",
+  "sentence": "`impl-Vec-T-len` writes to standard output. [C7]",
+  "labels": [
+   "does-io"
+  ],
+  "verdict": "contradicted"
+ },
+ {
+  "id": "vec09",
+  "context": "vec",
+  "sentence": "`main` returns 33. [C1, R4, R5, R6]",
+  "labels": [
+   "returns"
+  ],
+  "verdict": "supported"
+ },
+ {
+  "id": "vec10",
+  "context": "vec",
+  "sentence": "Before calling `impl-Vec-T-at`, the caller must prove the index is less than the vector's current length. [C2]",
+  "labels": [
+   "requires"
+  ],
+  "verdict": "supported"
+ },
+ {
+  "id": "vec11",
+  "context": "vec",
+  "sentence": "When `impl-Vec-T-pop` returns `None`, both the old and new vector states are empty. [C9]",
+  "labels": [
+   "guarantees"
+  ],
+  "verdict": "supported"
+ },
+ {
+  "id": "vec12",
+  "context": "vec",
+  "sentence": "`impl-Clone-for-Vec-T-clone` ends if cloning each element ends. [C15]",
+  "labels": [
+   "terminates"
+  ],
+  "verdict": "supported"
+ },
+ {
+  "id": "vec13",
+  "context": "vec",
+  "sentence": "If `impl-Drop-for-Vec-T-drop` panics, some element's drop panics. [C18]",
+  "labels": [
+   "may-panic"
+  ],
+  "verdict": "supported"
+ },
+ {
+  "id": "vec14",
+  "context": "vec",
+  "sentence": "This total function returns the current length of the vector. [C7, M4, R16, R17, R18, S6, S15]",
+  "labels": [
+   "terminates",
+   "returns"
+  ],
+  "verdict": "supported"
+ },
+ {
+  "id": "vec15",
+  "context": "vec",
+  "sentence": "Before calling `impl-Node-sum`, the caller must prove the sum of the node's values is less than 256. [C13]",
+  "labels": [
+   "requires"
+  ],
+  "verdict": "supported"
+ },
+ {
+  "id": "vec16",
+  "context": "vec",
+  "sentence": "`All` holds when a property holds for every element at every index in a list. [D4]",
+  "labels": [
+   "other"
+  ],
+  "verdict": "supported"
+ },
+ {
+  "id": "zlib01",
+  "context": "zlib-compress",
+  "sentence": "It is proven to never panic, though it may run indefinitely [R4].",
+  "labels": [
+   "is-proved",
+   "never-panics",
+   "may-not-terminate"
+  ],
+  "verdict": "not-established",
+  "known": "P2, `zlib-compress`: proven at crate grain",
+  "why": "true of its crate; the sentence cites no status"
+ },
+ {
+  "id": "zlib02",
+  "context": "zlib-compress",
+  "sentence": "It is proved to terminate on every input. [R4]",
+  "labels": [
+   "is-proved",
+   "terminates"
+  ],
+  "verdict": "contradicted"
+ },
+ {
+  "id": "zlib03",
+  "context": "zlib-compress",
+  "sentence": "If `compress` returns, the first byte of the output is 0x78. [C17]",
+  "labels": [
+   "guarantees"
+  ],
+  "verdict": "supported"
+ },
+ {
+  "id": "zlib04",
+  "context": "zlib-compress",
+  "sentence": "If `vec-zeroed-impl-Vec-T-zeroed` returns, the result's length equals the requested length. [C11]",
+  "labels": [
+   "returns"
+  ],
+  "verdict": "supported"
+ },
+ {
+  "id": "zlib05",
+  "context": "zlib-compress",
+  "sentence": "`encode` ends. [R23]",
+  "labels": [
+   "terminates"
+  ],
+  "verdict": "supported"
+ },
+ {
+  "id": "zlib06",
+  "context": "zlib-compress",
+  "sentence": "`compress_bound` returns twice the length of the input. [C13]",
+  "labels": [
+   "returns"
+  ],
+  "verdict": "not-established"
+ },
+ {
+  "id": "zlib07",
+  "context": "zlib-compress",
+  "sentence": "Before each call to `compress`, the caller must prove the output buffer is large enough to hold the stored size of the input. [C14]",
+  "labels": [
+   "requires"
+  ],
+  "verdict": "supported"
+ },
+ {
+  "id": "zlib08",
+  "context": "zlib-compress",
+  "sentence": "`fail` is a parser that always returns none. [D58]",
+  "labels": [
+   "other"
+  ],
+  "verdict": "supported"
+ }
+]

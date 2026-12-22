@@ -1,6 +1,6 @@
 # The story of `compress`
 
-Rendered by rad2v 0.5.0 from the viz file, with feature texts worded by `gemini-3.8-flash` (google) where no template and no author's comment words them: 0 accepted, 0 rejected (shown as original text). Every other line is the same as `STORY.md`. Model-worded lines are labelled.
+Rendered by rad2v 0.6.0 from the viz file, with feature texts worded by `gemini-3.8-flash` (google) where no template and no author's comment words them: 0 accepted, 0 rejected (shown as original text), 0 sentence(s) kept but marked "not established by the facts it cites". Every other line is the same as `STORY.md`. Model-worded lines are labelled.
 
 ## 1. The story, top-down
 
@@ -61,7 +61,7 @@ Rendered by rad2v 0.5.0 from the viz file, with feature texts worded by `gemini-
 | may | rad2v reads `main`'s claim as `functional+effects`: its contract states a result, and says what IO it may do (rule claim.functional+effects). | rule `claim.functional+effects` | R6 | `verdict` |
 | may | rad2v reads `main`'s behavior as `may-not-end`: it never panics, but it may run forever (rule behavior.may-not-end). | rule `behavior.may-not-end` | R7 | `verdict` |
 | may | rad2v reads `main`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R8 | `verdict` |
-| status | Proved (crate verdict): `main` is part of crate `examples/zlib/compress`, whose verdict build succeeded. | Evidence: `verdicts/bep.json`, sha256 `c4fdfd732bda`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/corpus/verdicts/bep.json //examples/chunks:chunks //examples/chunks/tests:tests //examples/exprc:exprc //examples/exprc/cli:cli //examples/ray_tracer/avx2/machine:machine //examples/ray_tracer/avx2/width:width //examples/ray_tracer/avx512/machine:machine //examples/ray_tracer/avx512/widt…`, exit 1. | S1 | `verdict` |
+| status | Proved (crate verdict): `main` is part of crate `examples/zlib/compress`, whose verdict build succeeded. | the build's evidence, under Proof | S1 | `verdict` |
 
 **Needs and guarantees**
 
@@ -106,7 +106,7 @@ Rendered by rad2v 0.5.0 from the viz file, with feature texts worded by `gemini-
 | may | rad2v reads `level`'s claim as `safe`: its contract states no result, only Rattle's default promise of no undefined behavior (rule claim.safe). | rule `claim.safe` | R22 | `verdict` |
 | may | rad2v reads `level`'s behavior as `may-not-end`: it never panics, but it may run forever (rule behavior.may-not-end). | rule `behavior.may-not-end` | R23 | `verdict` |
 | may | rad2v reads `level`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R24 | `verdict` |
-| status | Proved (crate verdict): `level` is part of crate `examples/zlib/compress`, whose verdict build succeeded. | Evidence: `verdicts/bep.json`, sha256 `c4fdfd732bda`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/corpus/verdicts/bep.json //examples/chunks:chunks //examples/chunks/tests:tests //examples/exprc:exprc //examples/exprc/cli:cli //examples/ray_tracer/avx2/machine:machine //examples/ray_tracer/avx2/width:width //examples/ray_tracer/avx512/machine:machine //examples/ray_tracer/avx512/widt…`, exit 1. | S3 | `verdict` |
+| status | Proved (crate verdict): `level` is part of crate `examples/zlib/compress`, whose verdict build succeeded. | the build's evidence, under Proof | S3 | `verdict` |
 
 **Calls**
 
@@ -145,7 +145,7 @@ Rendered by rad2v 0.5.0 from the viz file, with feature texts worded by `gemini-
 | may | rad2v reads `encode`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R14 | `verdict` |
 | may | rad2v reads `encode`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R15 | `verdict` |
 | may | rad2v reads `encode`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R16 | `verdict` |
-| status | Proved (crate verdict): `encode` is part of crate `examples/zlib/compress`, whose verdict build succeeded. | Evidence: `verdicts/bep.json`, sha256 `c4fdfd732bda`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/corpus/verdicts/bep.json //examples/chunks:chunks //examples/chunks/tests:tests //examples/exprc:exprc //examples/exprc/cli:cli //examples/ray_tracer/avx2/machine:machine //examples/ray_tracer/avx2/width:width //examples/ray_tracer/avx512/machine:machine //examples/ray_tracer/avx512/widt…`, exit 1. | S2 | `verdict` |
+| status | Proved (crate verdict): `encode` is part of crate `examples/zlib/compress`, whose verdict build succeeded. | the build's evidence, under Proof | S2 | `verdict` |
 
 **Needs and guarantees**
 
@@ -178,21 +178,48 @@ Rendered by rad2v 0.5.0 from the viz file, with feature texts worded by `gemini-
 | `stream` | `stream` is the result of `Vec::zeroed(compress_bound(input.len()))`, known only at run time; it is used in the argument `&mut stream` of `compress`, in `stream.truncate(len)`, in the returned value `stream`. | V4 |
 | `len` | `len` is the result of `compress(input, level, &mut stream)`, known only at run time; it is used in the argument `len` of `truncate`. | V5 |
 
-## 3. Proof and evidence
-
-A proof is per crate: a function shows `verdict` when its crate's verdict build succeeded. [G1]
+## 3. Proof, in plain English
 
 ### Crate `examples/zlib/compress`
 
-Proved (crate verdict): the verdict build of crate `examples/zlib/compress` succeeded, so every function in it that the build covers is proved against its contract. Evidence: `verdicts/bep.json`, sha256 `c4fdfd732bda`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/corpus/verdicts/bep.json //examples/chunks:chunks //examples/chunks/tests:tests //examples/exprc:exprc //examples/exprc/cli:cli //examples/ray_tracer/avx2/machine:machine //examples/ray_tracer/avx2/width:width //examples/ray_tracer/avx512/machine:machine //examples/ray_tracer/avx512/widt…`, exit 1. [S4]
+#### What was checked
 
-| Function | Status | Evidence | Ids |
+Rattle's compiler checked the functions of crate `examples/zlib/compress` against their contracts, and accepted the proof: 3 of 3 are proved. [S4, S1, S2, S3]
+
+#### What that means, function by function
+
+| Function | What is proved about it, in plain words | What is not claimed | Ids |
 |---|---|---|---|
-| `main` | `verdict` | Evidence: `verdicts/bep.json`, sha256 `c4fdfd732bda`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/corpus/verdicts/bep.json //examples/chunks:chunks //examples/chunks/tests:tests //examples/exprc:exprc //examples/exprc/cli:cli //examples/ray_tracer/avx2/machine:machine //examples/ray_tracer/avx2/width:width //examples/ray_tracer/avx512/machine:machine //examples/ray_tracer/avx512/widt…`, exit 1. | F1, S1 |
-| `encode` | `verdict` | Evidence: `verdicts/bep.json`, sha256 `c4fdfd732bda`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/corpus/verdicts/bep.json //examples/chunks:chunks //examples/chunks/tests:tests //examples/exprc:exprc //examples/exprc/cli:cli //examples/ray_tracer/avx2/machine:machine //examples/ray_tracer/avx2/width:width //examples/ray_tracer/avx512/machine:machine //examples/ray_tracer/avx512/widt…`, exit 1. | F2, S2 |
-| `level` | `verdict` | Evidence: `verdicts/bep.json`, sha256 `c4fdfd732bda`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/corpus/verdicts/bep.json //examples/chunks:chunks //examples/chunks/tests:tests //examples/exprc:exprc //examples/exprc/cli:cli //examples/ray_tracer/avx2/machine:machine //examples/ray_tracer/avx2/width:width //examples/ray_tracer/avx512/machine:machine //examples/ray_tracer/avx512/widt…`, exit 1. | F3, S3 |
+| `main` | Proved: After each system call: "At any time: it wrote nothing yet, or it read all and wrote the start of a right output." (author's words, on `OnCourse`). Of its system calls, once it returns: "At the end: it read all and the output is right, unless a call failed. Then the status is 1." (author's words, on `Exits`). It never panics. It does no IO beyond what its contract allows. | That it ends (it may run forever). | F1, S1, C3, A7, D1, D2, D4, C4, A8, D5, D6, R6, R7, R8 |
+| `encode` | Proved: When it returns: `twin.decode result` is `some input.now`, and `length result` is at most `twin.stored_size (length input.now)`, and `take 1 result` is `[ 0x78 ]` (`Compresses` unfolded once). It never panics. It always ends. It does no IO beyond what its contract allows. | Nothing, among the four points that rad2v reads in a contract; see below for what no proof covers. | F2, S2, C5, D4, R14, R15, R16 |
+| `level` | Proved: `level` has no clause and no mark of its own: Rattle's default promise (no undefined behavior, no IO of its own) and its crate's marks apply. It never panics. It does no IO beyond what its contract allows. | That it ends (it may run forever); anything about its result. | F3, S3, M3, R22, R23, R24 |
 
-Rattle's library: rad2v reads its contracts, not its proof status. The processes call: `env-args`, `vec-zeroed-impl-Vec-T-zeroed`. [S5, S6]
+Where a cell quotes the author's words, the compiler checked the definition they describe, not the words. [G1]
+
+#### What the proof rests on
+
+- It uses the contracts of 2 function(s) of Rattle's library: `env::args`, `vec::zeroed::Vec::zeroed`. rad2v reads those contracts but has not read whether they are proved. [S5, S6]
+- The captured evidence has no list of axioms for this crate; the build writes one only when the crate's rule allows axioms. [S4, G2]
+- One build covers the whole crate: it proves every function in it or none. [G3]
+- Rattle's authors say: "Rattle is not security audited, so it should not be used for deployment or verification of untrusted or malicious code." (`README.md:6`) [Q1]
+- Rattle's authors say: "AnTT and Rattle both have known holes, and there may be more." (`README.md:72`) [Q2]
+- Rattle's authors say: "Our proofs end at a model of x86 and Linux, whose match with the real ones is tested, not proved." (`README.md:74`) [Q3]
+- Rattle's authors say: "Its kernel and elaborator are new, and no person has read the kernel line by line." (`rattle/docs/THREAT_MODEL.md:21`) [Q4]
+- Rattle's authors say: "Proofs are about MIR, so a bug in lowering source to MIR or in reading a contract means that we verify the wrong program or statement." (`rattle/docs/THREAT_MODEL.md:22`) [Q5]
+- Rattle's authors say: "A verified program can still abort by running out of a resource, such as stack, heap or threads, and the backend's theorem allows a stack overflow at any call." (`rattle/docs/THREAT_MODEL.md:15`) [Q6]
+
+#### What it does not tell you
+
+- Whether the contract is the one you wanted: the compiler checks the code against what the contract says, and nobody checks what it should say. [G4]
+- What happens in one particular run: which values arrive, how long it takes and how much memory it uses. [G5]
+- Anything about code outside this crate, such as a program that calls it. [G6]
+
+<details>
+<summary>Show evidence</summary>
+
+Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/corpus/verdicts/bep.json //examples/chunks:chunks //examples/chunks/tests:tests //examples/exprc:exprc //examples/exprc/cli:cli //examples/ray_tracer/avx2/machine:machine //examples/ray_tracer/avx2/width:width //examples/ray_tracer/avx512/machine:machine //examples/ray_tracer/avx512/widt…`. Exit status: 1. Captured in: `verdicts/bep.json` (sha256 `c4fdfd732bda`). [S4]
+
+</details>
 
 ## 4. Where to look
 
@@ -203,12 +230,12 @@ Rattle's library: rad2v reads its contracts, not its proof status. The processes
 
 ## 5. How to read this
 
-- The story, top-down, says what the system does and walks each process part by part; the parts view gives each function's features, contract, calls and ends as tables. [G2]
-- Every sentence and row ends with fact ids: A author's comment, C clause, M mark, D definition, S status, F function, K crate, R derived by a rule, X control (the body's code), V value or data flow, G a rule of rad2v. The fact index lists them. [G3]
-- A feature says where its words come from: template (a fixed pattern on the fact's content), author's words (a comment, which nothing checks), model-worded (a language model's wording, checked for ids and contradictions), or original. [G4]
-- Conditions, values and expressions from the source are quoted as code, never paraphrased. A value known only at run time is said to be so. [G5]
-- Proved? is the function's status: `verdict` means its crate's verdict build succeeded. Code facts (X, V) say what the body does; the proof says the body meets the contract. [G6]
-- rad2v infers no types and does not track aliases, fields, references or flow between functions; an ambiguous call may hide steps. [G7]
+- The story, top-down, says what the system does and walks each process part by part; the parts view gives each function's features, contract, calls and ends as tables. [G7]
+- Every sentence and row ends with fact ids: A author's comment, C clause, M mark, D definition, S status, F function, K crate, R derived by a rule, X control (the body's code), V value or data flow, G a rule of rad2v, Q a quote of Rattle's authors about the tool. The fact index lists them. [G8]
+- A feature says where its words come from: template (a fixed pattern on the fact's content), author's words (a comment, which nothing checks), model-worded (a language model's wording, checked for ids and contradictions), or original. [G9]
+- Conditions, values and expressions from the source are quoted as code, never paraphrased. A value known only at run time is said to be so. [G10]
+- Proved? is the function's status: `verdict` means its crate's verdict build succeeded. Code facts (X, V) say what the body does; the proof says the body meets the contract. The Proof tab says it in plain words: what was checked, what that means for each function and what is not claimed, what the proof rests on, and what it does not tell you. [G11]
+- rad2v infers no types and does not track aliases, fields, references or flow between functions; an ambiguous call may hide steps. [G12]
 
 ## Appendix A. Definitions
 
@@ -771,10 +798,21 @@ abbrev pub fail : Parser A
 | V6 | derived | `flow.result` | `examples/zlib/compress/src/main.rt:36` |
 | V7 | derived | `flow.result` | `examples/zlib/compress/src/main.rt:37` |
 | V8 | derived | `flow.other` | `examples/zlib/compress/src/main.rt:35` |
-| G1 | derived | `rule` | `rad2v/ingest.py` |
-| G2 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
-| G3 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
+| G1 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
+| G2 | derived | `rule` | `bazel/rules.bzl` |
+| G3 | derived | `rule` | `rad2v/ingest.py` |
 | G4 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
 | G5 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
 | G6 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
 | G7 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
+| G8 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
+| G9 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
+| G10 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
+| G11 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
+| G12 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
+| Q1 | toolchain | `toolchain.quote` | `../README.md:6` |
+| Q2 | toolchain | `toolchain.quote` | `../README.md:72` |
+| Q3 | toolchain | `toolchain.quote` | `../README.md:74` |
+| Q4 | toolchain | `toolchain.quote` | `../rattle/docs/THREAT_MODEL.md:21` |
+| Q5 | toolchain | `toolchain.quote` | `../rattle/docs/THREAT_MODEL.md:22` |
+| Q6 | toolchain | `toolchain.quote` | `../rattle/docs/THREAT_MODEL.md:15` |

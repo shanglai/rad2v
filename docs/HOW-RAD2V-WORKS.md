@@ -85,18 +85,19 @@ Conditions and expressions are always quoted verbatim as code; a condition is ne
 A statement the parser cannot read is an `opaque` step with its text. A closure's calls are
 marked as in a closure, with the guard "when the closure is called".
 
-## Facts: four kinds, eleven id prefixes
+## Facts: five kinds, twelve id prefixes
 
 | Kind | What it is | Who stands behind it | A sentence about it starts with |
 |---|---|---|---|
 | `comment` | the author's own words: `//!`, `///` in `.rt`; `--` lines directly above a definition in `.antt`; README paragraphs | the author; nothing checks it | "(author's words)" |
 | `contract` | a clause, a mark, or a definition, verbatim | the compiler proves code against it when the crate's verdict build succeeds | "It promises", "It needs" |
 | `status` | what a captured build printed, with file and hash | the toolchain's output | "Proof", "status" |
+| `toolchain` | a sentence of Rattle's own documents about its limits, verbatim, with file and line | Rattle's authors | "Rattle's authors say" |
 | `derived` | a rad2v rule applied to the facts above, including the control skeleton | rad2v's rule, named in the fact | the template's words |
 
 Ids: `A` comment, `C` clause, `M` mark or contract source, `D` definition, `S` status, `F`
 function, `K` crate, `R` derived by a rule, `X` control (a call with its guard, an end, a loop),
-`V` value or data flow, `G` a rule of rad2v itself. Ids are numbered by first use, so the same
+`V` value or data flow, `G` a rule of rad2v itself, `Q` a quote from Rattle's documents. Ids are numbered by first use, so the same
 project gives the same ids.
 
 **Meaning** ([rad2v/meaning.py](../rad2v/meaning.py)) attaches to each clause the definitions of
@@ -135,10 +136,24 @@ author's comment is flagged "stated by the author, not backed by a contract" in 
 2. **Parts**: per function, a one-line description, then tables: features (Feature, How, Basis,
    Proved?), needs and guarantees (plain words, original clause, definitions), calls (callee,
    when, how the result is used, resolution), ends (value, when), values and data flow.
-3. **Proof and evidence**: one table per crate.
+3. **Proof, in plain English** ([rad2v/proof.py](../rad2v/proof.py), templates only, no model). Four short
+   blocks per crate: *what was checked* (who checked what against what, and the result); *what that means,
+   function by function* (what is proved, and what the contract does not claim: its result, that it ends, that
+   it does not panic, its IO); *what the proof rests on* (library contracts, axioms, one build per crate, and at
+   most six sentences quoted from Rattle's own documents); *what it does not tell you*. The evidence (command,
+   exit status, files with their hash) comes once per crate, folded. When a build failed, block 1 shows the
+   compiler's own line with its kind, and block 2 marks the function that the line names.
 4. **Where to look**: ambiguous calls, author-only features, opaque steps, review prompts.
 5. **How to read this**.
 - Appendix A, definitions (original, author's comment); Appendix B, the fact index.
+
+A failure's kind is a **diagnostic code**, the variant of the compiler's own error type, such as
+`prover::Error::Unanswered`. `python -m rad2v catalog RATTLE` reads the compiler's source as text and writes a
+table of the message patterns it can print (`rad2v/diagnostics.json`: 3,305 patterns at the pinned commit);
+`ingest` matches captured lines against it. No pattern is written by hand. A line that fits none, or several
+equally well, is `unclassified`: rad2v shows it and says that it does not know its kind. The table names its
+commit, and `ingest` warns when the evidence comes from another one. Pass or fail is the build's exit
+status, never the code.
 
 The viewer shows the same units: on the left the story's tabs, with each fact id as a chip
 that opens the fact (original text, reading, evidence line); top right a top-down diagram of the
@@ -167,7 +182,7 @@ vec and none in cat or zlib. The prompt gives each feature's clause and its fact
 and a short primer on Rattle's notation, and asks for JSON. Answers are cached by the SHA-256 of
 model, system prompt and prompt, so a rerun costs nothing.
 
-Providers ([rad2v/llm.py](../rad2v/llm.py)): `anthropic` (Claude Haiku 4.5, key in
+Providers ([rad2v/llm.py](../rad2v/llm.py)): `anthropic` (Claude Haiku 5.5, key in
 `ANTHROPIC_API_KEY`), `google` (Gemini 3.8 Flash through the Gemini API, key in
 `GOOGLE_API_KEY`) and `vertex` (the same model through Vertex AI, location `global` only; any
 other `VERTEX_LOCATION` is refused; with `VERTEX_PROJECT` set it uses the project URL, else
@@ -200,7 +215,18 @@ is *rejected*, and every rendering shows its original text instead (once; no sec
 A phrase under a negation ("does not terminate", "does no IO") is not a claim, and text in a
 code span or a "(rule …)" reference is quoted, not worded, so the lint skips it.
 
-**What the lint cannot catch.** It is a list of words, not an understanding. It misses:
+Then each sentence's **claims** are checked ([rad2v/claims.py](../rad2v/claims.py)). A labelling model, of the
+other provider when both keys are present, says which of fifteen labels the sentence carries (`terminates`,
+`never-panics`, `is-proved`, `returns`, `guarantees`, …) and about what; code compares each label with the
+facts. *Contradicted*: the feature shows its original text. *Not established by the facts it cites*: the words
+stay, marked so. *Supported*: they stay. The verdicts are in the viz file's `prose_checks`. The labelling
+model never sees or gives a verdict. On 54 labelled sentences, 28 of them wrong, 25 were caught with either
+provider's labels; the misses were a wrong adjective ("positive" for a value that may be 0), "if" for "only
+if", and a claim about raw memory that no label covers ([REPORT-P6](../reports/REPORT-P6.md)).
+
+Each provider has two **tiers**: `standard` words, `fast` labels. Ids and prices are in `rad2v/llm.py`.
+
+**What the word lint cannot catch.** It is a list of words, not an understanding. It misses:
 a misreading of a definition (Gemini wrote of cat's `Exits` only that it "defines the
 relationship between the exit status and the history"; Haiku narrowed `HasFailed`, a failed
 read or write, to "a read failed"); wrong numbers or roles; claims in words outside its lists

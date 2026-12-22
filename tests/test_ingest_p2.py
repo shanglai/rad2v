@@ -126,8 +126,7 @@ class CommittedFixture(unittest.TestCase):
         self.assertTrue(error.startswith("error: `omega`"))
         self.assertEqual(where, "proofs/Lib.antt:45")
         self.assertEqual([crate for crate, _, _ in ingest.segments(text)], ["//:cat", None])
-        self.assertIsNone(ingest.UNANSWERED.search(text))
-        self.assertIsNone(ingest.TACTIC.search(text))
+        self.assertNotIn(ingest.Catalog().classify(error[7:])["code"], ingest.CODE_STATUS)
 
 
 @unittest.skipUnless(os.path.isdir(EVIDENCE) and os.path.isfile(CORPUS_FACTS), "no P1 evidence or corpus facts")

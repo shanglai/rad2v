@@ -357,7 +357,7 @@ def model_features(pack, provider, cache, budget):
                 problems.append({"sentence": sentence, "rule": reason[0], "why": reason[1]})
         words = _CITED.sub("", given).strip()
         row = {"verdict": "rejected" if problems else "accepted", "text": words,
-               "ids": [it for it in dict.fromkeys(cited) if it in guard.ids]}
+               "ids": [it for it in dict.fromkeys(cited) if it in guard.ids], "raw": given}
         if problems:
             row["problems"] = problems
         section["features"][feature["id"]] = row
@@ -421,7 +421,12 @@ def lint_pack(data, provider=None):
                 if not cited:
                     continue
                 originals = [facts[it].get("original") for it in cited if it in facts]
-                rejected = lint.check(sentence, subjects(cited), project, originals)
+                # A verbatim quote about Rattle itself says nothing of this project's functions.
+                words = sentence
+                for it in cited:
+                    if it.startswith("Q") and it in facts:
+                        words = words.replace(facts[it]["original"], "")
+                rejected = lint.check(words, subjects(cited), project, originals)
                 if all(it.startswith("D") for it in cited):
                     rejected = [r for r in rejected if r[0] != "L1"]
                 for rule, matched, why in rejected:
@@ -430,6 +435,10 @@ def lint_pack(data, provider=None):
 
 
 model_features.clients = []
+
+
+def ledger():
+    return "rad2v: LLM budget, USD (the budget limits the worst case)\n" + llm.ledger_table([it.ledger() for it in model_features.clients])
 
 
 def model_sections(pack, providers, cache, budget):
@@ -450,6 +459,37 @@ def model_sections(pack, providers, cache, budget):
                 found[provider] = {"provider": provider, "model": llm.PROVIDERS[provider]["model"], "asked": len(slots),
                                    "features": {it: {"verdict": "missing", "text": "", "ids": []} for it in slots},
                                    "usage": {}, "usd": 0.0, "cached": False, "failed": True, "failures": failures}
-    if model_features.clients:
-        print("rad2v: LLM budget, USD (the budget limits the worst case)\n" + llm.ledger_table([it.ledger() for it in model_features.clients]), file=sys.stderr)
     return found or None
+
+
+class PackView:
+    """What `features_prompt` and the word lint read, from a viz file alone."""
+
+    def __init__(self, data):
+        self.data = data
+        self.facts = [{**f, "reading": f["text"]} for f in data["signals"]["facts"]]
+        self.by_id = {f["id"]: f for f in self.facts}
+        self.functions = {f["item"]: f for f in data["signals"]["functions"]}
+        self.part_items = list(self.functions)
+        io_kinds = ("requires io", "always io", "ensures io", "spec")
+        self.io_items = {f.get("subject") for f in self.facts if f.get("clause_kind") in io_kinds}
+        self.project = {"names_files": lint.names_files([f.get("original") or "" for f in self.facts if f["kind"] == "contract"])}
+
+    def title(self):
+        return self.data["project"]["title"]
+
+    def fid(self, item):
+        return self.functions[item]["id"]
+
+    def name(self, item):
+        return self.functions[item]["name"]
+
+    def lint(self, sentence, cited):
+        """The word lint's rejections of a sentence, by the functions whose facts it cites."""
+        subjects = []
+        for item in dict.fromkeys(self.by_id[it].get("subject") for it in cited if it in self.by_id):
+            f = self.functions.get(item)
+            if f:
+                subjects.append({"name": f["name"], "behavior": f["behavior"], "panics": f["panics"], "status": f.get("status") or "not-run",
+                                 "has_io_clause": item in self.io_items, "io": f["io"]})
+        return lint.check(sentence, subjects, self.project, [self.by_id[it].get("original") for it in cited if it in self.by_id])

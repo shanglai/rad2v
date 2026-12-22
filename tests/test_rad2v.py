@@ -10,7 +10,7 @@ import re
 import tempfile
 import unittest
 
-from rad2v import antt, bazel, extract, ingest, llm, metrics, store
+from rad2v import toolchain, antt, bazel, extract, ingest, llm, metrics, store
 from rad2v.contracts import effective_mark, is_functional
 from rad2v.lexer import Source
 from rad2v.parser import FileParser, Scope
@@ -328,13 +328,14 @@ class Wording(unittest.TestCase):
     def test_no_verdict_words_in_code_strings(self):
         folder = os.path.join(os.path.dirname(__file__), "..", "rad2v")
         found = []
+        quoted = {text for _, text in toolchain.QUOTES}  # Rattle's authors' own sentences, about their tool.
         for name in sorted(os.listdir(folder)):
             if name.endswith(".py"):
                 with open(os.path.join(folder, name), encoding="utf-8") as file:
                     tree = ast.parse(file.read())
                 for node in ast.walk(tree):
                     if isinstance(node, ast.Constant) and isinstance(node.value, str):
-                        if VERDICT_WORDS.search(node.value):
+                        if VERDICT_WORDS.search(node.value) and node.value not in quoted:
                             found.append((name, node.lineno, node.value[:60]))
         self.assertEqual(found, [])
 

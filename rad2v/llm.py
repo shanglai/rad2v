@@ -7,14 +7,21 @@ Keys come from environment variables only: `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`
 by the SHA-256 of (model id + prompt), so a rerun with the same facts costs nothing and gives the same
 text. Only the standard library is used, so rad2v still installs with no packages.
 
-Google's model is `gemini-3.8-flash`, by one of two providers, chosen by name, never guessed:
+Each provider has two tiers, and the task picks one; a user never types a model name (owner, P6):
+- `fast`: labelling a sentence with a closed set of claims (`rad2v.claims`);
+- `standard`: wording a clause that no template and no author's comment words (`rad2v.wording`).
+`TIERS` holds the only model ids rad2v may name, with their prices, sources and dates.
+
+Google's models are reached by one of two providers, chosen by name, never guessed:
 - `google`: the Gemini API (`generativelanguage.googleapis.com`), a Gemini API key; no location.
 - `vertex`: Vertex AI at location `global` only (`VERTEX_LOCATION`, if set, must be `global`). With
   `VERTEX_PROJECT` set it calls the project's global endpoint (the key goes in `x-goog-api-key`);
   without it, the projectless express-mode endpoint. Any other location is refused.
-Gemini 3.8 Flash ignores `temperature`, `topP` and `topK` (Google's generateContent
-reference), so rad2v sends none: repeatability comes from the cache. Thinking is set to `LOW`, the
-lowest level 3.8 Flash accepts (`MINIMAL` is refused); thinking tokens are billed as output.
+No sampling parameter is sent. Google's current models ignore `temperature`, `topP` and `topK`
+(generateContent reference), and Claude Haiku 5.5's page says to omit them. So temperature 0 cannot be
+asked for, and repeatability comes from the cache. Thinking is `LOW` for `gemini-3.8-flash` (the lowest level it
+accepts) and `MEDIUM` for the fast Google model, which at `LOW` answered "no fact says it" for whole
+batches of P6's recheck; effort is `low` for Anthropic; thinking tokens are billed as output.
 
 A call that fails with HTTP 429, 500, 502, 503 or 504, or times out, is tried again, at most
 `RETRIES` more times, waiting `BACKOFF` seconds (60 s in all at most). Every attempt is counted
@@ -31,33 +38,45 @@ import json
 import os
 import re
 import socket
+import threading
 import time
 import urllib.error
 import urllib.request
 
 GEMINI = "gemini-3.8-flash"
+GEMINI_FAST = "gemini-3.5-flash-lite"
+HAIKU = "claude-haiku-5-5"
 # USD per million tokens. Sources:
-# Anthropic (read 2026-12-20): the Claude API's model table (platform.claude.com pricing), Claude Haiku 4.5.
-# Google (read 2026-12-21): https://aistudio.google.com/docs/pricing, gemini-3.8-flash, Standard paid
-#   tier: input 0.75, output (including thinking tokens) 3.75, context cache 0.075, "through December
-#   31, 2026" (introductory); then 1.50 / 7.50 / 0.15 "starting January 1, 2027".
-# Vertex AI (read 2026-12-21): https://cloud.google.com/vertex-ai/generative-ai/pricing, Gemini 3.8
-#   Flash, Standard, Global: the same rates and dates.
+# Anthropic (read 2026-12-22): https://platform.claude.com/docs/en/models/haiku-5-5/overview, Claude
+#   Haiku 5.5: input 0.10, output 0.50, 5-minute cache write 0.125, cache read 0.01, for prompts of up
+#   to 100,000 tokens. Longer prompts cost more, and rad2v refuses to send one (`max_input`).
+# Google (read 2026-12-22): https://aistudio.google.com/docs/pricing, Standard paid tier.
+#   gemini-3.5-flash-lite: input 0.30, output (including thinking tokens) 2.50, context cache 0.03.
+#   gemini-3.8-flash: input 0.75, output (including thinking tokens) 3.75, context cache 0.075, "through
+#   December 31, 2026" (introductory); then 1.50 / 7.50 / 0.15 "starting January 1, 2027".
+# Vertex AI (read 2026-12-21, for gemini-3.8-flash only): https://cloud.google.com/vertex-ai/generative-ai/pricing,
+#   Standard, Global: the same rates and dates. Its Flash-Lite rate was not checked; the Gemini API's is used.
 INTRODUCTORY_UNTIL = "2026-12-31"
 GEMINI_PRICES = {
     "intro": {"input": 0.75, "output": 3.75, "cache_write": 0.75, "cache_read": 0.075},
     "standard": {"input": 1.50, "output": 7.50, "cache_write": 1.50, "cache_read": 0.15},
 }
-PROVIDERS = {
-    "anthropic": {
-        "model": "claude-haiku-4-5", "key": "ANTHROPIC_API_KEY",
-        "input": 1.00, "output": 5.00, "cache_write": 1.25, "cache_read": 0.10,
-    },
-    "google": {"model": GEMINI, "key": "GOOGLE_API_KEY", **GEMINI_PRICES["intro"]},
-    "vertex": {"model": GEMINI, "key": "GOOGLE_API_KEY", **GEMINI_PRICES["intro"]},
+_HAIKU = {"model": HAIKU, "input": 0.10, "output": 0.50, "cache_write": 0.125, "cache_read": 0.01, "max_input": 100_000}
+_LITE = {"model": GEMINI_FAST, "input": 0.30, "output": 2.50, "cache_write": 0.30, "cache_read": 0.03, "thinking": "MEDIUM"}
+_FLASH = {"model": GEMINI, **GEMINI_PRICES["intro"]}
+TIERS = {
+    "anthropic": {"fast": _HAIKU, "standard": _HAIKU},
+    "google": {"fast": _LITE, "standard": _FLASH},
+    "vertex": {"fast": _LITE, "standard": _FLASH},
 }
+KEYS = {"anthropic": "ANTHROPIC_API_KEY", "google": "GOOGLE_API_KEY", "vertex": "GOOGLE_API_KEY"}
+# Two providers of one family count as one: a sentence is checked by another family than its writer's.
+FAMILY = {"anthropic": "anthropic", "google": "google", "vertex": "google"}
+PROVIDERS = {name: {"key": KEYS[name], **tiers["standard"]} for name, tiers in TIERS.items()}
+MODELS = tuple(sorted({tier["model"] for tiers in TIERS.values() for tier in tiers.values()}))
 VERTEX_LOCATION = "global"
 THINKING_LEVEL = "LOW"
+EFFORT = "low"
 MAX_OUTPUT = 1024
 RETRIES = 3
 BACKOFF = (4, 12, 30)
@@ -78,9 +97,9 @@ class CallFailed(RuntimeError):
         self.retry = retry
 
 
-def prices(provider, today=None):
-    """The provider's USD per million tokens; Google's introductory rates end on 2026-12-31."""
-    about = dict(PROVIDERS[provider])
+def prices(provider, today=None, tier="standard"):
+    """The tier's model and USD per million tokens; 3.8 Flash's introductory rates end on 2026-12-31."""
+    about = {"key": KEYS[provider], **TIERS[provider][tier]}
     if about["model"] == GEMINI:
         day = today or time.strftime("%Y-%m-%d", time.gmtime())
         about.update(GEMINI_PRICES["intro" if day <= INTRODUCTORY_UNTIL else "standard"])
@@ -114,17 +133,17 @@ def _post(url, body, headers, timeout=120):
 
 
 class Client:
-    def __init__(self, provider, cache_folder, budget, max_output=MAX_OUTPUT, sleep=time.sleep):
+    def __init__(self, provider, cache_folder, budget, max_output=MAX_OUTPUT, sleep=time.sleep, tier="standard"):
         if provider not in PROVIDERS:
             raise ValueError(f"unknown provider {provider!r}: use one of {', '.join(sorted(PROVIDERS))}")
         if provider == "vertex":
             self.location = vertex_location()
-        self.provider, self.about, self.max_output = provider, prices(provider), max_output
+        self.provider, self.tier, self.about, self.max_output = provider, tier, prices(provider, tier=tier), max_output
         self.model, self.cache_folder, self.budget = self.about["model"], cache_folder, budget
         # `spent` is the worst case, which the budget limits; `actual` is what the reported usage cost.
         self.actual = 0.0
         self.spent, self.calls, self.cached, self.attempts = 0.0, 0, 0, 0
-        self.failures, self.sleep = [], sleep
+        self.failures, self.sleep, self.lock = [], sleep, threading.Lock()
         self.tokens = {"input": 0, "output": 0, "cache_write": 0, "cache_read": 0}
         os.makedirs(cache_folder, exist_ok=True)
 
@@ -135,7 +154,8 @@ class Client:
         return value
 
     def cache_path(self, system, prompt):
-        digest = hashlib.sha256((self.model + "\n" + system + "\n" + prompt).encode("utf-8")).hexdigest()
+        thinking = self.about.get("thinking")
+        digest = hashlib.sha256((self.model + (f" thinking {thinking}" if thinking else "") + "\n" + system + "\n" + prompt).encode("utf-8")).hexdigest()
         return os.path.join(self.cache_folder, f"{digest}.json")
 
     def ask(self, system, prompt):
@@ -149,34 +169,38 @@ class Client:
             return found["text"], found["usage"], True
         estimate = self.estimate(system, prompt)
         call = {"anthropic": self._anthropic, "google": self._google, "vertex": self._google}[self.provider]
-        waited = 0
+        waited, failures = 0, []
         for attempt in range(1, RETRIES + 2):
-            if self.spent + estimate > self.budget:
-                raise Spent(f"{self.provider}: {self.spent:.4f} counted, next attempt up to {estimate:.4f}, budget {self.budget}")
-            self.attempts += 1
+            # Reserved at its upper estimate, so calls made side by side can't pass the budget together.
+            with self.lock:
+                if self.spent + estimate > self.budget:
+                    raise Spent(f"{self.provider}: {self.spent:.4f} counted, next attempt up to {estimate:.4f}, budget {self.budget}")
+                self.spent += estimate
+                self.attempts += 1
             try:
                 text, usage = call(system, prompt)
                 break
             except CallFailed as error:
-                # Counted at its upper estimate: a request that timed out may still be billed.
-                self.spent += estimate
-                self.failures.append({"attempt": attempt, "error": " ".join(str(error).split())[:200]})
+                # It stays counted at its upper estimate: a request that timed out may still be billed.
+                failures.append({"attempt": attempt, "error": " ".join(str(error).split())[:200]})
+                self.failures = failures
                 if not error.retry or attempt > RETRIES or waited + BACKOFF[attempt - 1] > 60:
                     raise
                 self.sleep(BACKOFF[attempt - 1])
                 waited += BACKOFF[attempt - 1]
-        self.spent += self.cost(usage)
-        self.actual += self.cost(usage)
-        self.calls += 1
-        for name in self.tokens:
-            self.tokens[name] += usage.get(name, 0)
+        with self.lock:
+            self.spent += self.cost(usage) - estimate
+            self.actual += self.cost(usage)
+            self.calls += 1
+            for name in self.tokens:
+                self.tokens[name] += usage.get(name, 0)
         with open(path, "w", encoding="utf-8", newline="\n") as file:
-            json.dump({"model": self.model, "text": text, "usage": usage, "failures": self.failures},
+            json.dump({"model": self.model, "text": text, "usage": usage, "failures": failures},
                       file, ensure_ascii=False, indent=1)
         return text, usage, False
 
     def ledger(self):
-        return {"provider": self.provider, "model": self.model, "calls": self.calls, "cached": self.cached,
+        return {"provider": self.provider, "tier": self.tier, "model": self.model, "calls": self.calls, "cached": self.cached,
                 "attempts": self.attempts, "actual": round(self.actual, 6), "worst_case": round(self.spent, 6), "budget": self.budget}
 
     def cost(self, usage):
@@ -185,7 +209,10 @@ class Client:
 
     def estimate(self, system, prompt):
         """An upper bound: counted input at the full rate, and the most output allowed."""
-        return (self.count(system, prompt) * self.about["input"] + self.max_output * self.about["output"]) / 1e6
+        tokens = self.count(system, prompt)
+        if tokens > self.about.get("max_input", tokens):
+            raise ValueError(f"{self.model}: a prompt of {tokens} tokens is over {self.about['max_input']}, where its price changes")
+        return (tokens * max(self.about["input"], self.about["cache_write"]) + self.max_output * self.about["output"]) / 1e6
 
     # Anthropic
 
@@ -194,6 +221,7 @@ class Client:
             "model": self.model,
             "system": [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
             "messages": [{"role": "user", "content": prompt}],
+            "output_config": {"effort": EFFORT},
         }
 
     def _anthropic_headers(self):
@@ -225,12 +253,12 @@ class Client:
         return {
             "systemInstruction": {"parts": [{"text": system}]},
             "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-            # No temperature, topP or topK: Gemini 3.8 Flash ignores them.
-            "generationConfig": {"maxOutputTokens": self.max_output, "thinkingConfig": {"thinkingLevel": THINKING_LEVEL}},
+            # No temperature, topP or topK: the current models ignore them.
+            "generationConfig": {"maxOutputTokens": self.max_output, "thinkingConfig": {"thinkingLevel": self.about.get("thinking", THINKING_LEVEL)}},
         }
 
     def _anthropic(self, system, prompt):
-        body = {**self._anthropic_body(system, prompt), "max_tokens": self.max_output, "temperature": 0}
+        body = {**self._anthropic_body(system, prompt), "max_tokens": self.max_output}
         found = _post("https://api.anthropic.com/v1/messages", body, self._anthropic_headers())
         text = "".join(it.get("text", "") for it in found["content"] if it["type"] == "text")
         usage = found["usage"]
@@ -260,8 +288,8 @@ class Client:
 
 def ledger_table(rows):
     """The budget ledger as text: actual spend and the worst case side by side, in USD."""
-    lines = [f"{'provider':<10} {'calls':>5} {'cached':>6} {'attempts':>8} {'actual':>10} {'worst case':>10} {'budget':>8}"]
-    lines += [f"{r['provider']:<10} {r['calls']:>5} {r['cached']:>6} {r['attempts']:>8} {r['actual']:>10.6f} {r['worst_case']:>10.6f} {r['budget']:>8.2f}" for r in rows]
+    lines = [f"{'provider':<10} {'tier':<8} {'calls':>5} {'cached':>6} {'attempts':>8} {'actual':>10} {'worst case':>10} {'budget':>8}"]
+    lines += [f"{r['provider']:<10} {r.get('tier', 'standard'):<8} {r['calls']:>5} {r['cached']:>6} {r['attempts']:>8} {r['actual']:>10.6f} {r['worst_case']:>10.6f} {r['budget']:>8.2f}" for r in rows]
     return "\n".join(lines)
 
 

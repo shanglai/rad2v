@@ -1,6 +1,6 @@
 # The story of `vec`
 
-Rendered by rad2v 0.5.0 from the viz file, with feature texts worded by `claude-haiku-4-5` (anthropic) where no template and no author's comment words them: 5 accepted, 0 rejected (shown as original text). Every other line is the same as `STORY.md`. Model-worded lines are labelled.
+Rendered by rad2v 0.6.0 from the viz file, with feature texts worded by `claude-haiku-5-5` (anthropic) where no template and no author's comment words them: 1 accepted, 4 rejected (shown as original text), 0 sentence(s) kept but marked "not established by the facts it cites". Every other line is the same as `STORY.md`. Model-worded lines are labelled.
 
 ## 1. The story, top-down
 
@@ -118,7 +118,7 @@ No process reaches `Node::clone`, `Node::sum`, `Vec::clone`, `Vec::drop` by a ca
 | may | rad2v reads `main`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R28 | `verdict` |
 | may | rad2v reads `main`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R29 | `verdict` |
 | may | rad2v reads `main`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R30 | `verdict` |
-| status | Proved (crate verdict): `main` is part of crate `app`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S4 | `verdict` |
+| status | Proved (crate verdict): `main` is part of crate `app`, whose verdict build succeeded. | the build's evidence, under Proof | S4 | `verdict` |
 
 **Needs and guarantees**
 
@@ -171,7 +171,7 @@ No process reaches `Node::clone`, `Node::sum`, `Vec::clone`, `Vec::drop` by a ca
 | may | rad2v reads `Node::new`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R6 | `verdict` |
 | may | rad2v reads `Node::new`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R7 | `verdict` |
 | may | rad2v reads `Node::new`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R8 | `verdict` |
-| status | Proved (crate verdict): `Node::new` is part of crate `app`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S2 | `verdict` |
+| status | Proved (crate verdict): `Node::new` is part of crate `app`, whose verdict build succeeded. | the build's evidence, under Proof | S2 | `verdict` |
 
 **Needs and guarantees**
 
@@ -209,7 +209,7 @@ No process reaches `Node::clone`, `Node::sum`, `Vec::clone`, `Vec::drop` by a ca
 | may | rad2v reads `Vec::new`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R32 | `verdict` |
 | may | rad2v reads `Vec::new`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R33 | `verdict` |
 | may | rad2v reads `Vec::new`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R34 | `verdict` |
-| status | Proved (crate verdict): `Vec::new` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S5 | `verdict` |
+| status | Proved (crate verdict): `Vec::new` is part of crate `vec`, whose verdict build succeeded. | the build's evidence, under Proof | S5 | `verdict` |
 
 **Needs and guarantees**
 
@@ -241,7 +241,7 @@ No process reaches `Node::clone`, `Node::sum`, `Vec::clone`, `Vec::drop` by a ca
 | may | rad2v reads `Vec::at`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R58 | `verdict` |
 | may | rad2v reads `Vec::at`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R59 | `verdict` |
 | may | rad2v reads `Vec::at`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R60 | `verdict` |
-| status | Proved (crate verdict): `Vec::at` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S9 | `verdict` |
+| status | Proved (crate verdict): `Vec::at` is part of crate `vec`, whose verdict build succeeded. | the build's evidence, under Proof | S9 | `verdict` |
 
 **Needs and guarantees**
 
@@ -282,7 +282,7 @@ No process reaches `Node::clone`, `Node::sum`, `Vec::clone`, `Vec::drop` by a ca
 | may | rad2v reads `Vec::at_mut`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R63 | `verdict` |
 | may | rad2v reads `Vec::at_mut`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R64 | `verdict` |
 | may | rad2v reads `Vec::at_mut`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R65 | `verdict` |
-| status | Proved (crate verdict): `Vec::at_mut` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S10 | `verdict` |
+| status | Proved (crate verdict): `Vec::at_mut` is part of crate `vec`, whose verdict build succeeded. | the build's evidence, under Proof | S10 | `verdict` |
 
 **Needs and guarantees**
 
@@ -323,7 +323,7 @@ No process reaches `Node::clone`, `Node::sum`, `Vec::clone`, `Vec::drop` by a ca
 | may | rad2v reads `Vec::len`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R35 | `verdict` |
 | may | rad2v reads `Vec::len`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R36 | `verdict` |
 | may | rad2v reads `Vec::len`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R37 | `verdict` |
-| status | Proved (crate verdict): `Vec::len` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S6 | `verdict` |
+| status | Proved (crate verdict): `Vec::len` is part of crate `vec`, whose verdict build succeeded. | the build's evidence, under Proof | S6 | `verdict` |
 
 **Needs and guarantees**
 
@@ -349,7 +349,7 @@ No process reaches `Node::clone`, `Node::sum`, `Vec::clone`, `Vec::drop` by a ca
 | may | rad2v reads `Vec::pop`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R53 | `verdict` |
 | may | rad2v reads `Vec::pop`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R54 | `verdict` |
 | may | rad2v reads `Vec::pop`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R55 | `verdict` |
-| status | Proved (crate verdict): `Vec::pop` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S8 | `verdict` |
+| status | Proved (crate verdict): `Vec::pop` is part of crate `vec`, whose verdict build succeeded. | the build's evidence, under Proof | S8 | `verdict` |
 
 **Needs and guarantees**
 
@@ -391,7 +391,7 @@ No process reaches `Node::clone`, `Node::sum`, `Vec::clone`, `Vec::drop` by a ca
 | may | rad2v reads `Vec::push`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R46 | `verdict` |
 | may | rad2v reads `Vec::push`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R47 | `verdict` |
 | may | rad2v reads `Vec::push`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R48 | `verdict` |
-| status | Proved (crate verdict): `Vec::push` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S7 | `verdict` |
+| status | Proved (crate verdict): `Vec::push` is part of crate `vec`, whose verdict build succeeded. | the build's evidence, under Proof | S7 | `verdict` |
 
 **Needs and guarantees**
 
@@ -442,13 +442,13 @@ No process reaches `Node::clone`, `Node::sum`, `Vec::clone`, `Vec::drop` by a ca
 | may | rad2v reads `Node::clone`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R2 | `verdict` |
 | may | rad2v reads `Node::clone`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R3 | `verdict` |
 | may | rad2v reads `Node::clone`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R4 | `verdict` |
-| status | Proved (crate verdict): `Node::clone` is part of crate `app`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S1 | `verdict` |
+| status | Proved (crate verdict): `Node::clone` is part of crate `app`, whose verdict build succeeded. | the build's evidence, under Proof | S1 | `verdict` |
 
 **Needs and guarantees**
 
 | Plain words | Original clause | Definitions | Ids |
 |---|---|---|---|
-| `result` is a clone of `self.now`. (model-worded) | `ensures { is_clone self.now result }` | none | C1 |
+| If it returns, `is_clone self.now result` holds. (model-worded) | `ensures { is_clone self.now result }` | none | C1 |
 
 **Calls**
 
@@ -475,7 +475,7 @@ No process reaches `Node::clone`, `Node::sum`, `Vec::clone`, `Vec::drop` by a ca
 | may | rad2v reads `Node::sum`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R12 | `verdict` |
 | may | rad2v reads `Node::sum`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R13 | `verdict` |
 | may | rad2v reads `Node::sum`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R14 | `verdict` |
-| status | Proved (crate verdict): `Node::sum` is part of crate `app`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S3 | `verdict` |
+| status | Proved (crate verdict): `Node::sum` is part of crate `app`, whose verdict build succeeded. | the build's evidence, under Proof | S3 | `verdict` |
 
 **Needs and guarantees**
 
@@ -520,14 +520,14 @@ No process reaches `Node::clone`, `Node::sum`, `Vec::clone`, `Vec::drop` by a ca
 | may | rad2v reads `Vec::clone`'s claim as `safe`: its contract states no result, only Rattle's default promise of no undefined behavior (rule claim.safe). | rule `claim.safe` | R72 | `verdict` |
 | may | rad2v reads `Vec::clone`'s behavior as `may-panic-may-not-end`: it may panic, and it may run forever (rule behavior.may-panic-may-not-end). | rule `behavior.may-panic-may-not-end` | R73 | `verdict` |
 | may | rad2v reads `Vec::clone`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R74 | `verdict` |
-| status | Proved (crate verdict): `Vec::clone` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S11 | `verdict` |
+| status | Proved (crate verdict): `Vec::clone` is part of crate `vec`, whose verdict build succeeded. | the build's evidence, under Proof | S11 | `verdict` |
 
 **Needs and guarantees**
 
 | Plain words | Original clause | Definitions | Ids |
 |---|---|---|---|
-| The function ends if for every element `x` in `self.now`, the clone operation on `x` ends. (model-worded) | `total_if { specs.All self.now λ x. T-Clone.clone-total_if this-call (record { now = x }) }` | `All` [D5] | C16, D5 |
-| The function panics only if some element `x` in `self.now` allows the clone operation on `x` to panic. (model-worded) | `panics_only_if { specs.Any self.now λ x. T-Clone.clone-allows this-call (record { now = x }) panic }` | `Any` [D6] | C17, D6 |
+| It ends if: `specs.All self.now λ x. T-Clone.clone-total_if this-call (record { now = x })` (original). | `total_if { specs.All self.now λ x. T-Clone.clone-total_if this-call (record { now = x }) }` | `All` [D5] | C16, D5 |
+| It may panic only if: `specs.Any self.now λ x. T-Clone.clone-allows this-call (record { now = x }) panic` (original). | `panics_only_if { specs.Any self.now λ x. T-Clone.clone-allows this-call (record { now = x }) panic }` | `Any` [D6] | C17, D6 |
 
 **Calls**
 
@@ -569,14 +569,14 @@ No process reaches `Node::clone`, `Node::sum`, `Vec::clone`, `Vec::drop` by a ca
 | may | rad2v reads `Vec::drop`'s claim as `safe`: its contract states no result, only Rattle's default promise of no undefined behavior (rule claim.safe). | rule `claim.safe` | R79 | `verdict` |
 | may | rad2v reads `Vec::drop`'s behavior as `may-panic-may-not-end`: it may panic, and it may run forever (rule behavior.may-panic-may-not-end). | rule `behavior.may-panic-may-not-end` | R80 | `verdict` |
 | may | rad2v reads `Vec::drop`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R81 | `verdict` |
-| status | Proved (crate verdict): `Vec::drop` is part of crate `vec`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | S12 | `verdict` |
+| status | Proved (crate verdict): `Vec::drop` is part of crate `vec`, whose verdict build succeeded. | the build's evidence, under Proof | S12 | `verdict` |
 
 **Needs and guarantees**
 
 | Plain words | Original clause | Definitions | Ids |
 |---|---|---|---|
-| The function ends if for every element in `self`, the drop operation ends. (model-worded) | `total_if { specs.All self (T-Drop.drop-total_if this-call) }` | `All` [D5] | C18, D5 |
-| The function panics only if some element in `self` allows the drop operation to panic. (model-worded) | `panics_only_if { specs.Any self (λ value. T-Drop.drop-allows this-call value panic) }` | `Any` [D6] | C19, D6 |
+| It ends if: `specs.All self (T-Drop.drop-total_if this-call)` (original). | `total_if { specs.All self (T-Drop.drop-total_if this-call) }` | `All` [D5] | C18, D5 |
+| It may panic only if: `specs.Any self (λ value. T-Drop.drop-allows this-call value panic)` (original). | `panics_only_if { specs.Any self (λ value. T-Drop.drop-allows this-call value panic) }` | `Any` [D6] | C19, D6 |
 
 **Calls**
 
@@ -603,37 +603,85 @@ No process reaches `Node::clone`, `Node::sum`, `Vec::clone`, `Vec::drop` by a ca
 | `index` | `index` starts as `0`; it is used in the condition `index != len`, and in the argument `buffer.as_ptr().add(index)` of `ptr::drop_in_place`. | V27 |
 | `index` | `index` is set to `index + 1`; `index` is in the condition of `while index != len`. | V28 |
 
-## 3. Proof and evidence
-
-A proof is per crate: a function shows `verdict` when its crate's verdict build succeeded. [G2]
+## 3. Proof, in plain English
 
 ### Crate `app`
 
-Proved (crate verdict): the verdict build of crate `app` succeeded, so every function in it that the build covers is proved against its contract. Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. [S13]
+#### What was checked
 
-| Function | Status | Evidence | Ids |
+Rattle's compiler checked the functions of crate `app` against their contracts, and accepted the proof: 4 of 4 are proved. [S13, S1, S2, S3, S4]
+
+#### What that means, function by function
+
+| Function | What is proved about it, in plain words | What is not claimed | Ids |
 |---|---|---|---|
-| `Node::clone` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F1, S1 |
-| `Node::new` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F2, S2 |
-| `Node::sum` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F3, S3 |
-| `main` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F4, S4 |
+| `Node::clone` | Proved: `Node::clone` has no clause of its own; its clauses come from `clone::Clone::clone` in crate `@rattle/rattle/library/core`. When it returns: `is_clone self.now result` (original). It never panics. It always ends. It does no IO beyond what its contract allows. | Nothing, among the four points that rad2v reads in a contract; see below for what no proof covers. | F1, S1, M2, C1, R2, R3, R4 |
+| `Node::new` | Proved: When it returns: the result is `specs.node value []`. It never panics. It always ends. It does no IO beyond what its contract allows. | Nothing, among the four points that rad2v reads in a contract; see below for what no proof covers. | F2, S2, C2, D1, R6, R7, R8 |
+| `Node::sum` | Proved: When it returns: the result is `specs.sum self.now`. It never panics. It always ends. It does no IO beyond what its contract allows. This holds only for a caller that gives what it needs. It needs: `specs.sum self.now` is less than `256`. | Nothing, among the four points that rad2v reads in a contract; see below for what no proof covers. | F3, S3, C4, D2, C3, R12, R13, R14 |
+| `main` | Proved: When it returns: the result is `33`. It never panics. It always ends. It does no IO beyond what its contract allows. | Nothing, among the four points that rad2v reads in a contract; see below for what no proof covers. | F4, S4, C5, R28, R29, R30 |
+
+#### What the proof rests on
+
+- The captured evidence has no list of axioms for this crate; the build writes one only when the crate's rule allows axioms. [S13, G2]
+- One build covers the whole crate: it proves every function in it or none. [G3]
+- Rattle's authors say: "Rattle is not security audited, so it should not be used for deployment or verification of untrusted or malicious code." (`README.md:6`) [Q1]
+- Rattle's authors say: "AnTT and Rattle both have known holes, and there may be more." (`README.md:72`) [Q2]
+- Rattle's authors say: "Our proofs end at a model of x86 and Linux, whose match with the real ones is tested, not proved." (`README.md:74`) [Q3]
+- Rattle's authors say: "Its kernel and elaborator are new, and no person has read the kernel line by line." (`rattle/docs/THREAT_MODEL.md:21`) [Q4]
+- Rattle's authors say: "Proofs are about MIR, so a bug in lowering source to MIR or in reading a contract means that we verify the wrong program or statement." (`rattle/docs/THREAT_MODEL.md:22`) [Q5]
+- Rattle's authors say: "A verified program can still abort by running out of a resource, such as stack, heap or threads, and the backend's theorem allows a stack overflow at any call." (`rattle/docs/THREAT_MODEL.md:15`) [Q6]
+
+#### What it does not tell you
+
+- Whether the contract is the one you wanted: the compiler checks the code against what the contract says, and nobody checks what it should say. [G4]
+- What happens in one particular run: which values arrive, how long it takes and how much memory it uses. [G5]
+- Anything about code outside this crate, such as a program that calls it. [G6]
+
+<details>
+<summary>Show evidence</summary>
+
+Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`. Exit status: 0. Captured in: `verdict/bep.json` (sha256 `d33c3c06ad3a`). [S13]
+
+</details>
 
 ### Crate `vec`
 
-Proved (crate verdict): the verdict build of crate `vec` succeeded, so every function in it that the build covers is proved against its contract. Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. [S14]
+#### What was checked
 
-| Function | Status | Evidence | Ids |
+Rattle's compiler checked the functions of crate `vec` against their contracts, and accepted the proof: 8 of 8 are proved. [S14, S5, S6, S7, S8, S9, S10, S11, S12]
+
+#### What that means, function by function
+
+| Function | What is proved about it, in plain words | What is not claimed | Ids |
 |---|---|---|---|
-| `Vec::new` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F5, S5 |
-| `Vec::len` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F6, S6 |
-| `Vec::push` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F7, S7 |
-| `Vec::pop` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F8, S8 |
-| `Vec::at` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F9, S9 |
-| `Vec::at_mut` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F10, S10 |
-| `Vec::clone` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F11, S11 |
-| `Vec::drop` | `verdict` | Evidence: `verdict/bep.json`, sha256 `d33c3c06ad3a`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`, exit 0. | F12, S12 |
+| `Vec::new` | Proved: When it returns: the result is `[]`. It never panics. It always ends. It does no IO beyond what its contract allows. | Nothing, among the four points that rad2v reads in a contract; see below for what no proof covers. | F5, S5, C6, R32, R33, R34 |
+| `Vec::len` | Proved: When it returns: the result is `length self.now`. It never panics. It always ends. It does no IO beyond what its contract allows. | Nothing, among the four points that rad2v reads in a contract; see below for what no proof covers. | F6, S6, C7, R35, R36, R37 |
+| `Vec::push` | Proved: When it returns: `self.new` is `self.old ++ [ value ]`. It never panics. It always ends. It does no IO beyond what its contract allows. | Nothing, among the four points that rad2v reads in a contract; see below for what no proof covers. | F7, S7, C8, R46, R47, R48 |
+| `Vec::pop` | Proved: When it returns (`if_empty`): if the result is `None`, then `self.old` is `[]`, and `self.new` is `[]`. When it returns (`otherwise_last`): for every `last` of `T`, if the result is `Some last`, then `self.old` is `self.new ++ [ last ]`. It never panics. It always ends. It does no IO beyond what its contract allows. | Nothing, among the four points that rad2v reads in a contract; see below for what no proof covers. | F8, S8, C9, C10, R53, R54, R55 |
+| `Vec::at` | Proved: When it returns: `get_elem? self.now index` is `some result.now` (`IsAt` unfolded once). It never panics. It always ends. It does no IO beyond what its contract allows. This holds only for a caller that gives what it needs. It needs: `index` is less than `length self.now`. | Nothing, among the four points that rad2v reads in a contract; see below for what no proof covers. | F9, S9, C12, D3, C11, R58, R59, R60 |
+| `Vec::at_mut` | Proved: When it returns (`is_element`): `get_elem? self.old index` is `some result.old` (`IsAt` unfolded once). When it returns (`writes_back`): `self.new` is `specs.set self.old index result.new`. It never panics. It always ends. It does no IO beyond what its contract allows. This holds only for a caller that gives what it needs. It needs: `index` is less than `length self.old`. | Nothing, among the four points that rad2v reads in a contract; see below for what no proof covers. | F10, S10, C14, D3, C15, D4, C13, R63, R64, R65 |
+| `Vec::clone` | Proved: It ends if: `specs.All self.now λ x. T-Clone.clone-total_if this-call (record { now = x })` (original). It may panic only if: `specs.Any self.now λ x. T-Clone.clone-allows this-call (record { now = x }) panic` (original). It does no IO beyond what its contract allows. | That it ends when its `total_if` condition doesn't hold; that it doesn't panic when its `panics_only_if` condition holds; anything about its result. | F11, S11, C16, D5, C17, D6, R72, R73, R74 |
+| `Vec::drop` | Proved: It ends if: `specs.All self (T-Drop.drop-total_if this-call)` (original). It may panic only if: `specs.Any self (λ value. T-Drop.drop-allows this-call value panic)` (original). It does no IO beyond what its contract allows. | That it ends when its `total_if` condition doesn't hold; that it doesn't panic when its `panics_only_if` condition holds; anything about its result. | F12, S12, C18, D5, C19, D6, R79, R80, R81 |
 
-Rattle's library: rad2v reads its contracts, not its proof status. The processes call: `ptr-read`, `ptr-copy_nonoverlapping`, `ptr-write`. [S15, S16, S17]
+#### What the proof rests on
+
+- It uses the contracts of 3 function(s) of Rattle's library: `ptr::read`, `ptr::copy_nonoverlapping`, `ptr::write`. rad2v reads those contracts but has not read whether they are proved. [S15, S16, S17]
+- The captured evidence has no list of axioms for this crate; the build writes one only when the crate's rule allows axioms. [S14, G2]
+- One build covers the whole crate: it proves every function in it or none. [G3]
+- What Rattle's authors say of the tool, quoted under crate `app`, holds here too. [Q1, Q2, Q3, Q4, Q5, Q6]
+
+#### What it does not tell you
+
+- Whether the contract is the one you wanted: the compiler checks the code against what the contract says, and nobody checks what it should say. [G4]
+- What happens in one particular run: which values arrive, how long it takes and how much memory it uses. [G5]
+- Anything about code outside this crate, such as a program that calls it. [G6]
+
+<details>
+<summary>Show evidence</summary>
+
+Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`. Exit status: 0. Captured in: `verdict/bep.json` (sha256 `d33c3c06ad3a`). [S14]
+
+</details>
 
 ## 4. Where to look
 
@@ -668,12 +716,12 @@ Rattle's library: rad2v reads its contracts, not its proof status. The processes
 
 ## 5. How to read this
 
-- The story, top-down, says what the system does and walks each process part by part; the parts view gives each function's features, contract, calls and ends as tables. [G3]
-- Every sentence and row ends with fact ids: A author's comment, C clause, M mark, D definition, S status, F function, K crate, R derived by a rule, X control (the body's code), V value or data flow, G a rule of rad2v. The fact index lists them. [G4]
-- A feature says where its words come from: template (a fixed pattern on the fact's content), author's words (a comment, which nothing checks), model-worded (a language model's wording, checked for ids and contradictions), or original. [G5]
-- Conditions, values and expressions from the source are quoted as code, never paraphrased. A value known only at run time is said to be so. [G6]
-- Proved? is the function's status: `verdict` means its crate's verdict build succeeded. Code facts (X, V) say what the body does; the proof says the body meets the contract. [G7]
-- rad2v infers no types and does not track aliases, fields, references or flow between functions; an ambiguous call may hide steps. [G8]
+- The story, top-down, says what the system does and walks each process part by part; the parts view gives each function's features, contract, calls and ends as tables. [G7]
+- Every sentence and row ends with fact ids: A author's comment, C clause, M mark, D definition, S status, F function, K crate, R derived by a rule, X control (the body's code), V value or data flow, G a rule of rad2v, Q a quote of Rattle's authors about the tool. The fact index lists them. [G8]
+- A feature says where its words come from: template (a fixed pattern on the fact's content), author's words (a comment, which nothing checks), model-worded (a language model's wording, checked for ids and contradictions), or original. [G9]
+- Conditions, values and expressions from the source are quoted as code, never paraphrased. A value known only at run time is said to be so. [G10]
+- Proved? is the function's status: `verdict` means its crate's verdict build succeeded. Code facts (X, V) say what the body does; the proof says the body meets the contract. The Proof tab says it in plain words: what was checked, what that means for each function and what is not claimed, what the proof rests on, and what it does not tell you. [G11]
+- rad2v infers no types and does not track aliases, fields, references or flow between functions; an ambiguous call may hide steps. [G12]
 
 ## Appendix A. Definitions
 
@@ -1025,10 +1073,20 @@ In words: `get_elem? list index` is `some x`. [D3]
 | V27 | derived | `flow.literal` | `vec/src/lib.rt:118` |
 | V28 | derived | `flow.assign` | `vec/src/lib.rt:121` |
 | G1 | derived | `rule` | `rad2v/pack.py` |
-| G2 | derived | `rule` | `rad2v/ingest.py` |
-| G3 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
+| G2 | derived | `rule` | `@rattle/rattle/bazel/rules.bzl` |
+| G3 | derived | `rule` | `rad2v/ingest.py` |
 | G4 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
 | G5 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
 | G6 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
 | G7 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
 | G8 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
+| G9 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
+| G10 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
+| G11 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
+| G12 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
+| Q1 | toolchain | `toolchain.quote` | `@rattle/README.md:6` |
+| Q2 | toolchain | `toolchain.quote` | `@rattle/README.md:72` |
+| Q3 | toolchain | `toolchain.quote` | `@rattle/README.md:74` |
+| Q4 | toolchain | `toolchain.quote` | `@rattle/rattle/docs/THREAT_MODEL.md:21` |
+| Q5 | toolchain | `toolchain.quote` | `@rattle/rattle/docs/THREAT_MODEL.md:22` |
+| Q6 | toolchain | `toolchain.quote` | `@rattle/rattle/docs/THREAT_MODEL.md:15` |

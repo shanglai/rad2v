@@ -59,6 +59,10 @@ file. Logic-library definitions (`std`, `native`) are listed, not unfolded.
 **derived** (fact kind). A rad2v rule applied to other facts: axes, deductions, review prompts,
 calls, sizes. Each names its rule.
 
+**diagnostic code** (rad2v, from Rattle). The compiler's own name for a kind of error, such as
+`prover::Error::Unanswered`, found by matching the error's line against patterns generated from the
+compiler's source. `unclassified` when no single pattern fits.
+
 **end** (rad2v). One way a function stops: its tail value, a `return`, a `?` (which ends it with the error), a panic macro, or running off its closing brace; each with its *guard*.
 
 **entry point** (rad2v). A binary's `main`, or a public function of a library crate.
@@ -79,6 +83,10 @@ flow, `G` a rule of rad2v. Numbered by first use.
 
 **library** (status). A function of Rattle's library: rad2v reads its contract, not its proof
 status ("library: status not ingested").
+
+**claim label** (rad2v). One of fifteen things a sentence can claim, given by a model to a sentence that a
+model wrote. Code, not the model, then says whether the facts *support* the claim, *contradict* it, or do
+not *establish* it.
 
 **lint** (rad2v). The contradiction lint on model sentences, rules L1–L5; see
 [HOW-RAD2V-WORKS.md](HOW-RAD2V-WORKS.md).
@@ -109,6 +117,9 @@ verdict on the program. D04 and D06 are hidden by default.
 **status** (fact kind). What a captured build printed: `verdict`, `assumed`, `unanswered-goal`,
 `tactic-failed`, `build-failed`, `trial-passed`, `not-run`, or `library`.
 
+**toolchain** (fact kind). A sentence quoted verbatim from Rattle's own documents about what its proofs
+rest on, with file and line. Shown as "Rattle's authors say".
+
 **template** (rad2v). A fixed sentence with an id, one per fact shape, in
 `rad2v/templates.py`, each with a tested example.
 
@@ -125,4 +136,4 @@ an `unproved` module. The only status shown as "proved", and only at the grain o
 **verdict build** (Rattle). The build of a crate's `verdict` target, in which the compiler proves
 every function of the crate against its contract.
 
-**viz file** (rad2v). `<project>.rad2v`, the product of the Pack stage: one compact JSON file (format `rad2v/0.1`, [FORMAT.md](FORMAT.md)) from which every rendering is made.
+**viz file** (rad2v). `<project>.rad2v`, the product of the Pack stage: one compact JSON file (format `rad2v/0.3`, [FORMAT.md](FORMAT.md)) from which every rendering is made.

@@ -100,7 +100,7 @@ class SourceNames(unittest.TestCase):
 
     def test_vec_story_uses_source_names_and_keeps_ids(self):
         data = pack.read_pack(os.path.join(STORIES, EXAMPLES["vec"]))
-        self.assertEqual(data["format"], "rad2v/0.2")
+        self.assertEqual(data["format"], "rad2v/0.3")
         push = next(f for f in data["signals"]["functions"] if f["item"] == "vec|impl-Vec-T-push")
         self.assertEqual(push["name"], "Vec::push")
         with open(os.path.join(STORIES, "vec", "STORY.md"), encoding="utf-8") as handle:
@@ -116,19 +116,23 @@ class Gemini(unittest.TestCase):
         patch.start()
         self.addCleanup(patch.stop)
 
-    def test_only_gemini_3_8_flash(self):
-        self.assertEqual(llm.PROVIDERS["google"]["model"], "gemini-3.8-flash")
-        self.assertEqual(llm.PROVIDERS["vertex"]["model"], "gemini-3.8-flash")
-        # No other Gemini model anywhere in the code, docs, tests, schema or examples. The history
-        # in reports/ records what earlier phases ran and is not rewritten.
+    def test_only_the_tiers_models(self):
+        """The model ids that may appear in the repo are the tiers' (P6), and no other."""
+        self.assertEqual(llm.MODELS, ("claude-haiku-5-5", "gemini-3.5-flash-lite", "gemini-3.8-flash"))
+        for provider, tiers in llm.TIERS.items():
+            self.assertEqual(set(tiers), {"fast", "standard"}, provider)
+        # Anywhere in the code, docs, tests, schema or examples. The history in reports/ records what
+        # earlier phases ran and is not rewritten.
         files = subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], cwd=ROOT, capture_output=True, text=True).stdout.split()
-        pattern = re.compile(r"gemini-(?!3\.8-flash)\d[\w.-]*", re.I)
+        pattern = re.compile(r"\b(?:gemini-\d[\w.-]*|claude-(?:haiku|sonnet|opus|fable)-[\w.-]*|claude-\d[\w.-]*)", re.I)
         found = []
         for path in files:
             if path.startswith("reports/") or path == "REPORT.md" or not path.endswith((".py", ".md", ".json", ".toml", ".rad2v", ".html")):
                 continue
+            if not os.path.exists(os.path.join(ROOT, path)):
+                continue
             with open(os.path.join(ROOT, path), encoding="utf-8", errors="replace") as handle:
-                found += [f"{path}: {m}" for m in pattern.findall(handle.read())]
+                found += [f"{path}: {m}" for m in pattern.findall(handle.read()) if m.rstrip(".-") not in llm.MODELS]
         self.assertEqual(found, [])
 
     def test_vertex_refuses_other_locations(self):

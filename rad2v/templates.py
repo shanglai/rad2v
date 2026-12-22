@@ -9,7 +9,7 @@ Each entry: `kind` (one of the four fact kinds), `shape` (what fact it words), `
 `str.format` pattern), and `example` (fields, expected sentence), which the tests render.
 """
 
-COMMENT, CONTRACT, STATUS, DERIVED = "comment", "contract", "status", "derived"
+COMMENT, CONTRACT, STATUS, DERIVED, TOOLCHAIN = "comment", "contract", "status", "derived", "toolchain"
 KINDS = {
     COMMENT: "The author's own description. Nothing checks it.",
     CONTRACT: "A clause or mark in the source, with the definitions it names. The compiler proves the "
@@ -17,9 +17,12 @@ KINDS = {
     STATUS: "Evidence from the compiler: what a captured build or trial printed, with its file and hash.",
     DERIVED: "A rule of rad2v applied to the facts above: the two axes, deductions, review prompts, "
     "calls and sizes. Each names its rule.",
+    TOOLCHAIN: "What Rattle's authors say of the tool itself, quoted from their documents with file and line. "
+    "rad2v doesn't judge it.",
 }
 # How a reading of each kind starts on screen.
-LEADS = {COMMENT: "The author says", CONTRACT: "The contract states", STATUS: "Status", DERIVED: "rad2v reads this as"}
+LEADS = {COMMENT: "The author says", CONTRACT: "The contract states", STATUS: "Status", DERIVED: "rad2v reads this as",
+         TOOLCHAIN: "Rattle's authors say"}
 
 T = {}
 
@@ -289,6 +292,14 @@ template("status.build-failed", STATUS, "A function in a crate whose build faile
          "Not proved: crate `{crate}`'s build failed and the compiler named no function of it, so the failure belongs to the crate, not to `{name}`.",
          {"crate": ".", "name": "copy"},
          "Not proved: crate `.`'s build failed and the compiler named no function of it, so the failure belongs to the crate, not to `copy`.")
+template("status.build-failed.named", STATUS, "A function in a crate whose build failed on an error that names it",
+         "Not proved: crate `{crate}`'s build failed, and the compiler's error names `{name}` (`{code}`).",
+         {"crate": ".", "name": "main", "code": "antt::Finding::MissingFieldsOfARecord"},
+         "Not proved: crate `.`'s build failed, and the compiler's error names `main` (`antt::Finding::MissingFieldsOfARecord`).")
+template("status.build-failed.other", STATUS, "A function in a crate whose build failed on an error that names another function",
+         "Not proved: crate `{crate}`'s build failed; the compiler's error names {names}, not `{name}`, but a build proves its whole crate or nothing.",
+         {"crate": ".", "names": "`main`", "name": "copy"},
+         "Not proved: crate `.`'s build failed; the compiler's error names `main`, not `copy`, but a build proves its whole crate or nothing.")
 template("status.trial-passed", STATUS, "A function that passed a trial only",
          "Trial passed only: `{name}` passed a trial, which is not a verdict.", {"name": "advance"},
          "Trial passed only: `advance` passed a trial, which is not a verdict.")
@@ -456,6 +467,126 @@ template("topdown.may", DERIVED, "What a part may do, and its status, in one lin
 template("topdown.called_by", DERIVED, "Who calls a part, and when",
          "`{name}` is called by `{caller}` {when}.", {"name": "write_all", "caller": "copy", "when": "in each iteration of `loop`"},
          "`write_all` is called by `copy` in each iteration of `loop`.")
+
+# P6: the Proof tab in plain English
+
+template("proof.checked", STATUS, "Block 1: a crate whose verdict build succeeded",
+         "Rattle's compiler checked the functions of crate `{crate}` against their contracts, and accepted the proof: {count} of {total} are proved.",
+         {"crate": ".", "count": 3, "total": 3},
+         "Rattle's compiler checked the functions of crate `.` against their contracts, and accepted the proof: 3 of 3 are proved.")
+template("proof.unproved_crate", STATUS, "Block 1: a crate that built but whose rule turns proofs off",
+         "Crate `{crate}` was built without checking its contracts (`proved = False` in its build rule), so nothing in it is proved.",
+         {"crate": "demo"}, "Crate `demo` was built without checking its contracts (`proved = False` in its build rule), so nothing in it is proved.")
+template("proof.trial", STATUS, "Block 1: functions that passed a trial only",
+         "A trial run accepted {names}; a trial isn't a verdict, so it proves nothing by itself.", {"names": "`advance`"},
+         "A trial run accepted `advance`; a trial isn't a verdict, so it proves nothing by itself.")
+template("proof.failed", STATUS, "Block 1: a crate whose verdict build failed",
+         "Rattle's compiler checked crate `{crate}` against its contracts and rejected it, so its {count} function(s) are not proved.",
+         {"crate": ".", "count": 3}, "Rattle's compiler checked crate `.` against its contracts and rejected it, so its 3 function(s) are not proved.")
+template("proof.failed.elsewhere", STATUS, "Block 1: a failed build with no error line of this crate's",
+         "The build's output has no error line about this crate: {detail}.", {"detail": "a dependency failed: //lib:lib"},
+         "The build's output has no error line about this crate: a dependency failed: //lib:lib.")
+template("proof.more_errors", STATUS, "Block 1: errors past the first five",
+         "The build printed {count} more error(s); the fact index lists them.", {"count": 2},
+         "The build printed 2 more error(s); the fact index lists them.")
+template("diagnostic.Unanswered", STATUS, "An error of the kind `prover::Error::Unanswered`",
+         "The proof of `{name}` is incomplete: something it has to show has no answer in `proofs/` (`{code}`).",
+         {"name": "copy", "code": "prover::Error::Unanswered"},
+         "The proof of `copy` is incomplete: something it has to show has no answer in `proofs/` (`prover::Error::Unanswered`).")
+template("diagnostic.TacticFailed", STATUS, "An error of the kind `prover::Error::TacticFailed`",
+         "The automatic proof of `{name}` failed: its tactic leaves something unproved (`{code}`).",
+         {"name": "copy", "code": "prover::Error::TacticFailed"},
+         "The automatic proof of `copy` failed: its tactic leaves something unproved (`prover::Error::TacticFailed`).")
+template("diagnostic.described", STATUS, "An error whose kind the compiler's source describes in a comment",
+         "The compiler stopped at an error{about}. Its source describes this kind of error (`{code}`) so: \"{doc}.\"",
+         {"about": " about `main`", "code": "antt::Finding::MissingFieldsOfARecord", "doc": "A record value at a declared record lacks fields"},
+         "The compiler stopped at an error about `main`. Its source describes this kind of error (`antt::Finding::MissingFieldsOfARecord`) so: "
+         "\"A record value at a declared record lacks fields.\"")
+template("diagnostic.named", STATUS, "An error whose kind has a name and no description",
+         "The compiler stopped at an error{about}, of the kind it calls \"{words}\" (`{code}`).",
+         {"about": "", "words": "unsatisfied bound", "code": "typeck::Error::UnsatisfiedBound"},
+         "The compiler stopped at an error, of the kind it calls \"unsatisfied bound\" (`typeck::Error::UnsatisfiedBound`).")
+template("diagnostic.unclassified", STATUS, "An error line that no pattern of the catalog fits, or that several fit",
+         "The compiler stopped at an error{about}, and rad2v does not know its kind.", {"about": ""},
+         "The compiler stopped at an error, and rad2v does not know its kind.")
+template("proof.row.proved", STATUS, "Block 2: what is proved of a function in a proved crate",
+         "Proved: {said}", {"said": "It never panics."}, "Proved: It never panics.")
+template("proof.row.assumed", STATUS, "Block 2: a function whose contract the verdict assumes",
+         "Assumed, not proved: the proof takes this contract as true. {said}", {"said": "It never panics."},
+         "Assumed, not proved: the proof takes this contract as true. It never panics.")
+template("proof.row.not_proved", STATUS, "Block 2: a function that isn't proved, and what its contract states",
+         "Not proved: {why}. What its contract states, unproved: {said}",
+         {"why": "the build of its crate failed", "said": "It never panics."},
+         "Not proved: the build of its crate failed. What its contract states, unproved: It never panics.")
+template("proof.why.named", STATUS, "Why not proved: the compiler named it", "the compiler's error names this function", {},
+         "the compiler's error names this function")
+template("proof.why.other_named", STATUS, "Why not proved: the compiler named another function of its crate",
+         "the build of its crate failed, on an error about {names}", {"names": "`main`"}, "the build of its crate failed, on an error about `main`")
+template("proof.why.crate", STATUS, "Why not proved: its crate's build failed", "the build of its crate failed, on an error that names no function", {},
+         "the build of its crate failed, on an error that names no function")
+template("proof.why.trial", STATUS, "Why not proved: a trial only", "it passed a trial only, which isn't a verdict", {},
+         "it passed a trial only, which isn't a verdict")
+template("proof.why.not_run", STATUS, "Why not proved: nothing checked it", "nothing checked it, because {reason}", {"reason": "no evidence folder was given"},
+         "nothing checked it, because no evidence folder was given")
+template("proof.never_panics", DERIVED, "Block 2: panics axis `never`", "It never panics.", {}, "It never panics.")
+template("proof.ends", DERIVED, "Block 2: ends axis `always`", "It always ends.", {}, "It always ends.")
+template("proof.confined", DERIVED, "Block 2: IO confined", "It does no IO beyond what its contract allows.", {},
+         "It does no IO beyond what its contract allows.")
+template("proof.gap.ends", DERIVED, "Not claimed: ends axis `may`", "that it ends (it may run forever)", {}, "that it ends (it may run forever)")
+template("proof.gap.ends_if", DERIVED, "Not claimed: ends axis `conditional`", "that it ends when its `total_if` condition doesn't hold", {},
+         "that it ends when its `total_if` condition doesn't hold")
+template("proof.gap.panics", DERIVED, "Not claimed: panics axis `may`", "that it doesn't panic", {}, "that it doesn't panic")
+template("proof.gap.panics_if", DERIVED, "Not claimed: panics axis `conditional`", "that it doesn't panic when its `panics_only_if` condition holds", {},
+         "that it doesn't panic when its `panics_only_if` condition holds")
+template("proof.gap.nothing", DERIVED, "Not claimed: claim axis `none`", "anything: no build proves it", {}, "anything: no build proves it")
+template("proof.gap.result", DERIVED, "Not claimed: claim axis `safe`", "anything about its result", {}, "anything about its result")
+template("proof.gap.io", DERIVED, "Not claimed: IO unconfined", "what IO it does (it may exit and do any IO)", {}, "what IO it does (it may exit and do any IO)")
+template("proof.gap.none", DERIVED, "Not claimed: no gap on the axes",
+         "nothing, among the four points that rad2v reads in a contract; see below for what no proof covers", {},
+         "nothing, among the four points that rad2v reads in a contract; see below for what no proof covers")
+template("proof.needs", CONTRACT, "Block 2: what a function's caller must give",
+         "This holds only for a caller that gives what it needs. {needs}", {"needs": "It needs: `x < 10`."},
+         "This holds only for a caller that gives what it needs. It needs: `x < 10`.")
+template("proof.authors_words", DERIVED, "Block 2: author's words in the table",
+         "Where a cell quotes the author's words, the compiler checked the definition they describe, not the words.", {},
+         "Where a cell quotes the author's words, the compiler checked the definition they describe, not the words.")
+template("proof.evidence", STATUS, "The evidence of a crate, once",
+         "Command: `{command}`. Exit status: {exit}. Captured in: {files}.",
+         {"command": "bazel build //:cat", "exit": 0, "files": "`verdict/bep.json` (sha256 `6aaa3392c875`)"},
+         "Command: `bazel build //:cat`. Exit status: 0. Captured in: `verdict/bep.json` (sha256 `6aaa3392c875`).")
+template("proof.library", STATUS, "Block 3: the library functions that the crate calls",
+         "It uses the contracts of {count} function(s) of Rattle's library: {names}. rad2v reads those contracts but has not read whether they are proved.",
+         {"count": 2, "names": "`io::read`, `io::write`"},
+         "It uses the contracts of 2 function(s) of Rattle's library: `io::read`, `io::write`. rad2v reads those contracts but has not read whether they are proved.")
+template("proof.assumed", STATUS, "Block 3: the axioms that the build listed",
+         "It takes {count} contract(s) as true without proof, by the build's own list of axioms: {names}.",
+         {"count": 1, "names": "`numbers::quotient`"}, "It takes 1 contract(s) as true without proof, by the build's own list of axioms: `numbers::quotient`.")
+template("proof.assumed_here", STATUS, "Block 3: functions of this crate that another crate's verdict assumes",
+         "A verdict that uses this crate takes these contracts as true without proof: {names}.", {"names": "`quotient`"},
+         "A verdict that uses this crate takes these contracts as true without proof: `quotient`.")
+template("proof.no_axioms", DERIVED, "Block 3: no list of axioms in the evidence",
+         "The captured evidence has no list of axioms for this crate; the build writes one only when the crate's rule allows axioms.", {},
+         "The captured evidence has no list of axioms for this crate; the build writes one only when the crate's rule allows axioms.")
+template("proof.grain", DERIVED, "Block 3: the grain of a verdict",
+         "One build covers the whole crate: it proves every function in it or none.", {},
+         "One build covers the whole crate: it proves every function in it or none.")
+template("toolchain.quote", TOOLCHAIN, "A sentence of Rattle's own documents about what a proof trusts",
+         'Rattle\'s authors say: "{text}"', {"text": "Tested, not proved."}, 'Rattle\'s authors say: "Tested, not proved."')
+template("proof.quotes_above", DERIVED, "Block 3: the same quotes, in a project's later crates",
+         "What Rattle's authors say of the tool, quoted under crate `{crate}`, holds here too.", {"crate": "app"},
+         "What Rattle's authors say of the tool, quoted under crate `app`, holds here too.")
+template("proof.open.contract", DERIVED, "Block 4: the contract itself",
+         "Whether the contract is the one you wanted: the compiler checks the code against what the contract says, and nobody checks what it should say.", {},
+         "Whether the contract is the one you wanted: the compiler checks the code against what the contract says, and nobody checks what it should say.")
+template("proof.open.runtime", DERIVED, "Block 4: run-time values",
+         "What happens in one particular run: which values arrive, how long it takes and how much memory it uses.", {},
+         "What happens in one particular run: which values arrive, how long it takes and how much memory it uses.")
+template("proof.open.uncovered", STATUS, "Block 4: the functions that are not proved",
+         "Anything about the functions here that are not proved: {names}.", {"names": "`main`"},
+         "Anything about the functions here that are not proved: `main`.")
+template("proof.open.outside", DERIVED, "Block 4: code outside the crate",
+         "Anything about code outside this crate, such as a program that calls it.", {},
+         "Anything about code outside this crate, such as a program that calls it.")
 
 
 def render(ident, **fields):

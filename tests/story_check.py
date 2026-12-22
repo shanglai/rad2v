@@ -33,6 +33,8 @@ def sentence_lines(markdown):
             continue
         if not started or index or text.startswith("#") or text.startswith("|"):
             continue
+        if re.fullmatch(r"</?details>|<summary>[^<]*</summary>", text):
+            continue  # What folds the evidence.
         if re.fullmatch(r"\*\*[^*]+\*\*", text):
             continue  # A table's caption.
         if text.startswith(">"):

@@ -1,6 +1,6 @@
 # The story of `cat`
 
-Rendered by rad2v 0.5.0 from the viz file (`rad2v/0.2`), from facts alone: no language model was used. Crates: `.`. Every line ends with the ids of the facts it words; the fact index at the end lists them. Quoted comments, README lines and definitions are the project authors' own text, under the license their files state.
+Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.3`), from facts alone: no language model was used. Crates: `.`. Every line ends with the ids of the facts it words; the fact index at the end lists them. Quoted comments, README lines and definitions are the project authors' own text, under the license their files state.
 
 ## 1. The story, top-down
 
@@ -63,7 +63,7 @@ Rendered by rad2v 0.5.0 from the viz file (`rad2v/0.2`), from facts alone: no la
 | may | rad2v reads `main`'s claim as `functional+effects`: its contract states a result, and says what IO it may do (rule claim.functional+effects). | rule `claim.functional+effects` | R18 | `verdict` |
 | may | rad2v reads `main`'s behavior as `may-not-end`: it never panics, but it may run forever (rule behavior.may-not-end). | rule `behavior.may-not-end` | R19 | `verdict` |
 | may | rad2v reads `main`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R20 | `verdict` |
-| status | Proved (crate verdict): `main` is part of crate `.`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `6aaa3392c875`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-cat/verdict/bep.json //:cat`, exit 0. | S3 | `verdict` |
+| status | Proved (crate verdict): `main` is part of crate `.`, whose verdict build succeeded. | the build's evidence, under Proof | S3 | `verdict` |
 
 **Needs and guarantees**
 
@@ -99,7 +99,7 @@ Rendered by rad2v 0.5.0 from the viz file (`rad2v/0.2`), from facts alone: no la
 | may | rad2v reads `copy`'s claim as `functional+effects`: its contract states a result, and says what IO it may do (rule claim.functional+effects). | rule `claim.functional+effects` | R12 | `verdict` |
 | may | rad2v reads `copy`'s behavior as `may-not-end`: it never panics, but it may run forever (rule behavior.may-not-end). | rule `behavior.may-not-end` | R13 | `verdict` |
 | may | rad2v reads `copy`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R14 | `verdict` |
-| status | Proved (crate verdict): `copy` is part of crate `.`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `6aaa3392c875`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-cat/verdict/bep.json //:cat`, exit 0. | S2 | `verdict` |
+| status | Proved (crate verdict): `copy` is part of crate `.`, whose verdict build succeeded. | the build's evidence, under Proof | S2 | `verdict` |
 
 **Needs and guarantees**
 
@@ -148,7 +148,7 @@ Rendered by rad2v 0.5.0 from the viz file (`rad2v/0.2`), from facts alone: no la
 | may | rad2v reads `write_all`'s claim as `functional+effects`: its contract states a result, and says what IO it may do (rule claim.functional+effects). | rule `claim.functional+effects` | R5 | `verdict` |
 | may | rad2v reads `write_all`'s behavior as `may-not-end`: it never panics, but it may run forever (rule behavior.may-not-end). | rule `behavior.may-not-end` | R6 | `verdict` |
 | may | rad2v reads `write_all`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined). | rule `io.confined` | R7 | `verdict` |
-| status | Proved (crate verdict): `write_all` is part of crate `.`, whose verdict build succeeded. | Evidence: `verdict/bep.json`, sha256 `6aaa3392c875`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-cat/verdict/bep.json //:cat`, exit 0. | S1 | `verdict` |
+| status | Proved (crate verdict): `write_all` is part of crate `.`, whose verdict build succeeded. | the build's evidence, under Proof | S1 | `verdict` |
 
 **Needs and guarantees**
 
@@ -182,21 +182,48 @@ Rendered by rad2v 0.5.0 from the viz file (`rad2v/0.2`), from facts alone: no la
 | `bytes` | `bytes` is set to `bytes.split_at(written).1`, which reads `bytes` and `written`; `bytes` is in the condition of `while bytes.len() > 0`. | V4 |
 | `OUTPUT` | `OUTPUT` is `1` (`src/main.rt:11`). | V1 |
 
-## 3. Proof and evidence
-
-A proof is per crate: a function shows `verdict` when its crate's verdict build succeeded. [G1]
+## 3. Proof, in plain English
 
 ### Crate `.`
 
-Proved (crate verdict): the verdict build of crate `.` succeeded, so every function in it that the build covers is proved against its contract. Evidence: `verdict/bep.json`, sha256 `6aaa3392c875`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-cat/verdict/bep.json //:cat`, exit 0. [S4]
+#### What was checked
 
-| Function | Status | Evidence | Ids |
+Rattle's compiler checked the functions of crate `.` against their contracts, and accepted the proof: 3 of 3 are proved. [S4, S1, S2, S3]
+
+#### What that means, function by function
+
+| Function | What is proved about it, in plain words | What is not claimed | Ids |
 |---|---|---|---|
-| `write_all` | `verdict` | Evidence: `verdict/bep.json`, sha256 `6aaa3392c875`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-cat/verdict/bep.json //:cat`, exit 0. | F1, S1 |
-| `copy` | `verdict` | Evidence: `verdict/bep.json`, sha256 `6aaa3392c875`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-cat/verdict/bep.json //:cat`, exit 0. | F2, S2 |
-| `main` | `verdict` | Evidence: `verdict/bep.json`, sha256 `6aaa3392c875`, from `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-cat/verdict/bep.json //:cat`, exit 0. | F3, S3 |
+| `write_all` | Proved: After each system call: "The output is a prefix of the input, and at most one buffer behind." (author's words, on `Copying`). Of its system calls, once it returns: on success, `specs.Behind io.new []` holds; on failure, `specs.HasFailed io.new` holds. It never panics. It does no IO beyond what its contract allows. This holds only for a caller that gives what it needs. Before the call, of the system calls so far: `specs.Behind io.old bytes.now` holds, and `length bytes.now` is at most `4096`. | That it ends (it may run forever). | F1, S1, C3, A3, D2, D3, C4, D1, D4, C2, R5, R6, R7 |
+| `copy` | Proved: After each system call: "The output is a prefix of the input, and at most one buffer behind." (author's words, on `Copying`). Of its system calls, once it returns: on success, `specs.IsDone io.new` holds; on failure, `specs.HasFailed io.new` holds. It never panics. It does no IO beyond what its contract allows. This holds only for a caller that gives what it needs. Before the call, of the system calls so far: `Lags io.old []` holds, and `all has_succeeded io.old` is `true` (`Behind` unfolded once). | That it ends (it may run forever). | F2, S2, C7, A3, D2, D3, C8, D4, D5, C6, D1, R12, R13, R14 |
+| `main` | Proved: After each system call: "The output is a prefix of the input, and at most one buffer behind." (author's words, on `Copying`). Of its system calls, once it returns: either both the result is `0` and `IsDone (specs.all_calls io.log)` holds, or both the result is `1` and `HasFailed (specs.all_calls io.log)` holds (`Exits` unfolded once). It never panics. It does no IO beyond what its contract allows. | That it ends (it may run forever). | F3, S3, C9, A3, D2, D3, C10, D6, D7, R18, R19, R20 |
 
-Rattle's library: rad2v reads its contracts, not its proof status. The processes call: `io-read`, `io-write`. [S5, S6]
+Where a cell quotes the author's words, the compiler checked the definition they describe, not the words. [G1]
+
+#### What the proof rests on
+
+- It uses the contracts of 2 function(s) of Rattle's library: `io::read`, `io::write`. rad2v reads those contracts but has not read whether they are proved. [S5, S6]
+- The captured evidence has no list of axioms for this crate; the build writes one only when the crate's rule allows axioms. [S4, G2]
+- One build covers the whole crate: it proves every function in it or none. [G3]
+- Rattle's authors say: "Rattle is not security audited, so it should not be used for deployment or verification of untrusted or malicious code." (`README.md:6`) [Q1]
+- Rattle's authors say: "AnTT and Rattle both have known holes, and there may be more." (`README.md:72`) [Q2]
+- Rattle's authors say: "Our proofs end at a model of x86 and Linux, whose match with the real ones is tested, not proved." (`README.md:74`) [Q3]
+- Rattle's authors say: "Its kernel and elaborator are new, and no person has read the kernel line by line." (`rattle/docs/THREAT_MODEL.md:21`) [Q4]
+- Rattle's authors say: "Proofs are about MIR, so a bug in lowering source to MIR or in reading a contract means that we verify the wrong program or statement." (`rattle/docs/THREAT_MODEL.md:22`) [Q5]
+- Rattle's authors say: "A verified program can still abort by running out of a resource, such as stack, heap or threads, and the backend's theorem allows a stack overflow at any call." (`rattle/docs/THREAT_MODEL.md:15`) [Q6]
+
+#### What it does not tell you
+
+- Whether the contract is the one you wanted: the compiler checks the code against what the contract says, and nobody checks what it should say. [G4]
+- What happens in one particular run: which values arrive, how long it takes and how much memory it uses. [G5]
+- Anything about code outside this crate, such as a program that calls it. [G6]
+
+<details>
+<summary>Show evidence</summary>
+
+Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-cat/verdict/bep.json //:cat`. Exit status: 0. Captured in: `verdict/bep.json` (sha256 `6aaa3392c875`). [S4]
+
+</details>
 
 ## 4. Where to look
 
@@ -206,12 +233,12 @@ Rattle's library: rad2v reads its contracts, not its proof status. The processes
 
 ## 5. How to read this
 
-- The story, top-down, says what the system does and walks each process part by part; the parts view gives each function's features, contract, calls and ends as tables. [G2]
-- Every sentence and row ends with fact ids: A author's comment, C clause, M mark, D definition, S status, F function, K crate, R derived by a rule, X control (the body's code), V value or data flow, G a rule of rad2v. The fact index lists them. [G3]
-- A feature says where its words come from: template (a fixed pattern on the fact's content), author's words (a comment, which nothing checks), model-worded (a language model's wording, checked for ids and contradictions), or original. [G4]
-- Conditions, values and expressions from the source are quoted as code, never paraphrased. A value known only at run time is said to be so. [G5]
-- Proved? is the function's status: `verdict` means its crate's verdict build succeeded. Code facts (X, V) say what the body does; the proof says the body meets the contract. [G6]
-- rad2v infers no types and does not track aliases, fields, references or flow between functions; an ambiguous call may hide steps. [G7]
+- The story, top-down, says what the system does and walks each process part by part; the parts view gives each function's features, contract, calls and ends as tables. [G7]
+- Every sentence and row ends with fact ids: A author's comment, C clause, M mark, D definition, S status, F function, K crate, R derived by a rule, X control (the body's code), V value or data flow, G a rule of rad2v, Q a quote of Rattle's authors about the tool. The fact index lists them. [G8]
+- A feature says where its words come from: template (a fixed pattern on the fact's content), author's words (a comment, which nothing checks), model-worded (a language model's wording, checked for ids and contradictions), or original. [G9]
+- Conditions, values and expressions from the source are quoted as code, never paraphrased. A value known only at run time is said to be so. [G10]
+- Proved? is the function's status: `verdict` means its crate's verdict build succeeded. Code facts (X, V) say what the body does; the proof says the body meets the contract. The Proof tab says it in plain words: what was checked, what that means for each function and what is not claimed, what the proof rests on, and what it does not tell you. [G11]
+- rad2v infers no types and does not track aliases, fields, references or flow between functions; an ambiguous call may hide steps. [G12]
 
 ## Appendix A. Definitions
 
@@ -475,10 +502,21 @@ output_of file call =
 | V7 | derived | `flow.literal` | `src/main.rt:31` |
 | V8 | derived | `flow.result` | `src/main.rt:33` |
 | V9 | derived | `callee.same_value` | `@rattle/rattle/library/std/src/io.rt:72` |
-| G1 | derived | `rule` | `rad2v/ingest.py` |
-| G2 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
-| G3 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
+| G1 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
+| G2 | derived | `rule` | `@rattle/rattle/bazel/rules.bzl` |
+| G3 | derived | `rule` | `rad2v/ingest.py` |
 | G4 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
 | G5 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
 | G6 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
 | G7 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
+| G8 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
+| G9 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
+| G10 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
+| G11 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
+| G12 | derived | `rule` | `docs/HOW-RAD2V-WORKS.md` |
+| Q1 | toolchain | `toolchain.quote` | `@rattle/README.md:6` |
+| Q2 | toolchain | `toolchain.quote` | `@rattle/README.md:72` |
+| Q3 | toolchain | `toolchain.quote` | `@rattle/README.md:74` |
+| Q4 | toolchain | `toolchain.quote` | `@rattle/rattle/docs/THREAT_MODEL.md:21` |
+| Q5 | toolchain | `toolchain.quote` | `@rattle/rattle/docs/THREAT_MODEL.md:22` |
+| Q6 | toolchain | `toolchain.quote` | `@rattle/rattle/docs/THREAT_MODEL.md:15` |

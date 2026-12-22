@@ -1,9 +1,9 @@
-# The rad2v viz file, format `rad2v/0.2`
+# The rad2v viz file, format `rad2v/0.3`
 
 A `.rad2v` file is the product of rad2v's **Pack** stage: one compact file with everything a
 viewer shows about one Rattle project. Every rendering (the interactive viewer, the self-contained
 `index.html`, `STORY.md`) is made from this file alone: no source tree, no evidence folder and no
-network are needed to read it. The JSON Schema is [`schema/rad2v-v0.2.schema.json`](../schema/rad2v-v0.2.schema.json) (0.1's is kept beside it).
+network are needed to read it. The JSON Schema is [`schema/rad2v-v0.3.schema.json`](../schema/rad2v-v0.3.schema.json) (0.1's and 0.2's are kept beside it).
 
 ```
 rad2v build <project> --evidence <folder> --out cat.rad2v [--gzip] [--readme <path>] [--llm anthropic,google|vertex]
@@ -17,14 +17,14 @@ rad2v story cat.rad2v --out STORY.md [--provider anthropic]
   input gives the same bytes: no timestamps, no absolute paths, no hash-ordered collections.
 - `--gzip` wraps the same bytes in gzip with `mtime=0`, so the gzip file is byte-identical too.
   Readers detect gzip by its magic bytes `1f 8b`.
-- `format` is `"rad2v/0.2"`. A reader refuses a file whose `format` does not start with `rad2v/`,
+- `format` is `"rad2v/0.3"`. A reader refuses a file whose `format` does not start with `rad2v/`,
   and should refuse a major version it does not know.
 
 ## Ids
 
 | Id | What it names | Where it lives |
 |---|---|---|
-| `A1`, `C1`, `M1`, `D1`, `S1`, `F1`, `K1`, `R1`, `X1`, `V1`, `G1` | facts: author's words, contract clauses, marks, definitions, statuses, functions, call facts, rules, control, values and data flow, reading guides | `signals.facts` |
+| `A1`, `C1`, `M1`, `D1`, `S1`, `F1`, `K1`, `R1`, `X1`, `V1`, `G1`, `Q1` | facts: author's words, contract clauses, marks, definitions, statuses, functions, call facts, rules, control, values and data flow, reading guides, quotes from Rattle's own documents (`toolchain`) | `signals.facts` |
 | `F1`, `F2`, … | parts that are functions (the same id as the function's `F` fact) | `signals.functions`, `insights.parts` |
 | `SYS`, `crate:<name>` | the system part and each crate part | `insights.parts` |
 | `P1`, `P2`, … | processes: one per entry point | `insights.tree.processes` |
@@ -32,7 +32,7 @@ rad2v story cat.rad2v --out STORY.md [--provider anthropic]
 | `u1`, `u2`, … | units: one rendered sentence or table row | `renderings.units` |
 | `F2:s3`, `F2:c1` | a step or call of one function's control skeleton | `signals.control.F2` |
 
-Facts are numbered per prefix in order of first use, and sorted by the prefix order `A C M D S F K R X V G`.
+Facts are numbered per prefix in order of first use, and sorted by the prefix order `A C M D S F K R X V G Q`.
 
 ## Sections
 
@@ -43,7 +43,7 @@ Facts are numbered per prefix in order of first use, and sorted by the prefix or
 | `files` | Fetch | each source file a fact cites, with its SHA-256; a fact's `at` is `[file index, line]` |
 | `runs` | Fetch | each compiler run whose captured output gives a status: command and exit code |
 | `templates` | | the text of every sentence template the file uses, by template id |
-| `signals.facts` | Process | every fact once: `id`, `kind`, `template`, `text` (the template's reading), and, as they apply, `at`, `original` (the source text verbatim), `subject`, `value`, `rule`, `steps`, `proof` (run, captured file, its SHA-256, line) |
+| `signals.facts` | Process | every fact once: `id`, `kind`, `template`, `text` (the template's reading), and, as they apply, `at`, `original` (the source text verbatim), `subject`, `value`, `rule`, `steps`, `proof` (run, captured file, its SHA-256, line), `code` (the compiler's diagnostic, on a failure) |
 | `signals.functions` | Process | each function part: id, item (the id path, `vec\|impl-Vec-T-push`), name (the source name, `Vec::push`), crate, module (the Rattle module path, empty at the crate root), kind, `at`, status, behavior, panics, io, claim, origin, `made_of` |
 | `signals.control` | Process | per function: the control skeleton (`steps` tree with spans, `calls` with guard, role and how the result is used, `ends`, `loops` with exits, `bindings` with origin and uses, `values`, `opaque` steps) and `facts`, the fact id of each call, end, loop, binding and value |
 | `insights.parts` | Process | system, crates and functions, each function with its feature ids |
@@ -51,8 +51,8 @@ Facts are numbered per prefix in order of first use, and sorted by the prefix or
 | `insights.tree` | Process | the top-down tree: processes with their parts in call order, call edges and library leaves; parts no process reaches |
 | `insights.findings` | Process | findings for "Where to look": ambiguous calls, author-only features, opaque steps |
 | `renderings.units` | Pack | each sentence (`text`) or table row (`cells`) once, with its fact `ids`, the map `steps` and diagram `nodes` it lights up, its wording `source`, and the feature it renders (`label`) |
-| `renderings.documents` | Pack | the story's sections (`topdown`, `parts`, `proof`, `look`, `howto`, `definitions`) as ordered blocks: `h` (heading), `li`, `p`, `code`, `table` (with `cols` and unit ids in `rows`) |
-| `prose_checks` | | reserved for P6's claim-label check on model prose; empty in 0.2 |
+| `renderings.documents` | Pack | the story's sections (`topdown`, `parts`, `proof`, `look`, `howto`, `definitions`) as ordered blocks: `h` (heading), `li`, `p`, `code`, `table` (with `cols` and unit ids in `rows`). A `p` with `fold` is shown closed, under that title |
+| `prose_checks` | | the claim-label check: one row per sentence of model wording (see below); empty without model wording |
 | `model` | optional | model wording by provider (see below) |
 
 A reader must ignore keys it does not know inside objects; the schema allows them so later
@@ -72,6 +72,27 @@ rendering with `--provider` shows accepted texts labelled "model-worded", and th
 for each rejected or missing one. A model never decides a status: statuses live in
 `signals.facts` and do not change with or without this section.
 
+## The `prose_checks` section
+
+One row per sentence of each accepted wording in `model`:
+
+- `provider`, `feature`, `sentence` (with its citations), `ids`: which sentence, and the facts it cites;
+- `claims`: what a labelling model read in it, each with `label` (from a closed set of fifteen), `subject`, and the
+  `verdict` and `why` that **code** gave after comparing the label with the facts;
+- `verdict`: the worst of its claims: `supported`, `not-established` or `contradicted`;
+- `labelled_by`: the labelling model, of another provider than the writer when two keys were present.
+
+A contradicted sentence makes its feature `rejected` in `model`, so every rendering shows the original text. A sentence
+that is not established keeps its words, and renderings mark it "not established by the facts it cites". No row is a
+proof status and none changes one.
+
+## Diagnostic codes
+
+A status fact of a failed build has `code`, such as `prover::Error::Unanswered`: the variant of the compiler's own error
+type whose text the captured line matches. The patterns are generated from the compiler's source
+(`python -m rad2v catalog`, `rad2v/diagnostics.json`), none is written by hand. `unclassified` means that no single
+pattern fits; the fact then still quotes the compiler's line. The build's exit status, not the code, decides the status.
+
 ## What a second viewer needs
 
 Read `renderings.documents` in order and print each block's unit text; resolve `ids` in
@@ -86,6 +107,15 @@ their parts, edges and leaves, unreached parts), `insights.features` and `insigh
 fixed order with no randomness.
 
 ## Changes
+
+### 0.3 (P6)
+
+- `prose_checks` has rows (0.2 kept it empty).
+- `signals.facts[].code`: new, on the status facts of a failed build.
+- Fact kind `toolchain`, prefix `Q`: sentences quoted verbatim from Rattle's own documents, with file and line.
+- `renderings.documents.*[].fold`: new, optional. The `proof` document has a new structure: four short blocks per crate,
+  one table row per function, and the evidence once, folded.
+- `insights.tree.processes[].leaves[].name` is the library function's source name (`Vec::zeroed`).
 
 ### 0.2 (P4)
 

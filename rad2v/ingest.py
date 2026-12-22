@@ -9,6 +9,11 @@ folders that each hold `run.json` (the command, its folder, exit status and what
 gives the same output, byte for byte.
 
 Only `verdict` may be shown as "proved".
+
+What kind of failure a line of the compiler's is comes from the diagnostic catalog alone
+(`rad2v/diagnostics.json`, generated from the compiler's source by `rad2v.catalog`): its code is the
+compiler's own variant name. A line that no pattern fits, or that several fit, is `unclassified`, and
+is kept with its text. Whether a build passed never comes from its text: it is its exit status.
 """
 
 import argparse
@@ -19,6 +24,7 @@ import re
 import sys
 
 from . import store
+from .catalog import Catalog
 
 STATUSES = {
     "verdict": "In a crate whose verdict build succeeded, and not in an unproved module. Evidence: the "
@@ -26,17 +32,19 @@ STATUSES = {
     "assumed": "Its verdict rests on it as an axiom or a foreign contract. Evidence: `.verdict.axioms`.",
     "unanswered-goal": "Named by ``error: `NAME` has goals that proofs/ doesn't answer``. Evidence: that line.",
     "tactic-failed": "Named by ``error: `NAME` has goals that its tactic doesn't prove``. Evidence: that line.",
-    "build-failed": "Its crate's build failed for another reason. Evidence: the first diagnostic's file and line.",
+    "build-failed": "Its crate's build failed for another reason. Evidence: the diagnostic that names it, else the first one, with its place.",
     "trial-passed": "It passed a trial only: a `.dev` run, or one with `--only`. A trial isn't a verdict.",
     "not-run": "No evidence was captured, or none applies; `reason` says which.",
 }
 # From strongest to weakest: a function has the first status that some evidence gives it.
 ORDER = ("unanswered-goal", "tactic-failed", "assumed", "verdict", "build-failed", "trial-passed", "not-run")
 
-UNANSWERED = re.compile(r"^error: `([^`]+)` has goals that proofs/ doesn't answer", re.M)
-TACTIC = re.compile(r"^error: `([^`]+)` has goals that its tactic doesn't prove", re.M)
+# The two kinds of error that are about a goal of one function; any other that names a function fails its build.
+CODE_STATUS = {"prover::Error::Unanswered": "unanswered-goal", "prover::Error::TacticFailed": "tactic-failed"}
+UNCLASSIFIED = "unclassified"
 AXIOM = re.compile(r"^axiom (\S+?),", re.M)
 ERROR = re.compile(r"^error\b.*$", re.M)
+ERROR_LINE = re.compile(r"^error: (.*)$", re.M)
 PLACE = re.compile(r"(?:-->\s*|^|\s)((?:[\w.@+~-]+/)*[\w.+-]+\.(?:rt|rs|antt|bzl|bazel)):(\d+)(?::(\d+))?", re.M)
 BAZEL_ERROR = re.compile(r"^ERROR: (.*)$", re.M)
 INCOMPATIBLE = "Target {} is incompatible and cannot be built"
@@ -51,10 +59,12 @@ GENERATED = (
 
 TABLES = {
     "runs": "id kind exit timed_out seconds started command cwd targets files",
-    "crate_status": "crate label proved outcome detail place run file sha256 line",
-    "proof_status": "item crate status reason run command exit file sha256 line detail place",
-    "proof_evidence": "item crate status run file sha256 line detail place",
-    "named_errors": "crate name status resolution item place run file sha256 line",
+    "crate_status": "crate label proved outcome detail place run file sha256 line code axioms",
+    "proof_status": "item crate status reason run command exit file sha256 line detail place code",
+    "proof_evidence": "item crate status run file sha256 line detail place code",
+    "named_errors": "crate name status resolution item place run file sha256 line code",
+    "diagnostics": "run crate code message names candidates item place file sha256 line",
+    "compiler": "catalog evidence matches note",
 }
 TABLES = {name: columns.split() for name, columns in TABLES.items()}
 
@@ -88,8 +98,9 @@ def crate_of_label(label):
 class Evidence:
     """Every run under a folder, read once."""
 
-    def __init__(self, folder):
-        self.folder = os.path.abspath(folder)
+    def __init__(self, folder, variant=False):
+        """`variant`: the project is the edited copy that a variant's build was about, so that build is its verdict build."""
+        self.folder, self.variant = os.path.abspath(folder), variant
         self.runs, self.axioms = [], []
         for at, folders, names in os.walk(self.folder):
             folders.sort()
@@ -110,9 +121,31 @@ class Evidence:
         with open(path, encoding="utf-8", errors="replace") as file:
             return file.read()
 
+    def compiler(self):
+        """The commit of the Rattle that made the evidence: each run's `rattle_commit`, or a `versions.txt`
+        in the folder or in `vm/`, there or up to three folders above, as the capture scripts write it. None if nothing says."""
+        found = {it["about"]["rattle_commit"] for it in self.runs if it["about"].get("rattle_commit")}
+        if len(found) == 1:
+            return found.pop()
+        above = [self.folder]
+        for _ in range(3):
+            above.append(os.path.dirname(above[-1]))
+        for folder in above:
+            for name in ("versions.txt", os.path.join("vm", "versions.txt")):
+                try:
+                    with open(os.path.join(folder, name), encoding="utf-8", errors="replace") as file:
+                        commit = re.search(r"(?im)^.*rattle.*?\b([0-9a-f]{40})\b", file.read())
+                except OSError:
+                    continue
+                if commit:
+                    return commit.group(1)
+        return None
+
     def read_run(self, at):
         with open(os.path.join(at, "run.json"), encoding="utf-8") as file:
             about = json.load(file)
+        if self.variant and about.get("kind") == "variant-build":
+            about["kind"] = "verdict-build"
         files = {}
         for name in ("stdout.txt", "stderr.txt", "bep.json", "run.json"):
             path = os.path.join(at, name)
@@ -190,13 +223,27 @@ class Ingest:
         for row in self.functions:
             item = self.items[row["item"]]
             self.paths.setdefault((item["crate"], item["path"]), row["item"])
-        self.evidence_rows, self.crate_rows, self.named_rows = [], {}, []
+        self.evidence_rows, self.crate_rows, self.named_rows, self.diagnostic_rows = [], {}, [], []
+        self.axioms_of = {}  # crate -> the names its verdict's list of axioms has
+        self.catalog = Catalog()
 
-    def add(self, item, status, run, file, line, detail, place=None):
+    def compiler(self):
+        """Whether the catalog was made from the compiler that the evidence is from."""
+        found = self.evidence.compiler()
+        if found == self.catalog.commit:
+            note = "The evidence is from the compiler that the diagnostic catalog was generated from."
+        elif found:
+            note = (f"The evidence is from Rattle {found[:12]}, and the diagnostic catalog from {self.catalog.commit[:12]}: "
+                    "a message may have changed, so check each code against the compiler's line.")
+        else:
+            note = "The evidence doesn't say which compiler it is from, so rad2v can't tell whether the diagnostic catalog fits it."
+        return {"catalog": self.catalog.commit, "evidence": found, "matches": found == self.catalog.commit, "note": note}
+
+    def add(self, item, status, run, file, line, detail, place=None, code=None):
         self.evidence_rows.append({
             "item": item, "crate": self.items[item]["crate"], "status": status, "run": run["id"],
             "file": file["path"] if file else None, "sha256": file["sha256"] if file else None,
-            "line": line, "detail": detail, "place": place,
+            "line": line, "detail": detail, "place": place, "code": code,
         })
 
     def function_named(self, crate, name):
@@ -209,22 +256,33 @@ class Ingest:
         return None
 
     def named_errors(self, crate, run, name, text, base_line=0):
-        """Each ``error: `NAME` has goals ...``: the function it names, or why it names none."""
+        """Each `error: …` line: its code by the catalog, and the function it names, if it names one."""
         file = run["files"].get(name)
-        for pattern, status in ((UNANSWERED, "unanswered-goal"), (TACTIC, "tactic-failed")):
-            for found in pattern.finditer(text):
-                item = self.function_named(crate, found.group(1)) if crate else None
-                # 1-based, in the whole file: `base_line` lines come before `text`.
-                line = base_line + text.count("\n", 0, found.start()) + 1
-                place = self.place_after(text, found.end())
-                resolution = self.resolve_name(crate, found.group(1), item, place)
+        for found in ERROR_LINE.finditer(text):
+            message = found.group(1).strip()
+            about = self.catalog.classify(message)
+            place = self.place_after(text, found.end())
+            # 1-based, in the whole file: `base_line` lines come before `text`.
+            line = base_line + text.count("\n", 0, found.start()) + 1
+            named = None
+            for word in about["names"] if crate else ():
+                item, status = self.function_named(crate, word), CODE_STATUS.get(about["code"])
+                named = named or item
+                if status is None and item is None:
+                    # A type or a file may be named too; only a function's name says whose failure it is.
+                    continue
                 self.named_rows.append({
-                    "crate": crate, "name": found.group(1), "status": status, "resolution": resolution,
+                    "crate": crate, "name": word, "status": status or "build-failed", "resolution": self.resolve_name(crate, word, item, place),
                     "item": item, "place": place, "run": run["id"], "file": file["path"] if file else None,
-                    "sha256": file["sha256"] if file else None, "line": line,
+                    "sha256": file["sha256"] if file else None, "line": line, "code": about["code"],
                 })
                 if item:
-                    self.add(item, status, run, file, line, found.group(0), place)
+                    self.add(item, status or "build-failed", run, file, line, found.group(0)[:300], place, about["code"])
+            self.diagnostic_rows.append({
+                "run": run["id"], "crate": crate, "code": about["code"], "message": message[:1000], "names": about["names"],
+                "candidates": about["candidates"], "item": named, "place": place, "file": file["path"] if file else None,
+                "sha256": file["sha256"] if file else None, "line": line,
+            })
 
     @staticmethod
     def place_after(text, at):
@@ -280,12 +338,14 @@ class Ingest:
             file = run["files"].get("bep.json") if outcome else run["files"].get("stderr.txt")
             if outcome is None:
                 outcome = "success" if run["about"].get("exit") == 0 else "unknown"
-            detail, where, line, place = None, None, None, None
+            detail, where, line, place, code = None, None, None, None, None
             for segment, at in by_crate.get(crate_of_label(label), []):
                 self.named_errors(crate, run, source, segment, at - 1)
                 if detail is None:
                     detail, where = first_diagnostic(segment)
                     line, place = at, where
+                    first = ERROR_LINE.search(segment)
+                    code = self.catalog.classify(first.group(1))["code"] if first else None
             if outcome.startswith("aborted"):
                 # Bazel skips a target whose platform constraints the host doesn't meet: nothing was built.
                 at = text.find(INCOMPATIBLE.format(label))
@@ -307,7 +367,7 @@ class Ingest:
                 "crate": crate, "label": label, "proved": self.crates[crate]["proved"], "outcome": outcome,
                 "detail": (detail or "") + (f" at {where}" if where else ""), "place": place, "run": run["id"],
                 "file": file["path"] if file else None, "sha256": file["sha256"] if file else None,
-                "line": line,
+                "line": line, "code": code, "axioms": None,
             }
             functions = self.crate_functions(crate)
             if outcome == "success" and self.crates[crate]["proved"]:
@@ -318,7 +378,7 @@ class Ingest:
                 # Per crate: the diagnostic names no function, or not this one.
                 for item in functions:
                     self.add(item, "build-failed", run, run["files"].get(source), line,
-                             (detail or outcome) + (f" at {where}" if where else ""), place)
+                             (detail or outcome) + (f" at {where}" if where else ""), place, code)
 
     def dependencies(self, crate):
         """The ids of the crates that `crate` depends on, directly or not."""
@@ -394,6 +454,8 @@ class Ingest:
             run = next((it for it in self.evidence.runs if it["about"].get("kind") == "verdict-build"
                         and label in {plain_label(target) for target in it["about"].get("targets", [])}),
                        {"id": os.path.dirname(relative)})
+            if crate:
+                self.axioms_of[crate] = [it.group(1) for it in AXIOM.finditer(text)]
             for found in AXIOM.finditer(text):
                 name = found.group(1)
                 head, _, rest = name.partition("::")
@@ -427,12 +489,14 @@ class Ingest:
             item = row["item"]
             crate = self.crates[self.items[item]["crate"]]
             found = by_item.get(item, [])
-            best = min(found, key=lambda it: (ORDER.index(it["status"]), it["run"], it["line"] or 0), default=None)
+            # Among failures, the line that names the function says more than its crate's first line.
+            best = min(found, key=lambda it: (ORDER.index(it["status"]), it["status"] == "build-failed" and not self.names(it), it["run"], it["line"] or 0),
+                       default=None)
             if best is None:
                 reason = self.reason_not_run(crate, row)
                 status_rows.append({"item": item, "crate": crate["id"], "status": "not-run", "reason": reason,
                                     "run": None, "command": None, "exit": None, "file": None, "sha256": None,
-                                    "line": None, "detail": None, "place": None})
+                                    "line": None, "detail": None, "place": None, "code": None})
                 continue
             run = runs.get(best["run"])
             status_rows.append({
@@ -440,6 +504,7 @@ class Ingest:
                 "run": best["run"], "command": " ".join(run["about"]["command"]) if run else None,
                 "exit": run["about"].get("exit") if run else None, "file": best["file"],
                 "sha256": best["sha256"], "line": best["line"], "detail": best["detail"], "place": best["place"],
+                "code": best["code"],
             })
         for crate in self.crates.values():
             if crate["id"] not in self.crate_rows:
@@ -447,8 +512,11 @@ class Ingest:
                     "crate": crate["id"], "label": None if crate["kind"] == "loose" else f"//{crate['package']}:{crate['name']}",
                     "proved": crate["proved"], "outcome": "not-run",
                     "detail": "a file of no crate: no build rule" if crate["kind"] == "loose" else "no verdict build captured",
-                    "place": None, "run": None, "file": None, "sha256": None, "line": None,
+                    "place": None, "run": None, "file": None, "sha256": None, "line": None, "code": None, "axioms": None,
                 }
+        for crate, names in self.axioms_of.items():
+            if crate in self.crate_rows:
+                self.crate_rows[crate]["axioms"] = names
         run_rows = [{
             "id": it["id"], "kind": it["about"].get("kind"), "exit": it["about"].get("exit"),
             "timed_out": it["about"].get("timed_out", False), "seconds": it["about"].get("seconds"),
@@ -458,7 +526,11 @@ class Ingest:
         } for it in self.evidence.runs]
         return {"runs": run_rows, "crate_status": list(self.crate_rows.values()),
                 "proof_status": status_rows, "proof_evidence": self.evidence_rows,
-                "named_errors": self.named_rows}
+                "named_errors": self.named_rows, "diagnostics": self.diagnostic_rows, "compiler": [self.compiler()]}
+
+    def names(self, row):
+        """Whether a failure's evidence is a line that names its function."""
+        return any(it["item"] == row["item"] and it["run"] == row["run"] and it["line"] == row["line"] for it in self.named_rows)
 
     def reason_not_run(self, crate, row):
         if crate["kind"] == "loose":
@@ -489,8 +561,8 @@ def write(tables, out):
         store.TABLES.update(saved)
 
 
-def ingest(folder, facts):
-    return Ingest(Evidence(folder), facts).run()
+def ingest(folder, facts, variant=False):
+    return Ingest(Evidence(folder, variant), facts).run()
 
 
 def main(arguments=None):
@@ -504,6 +576,9 @@ def main(arguments=None):
     tables = ingest(given.evidence, facts)
     for line in write(tables, given.out):
         print(line)
+    compiler = tables["compiler"][0]
+    if not compiler["matches"]:
+        print(f"rad2v: warning: {compiler['note']}", file=sys.stderr)
     counts = {}
     for it in tables["proof_status"]:
         counts[it["status"]] = counts.get(it["status"], 0) + 1

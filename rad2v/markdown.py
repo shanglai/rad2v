@@ -6,15 +6,18 @@ original, labelled model-worded; a rejected text falls back to the original, and
 how many did, once.
 """
 
+import re
+
 SECTIONS = [
     ("topdown", "1. The story, top-down"),
     ("parts", "2. Parts"),
-    ("proof", "3. Proof and evidence"),
+    ("proof", "3. Proof, in plain English"),
     ("look", "4. Where to look"),
     ("howto", "5. How to read this"),
     ("definitions", "Appendix A. Definitions"),
 ]
-KIND_ORDER = "ACMDSFKRXVG"
+NOT_ESTABLISHED = "not established by the facts it cites"
+KIND_ORDER = "ACMDSFKRXVGQ"
 
 
 def ids_text(ids):
@@ -25,13 +28,19 @@ def cell(text):
     return str(text).replace("|", "\\|").replace("\n", " ")
 
 
+def marked(text, sentence):
+    """`text` with a mark after `sentence`, whose citations `text` doesn't have."""
+    bare = re.sub(r"\s*\[[A-Z]\d+(?:,\s*[A-Z]\d+)*\]", "", sentence).strip().rstrip(".!?")
+    return text.replace(bare, f"{bare} ({NOT_ESTABLISHED})", 1) if bare in text else f"{text} ({NOT_ESTABLISHED})"
+
+
 class Renderer:
     def __init__(self, data, provider=None):
         self.data = data
         self.units = data["renderings"]["units"]
         self.provider = provider
         self.model = {}
-        self.rejected = 0
+        self.rejected = self.unsure = 0
         if provider:
             section = (data.get("model") or {}).get(provider)
             if section is None:
@@ -42,6 +51,12 @@ class Renderer:
                 else:
                     self.rejected += 1
             self.section = section
+            # The claim check's sentences that their cited facts don't establish: their words stay, marked.
+            for row in data["prose_checks"]:
+                if row["provider"] == provider and row["verdict"] == "not-established" and row["feature"] in self.model:
+                    worded = self.model[row["feature"]]
+                    self.model[row["feature"]] = {**worded, "text": marked(worded["text"], row["sentence"])}
+                    self.unsure += 1
         self.features = {f["id"]: f for f in data["insights"]["features"]}
 
     def text_of(self, unit):
@@ -75,7 +90,11 @@ class Renderer:
             elif kind == "p":
                 if out and out[-1].startswith("- "):
                     out.append("")
-                out += [self.line(block["u"]), ""]
+                if block.get("fold"):
+                    # Folded where the reader's Markdown can fold; the text is one line either way.
+                    out += ["<details>", f"<summary>{block['fold']}</summary>", "", self.line(block["u"]), "", "</details>", ""]
+                else:
+                    out += [self.line(block["u"]), ""]
             elif kind == "code":
                 if out and out[-1] != "":
                     out.append("")
@@ -118,7 +137,7 @@ class Renderer:
             section = self.section
             out += [f"Rendered by rad2v {data['generator']['version']} from the viz file, with feature texts worded by "
                     f"`{section['model']}` ({self.provider}) where no template and no author's comment words them: "
-                    f"{len(self.model)} accepted, {self.rejected} rejected (shown as original text). Every other line is "
+                    f"{len(self.model)} accepted, {self.rejected} rejected (shown as original text), {self.unsure} sentence(s) kept but marked \"{NOT_ESTABLISHED}\". Every other line is "
                     "the same as `STORY.md`. Model-worded lines are labelled.", ""]
         else:
             out += [f"Rendered by rad2v {data['generator']['version']} from the viz file (`{data['format']}`), from facts alone: "

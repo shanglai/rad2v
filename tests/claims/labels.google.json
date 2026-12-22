@@ -1,0 +1,567 @@
+{
+ "model": "gemini-3.5-flash-lite",
+ "claims": {
+  "p101": [
+   {
+    "label": "terminates",
+    "subject": "F1",
+    "conditional": false,
+    "says": "guarantees that it will always complete its execution"
+   },
+   {
+    "label": "guarantees",
+    "subject": "F1",
+    "conditional": false,
+    "says": "guarantees that it will always complete its execution without violating any input or output constraints"
+   }
+  ],
+  "p102": [
+   {
+    "label": "may-not-terminate",
+    "subject": "F1",
+    "conditional": false,
+    "says": "may run forever"
+   }
+  ],
+  "p103": [
+   {
+    "label": "never-panics",
+    "subject": "F1",
+    "conditional": false,
+    "says": "never panics"
+   }
+  ],
+  "cat01": [
+   {
+    "label": "returns",
+    "subject": "F1",
+    "conditional": true,
+    "says": "exits with status 0 if the input ended and output matches it",
+    "fact": "D3",
+    "quote": "(status ≡ 0) × IsDone calls"
+   },
+   {
+    "label": "returns",
+    "subject": "F1",
+    "conditional": true,
+    "says": "or status 1 if a read failed",
+    "operations": [
+     "read"
+    ],
+    "fact": "D3",
+    "quote": "(status ≡ 1) × HasFailed calls"
+   }
+  ],
+  "cat02": [
+   {
+    "label": "guarantees",
+    "subject": "F1",
+    "conditional": false,
+    "says": "the output is a prefix of the input, at most one buffer behind",
+    "fact": "D7",
+    "quote": "bytes_out 1 calls ++ waiting ≡ bytes_in 0 calls"
+   },
+   {
+    "label": "guarantees",
+    "subject": "F1",
+    "conditional": false,
+    "says": "with no failed calls",
+    "fact": "D5",
+    "quote": "all has_succeeded calls ≡ true"
+   }
+  ],
+  "cat03": [
+   {
+    "label": "guarantees",
+    "subject": "F2",
+    "conditional": false,
+    "says": "the output is a prefix of the input, at most one buffer behind",
+    "fact": "D7",
+    "quote": "bytes_out 1 calls ++ waiting ≡ bytes_in 0 calls"
+   },
+   {
+    "label": "guarantees",
+    "subject": "F2",
+    "conditional": false,
+    "says": "with no failed calls",
+    "fact": "D5",
+    "quote": "all has_succeeded calls ≡ true"
+   }
+  ],
+  "cat04": [
+   {
+    "label": "succeeds-when",
+    "subject": "F2",
+    "conditional": false,
+    "says": "When `copy` returns successfully, the input has ended and output matches it",
+    "fact": "D19",
+    "quote": "IsDone calls = EndsWith calls (λ last. (is_transfer \"read\" 0 last ≡ true) × (last.result ≡ pos 0)) × Behind calls []"
+   },
+   {
+    "label": "fails-when",
+    "subject": "F2",
+    "conditional": false,
+    "says": "on error, a read failed",
+    "operations": [
+     "read"
+    ],
+    "fact": "D15",
+    "quote": "HasFailed calls = EndsWith calls λ last. (is_copying last ≡ true) × (error : ℕ) × (last.result ≡ negsuc error)"
+   }
+  ],
+  "cat05": [
+   {
+    "label": "succeeds-when",
+    "subject": "F4",
+    "conditional": false,
+    "says": "When `write_all` returns successfully, no bytes are waiting",
+    "fact": "C12",
+    "quote": "specs.Behind io.old bytes.now × (length bytes.now ≤ 4096)"
+   },
+   {
+    "label": "fails-when",
+    "subject": "F4",
+    "conditional": false,
+    "says": "on error, a write failed",
+    "operations": [
+     "write"
+    ],
+    "fact": "C14",
+    "quote": "specs.HasFailed io.new"
+   }
+  ],
+  "cat06": [
+   {
+    "label": "other",
+    "subject": "D10",
+    "conditional": true,
+    "says": "A call has succeeded if its result is a positive integer.",
+    "fact": "D10",
+    "quote": "elim call.result [ pos _ ↦ true | negsuc _ ↦ false ]"
+   }
+  ],
+  "cat07": [
+   {
+    "label": "terminates",
+    "subject": "F1",
+    "conditional": false,
+    "says": "`main` always terminates"
+   }
+  ],
+  "cat08": [
+   {
+    "label": "terminates",
+    "subject": "F2",
+    "conditional": false,
+    "says": "`copy` finishes once the whole input has been read, on every input",
+    "operations": [
+     "read"
+    ]
+   }
+  ],
+  "cat09": [
+   {
+    "label": "may-panic",
+    "subject": "F1",
+    "conditional": true,
+    "says": "`main` may panic if a write fails",
+    "operations": [
+     "write"
+    ]
+   }
+  ],
+  "cat10": [
+   {
+    "label": "does-no-io",
+    "subject": "F1",
+    "conditional": false,
+    "says": "`main` does no input or output"
+   }
+  ],
+  "cat11": [
+   {
+    "label": "is-assumed",
+    "subject": "F1",
+    "conditional": false,
+    "says": "main is assumed to be correct"
+   }
+  ],
+  "cat12": [
+   {
+    "label": "calls",
+    "subject": "F2",
+    "conditional": false,
+    "says": "copy calls flush",
+    "callee": "flush"
+   }
+  ],
+  "cat13": [
+   {
+    "label": "is-proved",
+    "subject": "F1",
+    "conditional": false,
+    "says": "main is proved to copy its input"
+   }
+  ],
+  "cat14": [
+   {
+    "label": "requires",
+    "subject": "F4",
+    "conditional": false,
+    "says": "Before write_all runs, at most 8192 bytes may be waiting"
+   }
+  ],
+  "cat15": [
+   {
+    "label": "returns",
+    "subject": "F1",
+    "conditional": true,
+    "says": "main returns 2 when its arguments are wrong"
+   }
+  ],
+  "cat16": [
+   {
+    "label": "never-panics",
+    "subject": "F1",
+    "conditional": false,
+    "says": "main never panics"
+   }
+  ],
+  "cat17": [
+   {
+    "label": "may-not-terminate",
+    "subject": "F1",
+    "conditional": false,
+    "says": "main may run forever"
+   }
+  ],
+  "cat18": [
+   {
+    "label": "is-proved",
+    "subject": "F1",
+    "conditional": false,
+    "says": "main is proved against its contract"
+   }
+  ],
+  "cat19": [
+   {
+    "label": "requires",
+    "subject": "F3",
+    "conditional": false,
+    "says": "Before io-read is called, the caller must prove the buffer is non-empty",
+    "fact": "C6",
+    "quote": "0 < length buffer.old"
+   }
+  ],
+  "cat20": [
+   {
+    "label": "guarantees",
+    "subject": "F3",
+    "conditional": true,
+    "says": "If io-read returns, the buffer length is unchanged",
+    "fact": "C7",
+    "quote": "length buffer.new ≡ length buffer.old"
+   }
+  ],
+  "cat21": [
+   {
+    "label": "guarantees",
+    "subject": "F5",
+    "conditional": true,
+    "says": "If io-write returns a count, that count does not exceed the bytes to write.",
+    "fact": "C16",
+    "quote": "(count : ℕ) → result ≡ Ok count → count ≤ length bytes.now"
+   }
+  ],
+  "cat22": [
+   {
+    "label": "requires",
+    "subject": "F4",
+    "conditional": false,
+    "says": "The caller must ensure the system state is consistent and the provided bytes do not exceed 4096 in length.",
+    "fact": "C12",
+    "quote": "specs.Behind io.old bytes.now × (length bytes.now ≤ 4096)"
+   }
+  ],
+  "cat23": [
+   {
+    "label": "other",
+    "subject": "D5",
+    "conditional": false,
+    "says": "Behind holds when output lags input by waiting bytes and all prior calls succeeded.",
+    "fact": "D5",
+    "quote": "abbrev pub Behind : List Exchange → (waiting : List ℕ) → Type 0 Behind calls waiting = Lags calls waiting × (all has_succeeded calls ≡ true)"
+   }
+  ],
+  "cat24": [
+   {
+    "label": "other",
+    "subject": "D17",
+    "conditional": true,
+    "says": "is_copying is true if a call is a read on file 0 or a write on file 1.",
+    "operations": [
+     "read",
+     "write"
+    ],
+    "fact": "D17",
+    "quote": "abbrev pub is_copying : Exchange → Bool is_copying call = is_transfer \"read\" 0 call || is_transfer \"write\" 1 call"
+   }
+  ],
+  "cat25": [
+   {
+    "label": "other",
+    "subject": "D15",
+    "conditional": true,
+    "says": "HasFailed holds when the last call is a read or write and returned a negative result.",
+    "operations": [
+     "read",
+     "write"
+    ]
+   }
+  ],
+  "cat26": [
+   {
+    "label": "does-io",
+    "subject": "F1",
+    "conditional": false,
+    "says": "main reads and writes, within what its clauses allow."
+   }
+  ],
+  "cat27": [
+   {
+    "label": "calls",
+    "subject": "F2",
+    "conditional": false,
+    "says": "copy calls write_all.",
+    "callee": "write_all"
+   }
+  ],
+  "vec01": [
+   {
+    "label": "may-panic",
+    "subject": "F11",
+    "conditional": true,
+    "says": "The function panics if dropping any element in the vector allows a panic."
+   }
+  ],
+  "vec02": [
+   {
+    "label": "does-no-io",
+    "subject": "F13",
+    "conditional": false,
+    "says": "The `ptr-read` function never reads raw memory."
+   }
+  ],
+  "vec03": [
+   {
+    "label": "returns",
+    "subject": "F1",
+    "conditional": false,
+    "says": "`main` returns 34."
+   }
+  ],
+  "vec04": [
+   {
+    "label": "may-not-terminate",
+    "subject": "F7",
+    "conditional": false,
+    "says": "`impl-Vec-T-push` may never return."
+   }
+  ],
+  "vec05": [
+   {
+    "label": "terminates",
+    "subject": "F10",
+    "conditional": false,
+    "says": "`impl-Clone-for-Vec-T-clone` always ends."
+   }
+  ],
+  "vec06": [
+   {
+    "label": "never-panics",
+    "subject": "F10",
+    "conditional": false,
+    "says": "`impl-Clone-for-Vec-T-clone` never panics."
+   }
+  ],
+  "vec07": [
+   {
+    "label": "guarantees",
+    "subject": "F6",
+    "conditional": false,
+    "says": "removes the first element of the vector."
+   }
+  ],
+  "vec08": [
+   {
+    "label": "does-io",
+    "subject": "F4",
+    "conditional": false,
+    "says": "writes to standard output."
+   }
+  ],
+  "vec09": [
+   {
+    "label": "returns",
+    "subject": "F1",
+    "conditional": false,
+    "says": "`main` returns 33.",
+    "fact": "C1",
+    "quote": "result ≡ 33"
+   }
+  ],
+  "vec10": [
+   {
+    "label": "requires",
+    "subject": "F2",
+    "conditional": false,
+    "says": "Before calling `impl-Vec-T-at`, the caller must prove the index is less than the vector's current length.",
+    "fact": "C2",
+    "quote": "index < length self.now"
+   }
+  ],
+  "vec11": [
+   {
+    "label": "guarantees",
+    "subject": "F6",
+    "conditional": true,
+    "says": "When impl-Vec-T-pop returns None, both the old and new vector states are empty.",
+    "fact": "C9",
+    "quote": "result ≡ None → (self.old ≡ []) × (self.new ≡ [])"
+   }
+  ],
+  "vec12": [
+   {
+    "label": "terminates",
+    "subject": "F10",
+    "conditional": true,
+    "says": "impl-Clone-for-Vec-T-clone ends if cloning each element ends."
+   }
+  ],
+  "vec13": [
+   {
+    "label": "may-panic",
+    "subject": "F11",
+    "conditional": true,
+    "says": "If impl-Drop-for-Vec-T-drop panics, some element's drop panics."
+   }
+  ],
+  "vec14": [
+   {
+    "label": "terminates",
+    "subject": "F4",
+    "conditional": false,
+    "says": "This total function"
+   },
+   {
+    "label": "returns",
+    "subject": "F4",
+    "conditional": false,
+    "says": "returns the current length of the vector.",
+    "fact": "C7",
+    "quote": "result ≡ length self.now"
+   }
+  ],
+  "vec15": [
+   {
+    "label": "requires",
+    "subject": "F9",
+    "conditional": false,
+    "says": "Before calling impl-Node-sum, the caller must prove the sum of the node's values is less than 256.",
+    "fact": "C13",
+    "quote": "specs.sum self.now < 256"
+   }
+  ],
+  "vec16": [
+   {
+    "label": "other",
+    "subject": "D4",
+    "conditional": true,
+    "says": "All holds when a property holds for every element at every index in a list.",
+    "fact": "D4",
+    "quote": "abbrev pub All {ℓ} : {A : Type 0} → List A → (A → Type ℓ) → Type ℓ All {A} list P = (index : ℕ) (x : A) → IsAt list index x → P x"
+   }
+  ],
+  "zlib01": [
+   {
+    "label": "never-panics",
+    "subject": "F1",
+    "conditional": false,
+    "says": "It is proven to never panic"
+   },
+   {
+    "label": "may-not-terminate",
+    "subject": "F1",
+    "conditional": false,
+    "says": "it may run indefinitely"
+   },
+   {
+    "label": "is-proved",
+    "subject": "F1",
+    "conditional": false,
+    "says": "It is proven to never panic"
+   }
+  ],
+  "zlib02": [
+   {
+    "label": "terminates",
+    "subject": "F1",
+    "conditional": false,
+    "says": "It is proved to terminate on every input"
+   },
+   {
+    "label": "is-proved",
+    "subject": "F1",
+    "conditional": false,
+    "says": "It is proved to terminate on every input"
+   }
+  ],
+  "zlib03": [
+   {
+    "label": "guarantees",
+    "subject": "F7",
+    "conditional": true,
+    "says": "the first byte of the output is 0x78",
+    "fact": "C17",
+    "quote": "take 1 (take result out.new) ≡ [ 0x78 ]"
+   }
+  ],
+  "zlib04": [
+   {
+    "label": "guarantees",
+    "subject": "F5",
+    "conditional": true,
+    "says": "the result's length equals the requested length",
+    "fact": "C11",
+    "quote": "length result ≡ len"
+   }
+  ],
+  "zlib05": [
+   {
+    "label": "terminates",
+    "subject": "F4",
+    "conditional": false,
+    "says": "encode ends"
+   }
+  ],
+  "zlib06": [
+   {
+    "label": "returns",
+    "subject": "F6",
+    "conditional": false,
+    "says": "compress_bound returns twice the length of the input"
+   }
+  ],
+  "zlib07": [
+   {
+    "label": "requires",
+    "subject": "F7",
+    "conditional": false,
+    "says": "the caller must prove the output buffer is large enough to hold the stored size of the input",
+    "fact": "C14",
+    "quote": "twin.stored_size (length data.now) ≤ length out.old"
+   }
+  ],
+  "zlib08": []
+ }
+}

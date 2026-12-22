@@ -28,7 +28,7 @@ CAT = os.path.join(ROOT, "fixtures", "standalone", "cat")
 RATTLE = os.environ.get("RAD2V_RATTLE", os.path.join(ROOT, "..", "rattle-src", "rattle"))
 EVIDENCE = os.environ.get("RAD2V_EVIDENCE", os.path.join(ROOT, "..", "rattle-evidence", "p1-2026-12-21", "evidence"))
 STORIES = os.path.join(ROOT, "examples", "stories")
-SCHEMA = os.path.join(ROOT, "schema", "rad2v-v0.2.schema.json")
+SCHEMA = os.path.join(ROOT, "schema", "rad2v-v0.3.schema.json")
 HAVE_RATTLE = os.path.isdir(os.path.join(RATTLE, "library"))
 
 
@@ -129,14 +129,16 @@ class VizFile(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.out = tempfile.TemporaryDirectory()
-        cls.files = []
-        for seed in ("1", "2"):
+        cls.files, running = [], []
+        for seed in ("1", "2"):  # Side by side.
             path = os.path.join(cls.out.name, f"cat-{seed}.rad2v")
             command = [sys.executable, "-m", "rad2v", "build", CAT, "--out", path, "--rattle", RATTLE, "--jobs", "1"]
             if os.path.isdir(os.path.join(EVIDENCE, "standalone-cat")):
                 command += ["--evidence", os.path.join(EVIDENCE, "standalone-cat")]
-            subprocess.run(command, cwd=ROOT, env=dict(os.environ, PYTHONHASHSEED=seed), check=True, capture_output=True)
+            running.append(subprocess.Popen(command, cwd=ROOT, env=dict(os.environ, PYTHONHASHSEED=seed), stdout=subprocess.DEVNULL))
             cls.files.append(path)
+        if any([it.wait() for it in running]):
+            raise RuntimeError("a build failed")
         cls.data = pack.read_pack(cls.files[0])
 
     @classmethod
@@ -217,7 +219,8 @@ class VizFile(unittest.TestCase):
         text = markdown.render(self.data)
         lines = [len(markdown.section_lines(text, n)) for n in range(1, 6)]
         self.assertLessEqual(lines[0], 45)
-        self.assertLessEqual(sum(lines), 220)
+        # P3's limit was 220 lines; P6's Proof section (four blocks per crate) took cat to 233.
+        self.assertLessEqual(sum(lines), 240)
 
     def test_m5_every_id_resolves(self):
         with tempfile.TemporaryDirectory() as folder:

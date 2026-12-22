@@ -1,0 +1,1848 @@
+{
+ "cat": {
+  "facts": {
+   "C1": {
+    "clause_kind": "always io",
+    "kind": "contract",
+    "original": "specs.Own specs.Copying io.log",
+    "subject": "F1",
+    "text": "After each system call that it makes, this holds: `specs.Own specs.Copying io.log`."
+   },
+   "C10": {
+    "clause_kind": "ensures io",
+    "kind": "contract",
+    "original": "(it : specs.io.Reads file (length buffer.old) io.old io.new) × specs.io.StartsWith buffer.new it.call × (result ≡ specs.io.decode Ok (λ error. Err (record { field-0 = error })) it.call.result)",
+    "subject": "F3",
+    "text": "Of the system calls that it made, once it returns, this holds: `(it : specs.io.Reads file (length buffer.old) io.old io.new) × specs.io.StartsWith buffer.new it.call × (result ≡ specs.io.decode Ok (λ error. Err (record { field-0 = error })) it.call.result)`."
+   },
+   "C11": {
+    "clause_kind": "panics_only_if",
+    "kind": "contract",
+    "original": "⊥",
+    "subject": "F3",
+    "text": "It never panics (`panics_only_if { ⊥ }`)."
+   },
+   "C12": {
+    "clause_kind": "requires io",
+    "kind": "contract",
+    "original": "specs.Behind io.old bytes.now × (length bytes.now ≤ 4096)",
+    "subject": "F4",
+    "text": "Of the system calls made before the call, the caller must ensure: `specs.Behind io.old bytes.now × (length bytes.now ≤ 4096)`."
+   },
+   "C13": {
+    "clause_kind": "always io",
+    "kind": "contract",
+    "original": "specs.Own specs.Copying io.log",
+    "subject": "F4",
+    "text": "After each system call that it makes, this holds: `specs.Own specs.Copying io.log`."
+   },
+   "C14": {
+    "clause_kind": "ensures io",
+    "kind": "contract",
+    "original": "elim result [ Ok _ ↦ specs.Behind io.new [] | Err _ ↦ specs.HasFailed io.new ]",
+    "subject": "F4",
+    "text": "Of the system calls that it made, once it returns, this holds: `elim result [ Ok _ ↦ specs.Behind io.new [] | Err _ ↦ specs.HasFailed io.new ]`."
+   },
+   "C15": {
+    "clause_kind": "requires io",
+    "kind": "contract",
+    "original": "0 < length bytes.now",
+    "subject": "F5",
+    "text": "Of the system calls made before the call, the caller must ensure: `0 < length bytes.now`."
+   },
+   "C16": {
+    "clause_kind": "ensures",
+    "kind": "contract",
+    "original": "(count : ℕ) → result ≡ Ok count → count ≤ length bytes.now",
+    "subject": "F5",
+    "text": "If it returns, this holds: `(count : ℕ) → result ≡ Ok count → count ≤ length bytes.now`."
+   },
+   "C17": {
+    "clause_kind": "always io",
+    "kind": "contract",
+    "original": "specs.io.Own (specs.io.Writes file bytes.now io.old) io.log",
+    "subject": "F5",
+    "text": "After each system call that it makes, this holds: `specs.io.Own (specs.io.Writes file bytes.now io.old) io.log`."
+   },
+   "C18": {
+    "clause_kind": "ensures io",
+    "kind": "contract",
+    "original": "(it : specs.io.Writes file bytes.now io.old io.new) × (result ≡ specs.io.decode Ok (λ error. Err (record { field-0 = error })) it.call.result)",
+    "subject": "F5",
+    "text": "Of the system calls that it made, once it returns, this holds: `(it : specs.io.Writes file bytes.now io.old io.new) × (result ≡ specs.io.decode Ok (λ error. Err (record { field-0 = error })) it.call.result)`."
+   },
+   "C19": {
+    "clause_kind": "panics_only_if",
+    "kind": "contract",
+    "original": "⊥",
+    "subject": "F5",
+    "text": "It never panics (`panics_only_if { ⊥ }`)."
+   },
+   "C2": {
+    "clause_kind": "ensures io",
+    "kind": "contract",
+    "original": "specs.Exits result (specs.all_calls io.log)",
+    "subject": "F1",
+    "text": "Of the system calls that it made, once it returns, this holds: `specs.Exits result (specs.all_calls io.log)`."
+   },
+   "C20": {
+    "clause_kind": "spec",
+    "kind": "contract",
+    "original": "λ run. limited_to (λ _ file _. call_on \"write\" file) this-clauses run",
+    "subject": "F5",
+    "text": "Its `spec` clause, which states the whole contract or a limit on what it may do: `λ run. limited_to (λ _ file _. call_on \"write\" file) this-clauses run`."
+   },
+   "C3": {
+    "clause_kind": "requires io",
+    "kind": "contract",
+    "original": "specs.Behind io.old []",
+    "subject": "F2",
+    "text": "Of the system calls made before the call, the caller must ensure: `specs.Behind io.old []`."
+   },
+   "C4": {
+    "clause_kind": "always io",
+    "kind": "contract",
+    "original": "specs.Own specs.Copying io.log",
+    "subject": "F2",
+    "text": "After each system call that it makes, this holds: `specs.Own specs.Copying io.log`."
+   },
+   "C5": {
+    "clause_kind": "ensures io",
+    "kind": "contract",
+    "original": "elim result [ Ok _ ↦ specs.IsDone io.new | Err _ ↦ specs.HasFailed io.new ]",
+    "subject": "F2",
+    "text": "Of the system calls that it made, once it returns, this holds: `elim result [ Ok _ ↦ specs.IsDone io.new | Err _ ↦ specs.HasFailed io.new ]`."
+   },
+   "C6": {
+    "clause_kind": "requires io",
+    "kind": "contract",
+    "original": "0 < length buffer.old",
+    "subject": "F3",
+    "text": "Of the system calls made before the call, the caller must ensure: `0 < length buffer.old`."
+   },
+   "C7": {
+    "clause_kind": "ensures",
+    "kind": "contract",
+    "original": "length buffer.new ≡ length buffer.old",
+    "subject": "F3",
+    "text": "If it returns, this holds (named `same_length`): `length buffer.new ≡ length buffer.old`."
+   },
+   "C8": {
+    "clause_kind": "ensures",
+    "kind": "contract",
+    "original": "(count : ℕ) → result ≡ Ok count → count ≤ length buffer.old",
+    "subject": "F3",
+    "text": "If it returns, this holds (named `at_most`): `(count : ℕ) → result ≡ Ok count → count ≤ length buffer.old`."
+   },
+   "C9": {
+    "clause_kind": "always io",
+    "kind": "contract",
+    "original": "specs.io.Own (specs.io.Reads file (length buffer.old) io.old) io.log",
+    "subject": "F3",
+    "text": "After each system call that it makes, this holds: `specs.io.Own (specs.io.Reads file (length buffer.old) io.old) io.log`."
+   },
+   "D1": {
+    "kind": "contract",
+    "original": "abbrev pub Copying : List Exchange → Type 0\nCopying calls = (waiting : List ℕ) × Lags calls waiting × (length waiting ≤ 4096)",
+    "subject": "specs/Lib.antt#Copying",
+    "text": "`Copying` is defined at `specs/Lib.antt:26`, depth 0 from a clause, as the block below shows."
+   },
+   "D10": {
+    "kind": "contract",
+    "original": "abbrev pub has_succeeded : Exchange → Bool\nhas_succeeded call = elim call.result [ pos _ ↦ true | negsuc _ ↦ false ]",
+    "subject": "specs/Lib.antt#has_succeeded",
+    "text": "`has_succeeded` is defined at `specs/Lib.antt:29`, depth 1 from a clause, as the block below shows."
+   },
+   "D11": {
+    "kind": "contract",
+    "original": "abbrev pub length : List A → ℕ\n  length [] = zero\n  length (x ∷ xs) = suc (length xs)",
+    "subject": "@rattle/antt/lib/native/src/List.antt#length",
+    "text": "`length` comes from AnTT's logic libraries (`@rattle/antt/lib/native/src/List.antt:25`); rad2v does not unfold it."
+   },
+   "D12": {
+    "kind": "contract",
+    "original": "pub data Log : Type 0 where\n  no_calls : Log\n  then_call : Log → (session : ℕ) → Exchange → Log",
+    "subject": "@rattle/rattle/logic/descriptions/src/Io/Sessions.antt#Log",
+    "text": "`Log` comes from AnTT's logic libraries (`@rattle/rattle/logic/descriptions/src/Io/Sessions.antt:17`); rad2v does not unfold it."
+   },
+   "D13": {
+    "kind": "contract",
+    "original": "abbrev pub OfLastStep {κ} : (Allowed : Step → Type κ) → Log → Type κ\nOfLastStep _ no_calls = Lift {0, κ} ⊥\nOfLastStep Allowed (then_call before session call) = Allowed (a_step before session call)",
+    "subject": "@rattle/rattle/logic/descriptions/src/Io/Sessions.antt#OfLastStep",
+    "text": "`OfLastStep` comes from AnTT's logic libraries (`@rattle/rattle/logic/descriptions/src/Io/Sessions.antt:82`); rad2v does not unfold it."
+   },
+   "D14": {
+    "kind": "contract",
+    "original": "pub record OwnStep {κ} (clause : (now : List Exchange) → Type κ) (it : Step) : Type κ where\n  pub is_own : 0 ≡ it.session\n  pub holds : clause (own_calls it.before ++ [ it.call ])",
+    "subject": "@rattle/rattle/logic/descriptions/src/Io/Sessions.antt#OwnStep",
+    "text": "`OwnStep` comes from AnTT's logic libraries (`@rattle/rattle/logic/descriptions/src/Io/Sessions.antt:87`); rad2v does not unfold it."
+   },
+   "D15": {
+    "kind": "contract",
+    "original": "abbrev pub HasFailed : List Exchange → Type 0\nHasFailed calls =\n    EndsWith calls λ last. (is_copying last ≡ true) × (error : ℕ) × (last.result ≡ negsuc error)",
+    "subject": "specs/Lib.antt#HasFailed",
+    "text": "`HasFailed` is defined at `specs/Lib.antt:40`, depth 0 from a clause, as the block below shows."
+   },
+   "D16": {
+    "kind": "contract",
+    "original": "abbrev pub EndsWith : List Exchange → (Exchange → Type 0) → Type 0\nEndsWith calls Holds =\n    (earlier : List Exchange) × (last : Exchange) × (earlier ++ [ last ] ≡ calls) × Holds last",
+    "subject": "specs/Lib.antt#EndsWith",
+    "text": "`EndsWith` is defined at `specs/Lib.antt:36`, depth 1 from a clause, as the block below shows."
+   },
+   "D17": {
+    "kind": "contract",
+    "original": "abbrev pub is_copying : Exchange → Bool\nis_copying call = is_transfer \"read\" 0 call || is_transfer \"write\" 1 call",
+    "subject": "specs/Lib.antt#is_copying",
+    "text": "`is_copying` is defined at `specs/Lib.antt:17`, depth 1 from a clause, as the block below shows."
+   },
+   "D18": {
+    "kind": "contract",
+    "original": "pub data ℤ : Type 0 where\n  pos : ℕ → ℤ\n  negsuc : ℕ → ℤ  -- `negsuc n` is -(n + 1)",
+    "subject": "@rattle/rattle/logic/semantics/integers/src/Integer.antt#ℤ",
+    "text": "`ℤ` comes from AnTT's logic libraries (`@rattle/rattle/logic/semantics/integers/src/Integer.antt:17`); rad2v does not unfold it."
+   },
+   "D19": {
+    "kind": "contract",
+    "original": "abbrev pub IsDone : List Exchange → Type 0\nIsDone calls =\n    EndsWith calls (λ last. (is_transfer \"read\" 0 last ≡ true) × (last.result ≡ pos 0))\n    × Behind calls []",
+    "subject": "specs/Lib.antt#IsDone",
+    "text": "`IsDone` is defined at `specs/Lib.antt:45`, depth 0 from a clause, as the block below shows."
+   },
+   "D2": {
+    "kind": "contract",
+    "original": "abbrev pub Own {κ} : (Claim : List Exchange → Type κ) → Log → Type κ\nOwn Claim = OfLastStep (OwnStep Claim)",
+    "subject": "@rattle/rattle/library/std/specs/System/Io.antt#Own",
+    "text": "`Own` is defined at `@rattle/rattle/library/std/specs/System/Io.antt:31`, depth 0 from a clause, as the block below shows."
+   },
+   "D20": {
+    "kind": "contract",
+    "original": "abbrev pub is_transfer : (name : String) (file : ℕ) → Exchange → Bool\nis_transfer name file call =\n    is_named name call.request.name\n    && elim call.request.arguments as (λ _. Bool) [ [ own, suc _ ] ↦ eqb own file | _ ↦ false ]",
+    "subject": "@rattle/rattle/library/std/specs/System/Io.antt#is_transfer",
+    "text": "`is_transfer` is defined at `@rattle/rattle/library/std/specs/System/Io.antt:36`, depth 1 from a clause, as the block below shows."
+   },
+   "D21": {
+    "kind": "contract",
+    "original": "abbrev pub bytes_in : (file : ℕ) → List Exchange → List ℕ\nbytes_in file calls = joined (map (input_of file) calls)",
+    "subject": "@rattle/rattle/library/std/specs/System/Io.antt#bytes_in",
+    "text": "`bytes_in` is defined at `@rattle/rattle/library/std/specs/System/Io.antt:87`, depth 2 from a clause, as the block below shows."
+   },
+   "D22": {
+    "kind": "contract",
+    "original": "abbrev pub bytes_out : (file : ℕ) → List Exchange → List ℕ\nbytes_out file calls = joined (map (output_of file) calls)",
+    "subject": "@rattle/rattle/library/std/specs/System/Io.antt#bytes_out",
+    "text": "`bytes_out` is defined at `@rattle/rattle/library/std/specs/System/Io.antt:91`, depth 2 from a clause, as the block below shows."
+   },
+   "D23": {
+    "kind": "contract",
+    "original": "pub data Bool : Type 0 where\n  false true : Bool",
+    "subject": "@rattle/antt/lib/src/Bool.antt#Bool",
+    "text": "`Bool` comes from AnTT's logic libraries (`@rattle/antt/lib/src/Bool.antt:30`); rad2v does not unfold it."
+   },
+   "D24": {
+    "kind": "contract",
+    "original": "abbrev pub eqb : ℕ → ℕ → Bool\neqb m n = is_eq (compare m n)",
+    "subject": "@rattle/antt/lib/native/src/Bool.antt#eqb",
+    "text": "`eqb` comes from AnTT's logic libraries (`@rattle/antt/lib/native/src/Bool.antt:19`); rad2v does not unfold it."
+   },
+   "D25": {
+    "kind": "contract",
+    "original": "abbrev pub is_named : String → (name : String) → Bool\nis_named wanted name = elim (compare wanted name) [ Ordering.eq ↦ true | _ ↦ false ]",
+    "subject": "@rattle/rattle/logic/guarantees/src/Calls.antt#is_named",
+    "text": "`is_named` comes from AnTT's logic libraries (`@rattle/rattle/logic/guarantees/src/Calls.antt:28`); rad2v does not unfold it."
+   },
+   "D26": {
+    "kind": "contract",
+    "original": "abbrev pub input_of : (file : ℕ) → Exchange → List ℕ\ninput_of file call =\n    cond (is_transfer \"read\" file call) (bytes_read call)\n      (cond (is_vectored \"readv\" file call) (bytes_scattered call) [])",
+    "subject": "@rattle/rattle/library/std/specs/System/Io.antt#input_of",
+    "text": "`input_of` is defined at `@rattle/rattle/library/std/specs/System/Io.antt:74`, depth 3 from a clause, as the block below shows."
+   },
+   "D27": {
+    "kind": "contract",
+    "original": "abbrev pub joined : (buffers : List (List ℕ)) → List ℕ\njoined [] = []\njoined (first ∷ rest) = first ++ joined rest",
+    "subject": "@rattle/rattle/library/std/specs/System/Io.antt#joined",
+    "text": "`joined` is defined at `@rattle/rattle/library/std/specs/System/Io.antt:64`, depth 3 from a clause, as the block below shows."
+   },
+   "D28": {
+    "kind": "contract",
+    "original": "abbrev pub map : (A → B) → List A → List B\n  map f [] = []\n  map f (x ∷ xs) = f x ∷ map f xs",
+    "subject": "@rattle/antt/lib/src/List/Defs.antt#map",
+    "text": "`map` comes from AnTT's logic libraries (`@rattle/antt/lib/src/List/Defs.antt:68`); rad2v does not unfold it."
+   },
+   "D29": {
+    "kind": "contract",
+    "original": "abbrev pub output_of : (file : ℕ) → Exchange → List ℕ\noutput_of file call =\n    cond (is_transfer \"write\" file call) (bytes_written call)\n      (cond (is_vectored \"writev\" file call) (bytes_gathered call) [])",
+    "subject": "@rattle/rattle/library/std/specs/System/Io.antt#output_of",
+    "text": "`output_of` is defined at `@rattle/rattle/library/std/specs/System/Io.antt:79`, depth 3 from a clause, as the block below shows."
+   },
+   "D3": {
+    "kind": "contract",
+    "original": "abbrev pub Exits : (status : ℕ) → List Exchange → Type 0\nExits status calls = ((status ≡ 0) × IsDone calls) ⊎ ((status ≡ 1) × HasFailed calls)",
+    "subject": "specs/Lib.antt#Exits",
+    "text": "`Exits` is defined at `specs/Lib.antt:50`, depth 0 from a clause, as the block below shows."
+   },
+   "D4": {
+    "kind": "contract",
+    "original": "abbrev pub all_calls : Log → List Exchange\nall_calls no_calls = []\nall_calls (then_call earlier session call) =\n    let has_begun = not (eqb (length (history session earlier)) 0) in\n    cond ((eqb session 0 || not (is_start call)) || has_begun) (all_calls earlier ++ [ call ])\n      (all_calls earlier)",
+    "subject": "@rattle/rattle/logic/descriptions/src/Io/Sessions.antt#all_calls",
+    "text": "`all_calls` comes from AnTT's logic libraries (`@rattle/rattle/logic/descriptions/src/Io/Sessions.antt:41`); rad2v does not unfold it."
+   },
+   "D5": {
+    "kind": "contract",
+    "original": "abbrev pub Behind : List Exchange → (waiting : List ℕ) → Type 0\nBehind calls waiting = Lags calls waiting × (all has_succeeded calls ≡ true)",
+    "subject": "specs/Lib.antt#Behind",
+    "text": "`Behind` is defined at `specs/Lib.antt:33`, depth 0 from a clause, as the block below shows."
+   },
+   "D6": {
+    "kind": "contract",
+    "original": "pub record Exchange : Type 0 where\n  pub request : SystemRequest\n  pub received : List (List ℕ)  -- what it wrote at the start of each buffer that it may fill\n  pub result : ℤ",
+    "subject": "@rattle/rattle/logic/semantics/denotation/src/Platform.antt#Exchange",
+    "text": "`Exchange` comes from AnTT's logic libraries (`@rattle/rattle/logic/semantics/denotation/src/Platform.antt:25`); rad2v does not unfold it."
+   },
+   "D7": {
+    "kind": "contract",
+    "original": "abbrev pub Lags : List Exchange → (waiting : List ℕ) → Type 0\nLags calls waiting =\n    (all is_copying calls ≡ true) × (bytes_out 1 calls ++ waiting ≡ bytes_in 0 calls)",
+    "subject": "specs/Lib.antt#Lags",
+    "text": "`Lags` is defined at `specs/Lib.antt:21`, depth 1 from a clause, as the block below shows."
+   },
+   "D8": {
+    "kind": "contract",
+    "original": "pub data List {ℓ} (A : Type ℓ) : Type ℓ where\n  [] : List A\n  ◌∷◌ : A → List A → List A",
+    "subject": "@rattle/antt/lib/src/List/Defs.antt#List",
+    "text": "`List` comes from AnTT's logic libraries (`@rattle/antt/lib/src/List/Defs.antt:36`); rad2v does not unfold it."
+   },
+   "D9": {
+    "kind": "contract",
+    "original": "abbrev pub all : (A → Bool) → List A → Bool\n  all test [] = true\n  all test (first ∷ rest) = test first && all test rest",
+    "subject": "@rattle/rattle/logic/semantics/language/src/Options.antt#all",
+    "text": "`all` comes from AnTT's logic libraries (`@rattle/rattle/logic/semantics/language/src/Options.antt:35`); rad2v does not unfold it."
+   },
+   "R13": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F2",
+    "text": "rad2v reads `copy`'s claim as `functional+effects`: its contract states a result, and says what IO it may do (rule claim.functional+effects).",
+    "value": "functional+effects"
+   },
+   "R14": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F2",
+    "text": "rad2v reads `copy`'s behavior as `may-not-end`: it never panics, but it may run forever (rule behavior.may-not-end).",
+    "value": "may-not-end"
+   },
+   "R15": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F2",
+    "text": "rad2v reads `copy`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined).",
+    "value": "confined"
+   },
+   "R21": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F3",
+    "text": "rad2v reads `io-read`'s claim as `functional`: its contract states a result (rule claim.functional).",
+    "value": "functional"
+   },
+   "R22": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F3",
+    "text": "rad2v reads `io-read`'s behavior as `may-not-end`: it never panics, but it may run forever (rule behavior.may-not-end).",
+    "value": "may-not-end"
+   },
+   "R23": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F3",
+    "text": "rad2v reads `io-read`'s IO as unconfined: it may exit and do any IO (rule io.unconfined).",
+    "value": "unconfined"
+   },
+   "R26": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F4",
+    "text": "rad2v reads `write_all`'s claim as `functional+effects`: its contract states a result, and says what IO it may do (rule claim.functional+effects).",
+    "value": "functional+effects"
+   },
+   "R27": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F4",
+    "text": "rad2v reads `write_all`'s behavior as `may-not-end`: it never panics, but it may run forever (rule behavior.may-not-end).",
+    "value": "may-not-end"
+   },
+   "R28": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F4",
+    "text": "rad2v reads `write_all`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined).",
+    "value": "confined"
+   },
+   "R34": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F5",
+    "text": "rad2v reads `io-write`'s claim as `functional`: its contract states a result (rule claim.functional).",
+    "value": "functional"
+   },
+   "R35": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F5",
+    "text": "rad2v reads `io-write`'s behavior as `may-not-end`: it never panics, but it may run forever (rule behavior.may-not-end).",
+    "value": "may-not-end"
+   },
+   "R36": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F5",
+    "text": "rad2v reads `io-write`'s IO as unconfined: it may exit and do any IO (rule io.unconfined).",
+    "value": "unconfined"
+   },
+   "R4": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F1",
+    "text": "rad2v reads `main`'s claim as `functional+effects`: its contract states a result, and says what IO it may do (rule claim.functional+effects).",
+    "value": "functional+effects"
+   },
+   "R5": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F1",
+    "text": "rad2v reads `main`'s behavior as `may-not-end`: it never panics, but it may run forever (rule behavior.may-not-end).",
+    "value": "may-not-end"
+   },
+   "R6": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F1",
+    "text": "rad2v reads `main`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined).",
+    "value": "confined"
+   },
+   "S1": {
+    "grain": "crate",
+    "kind": "status",
+    "original": "",
+    "subject": "F1",
+    "text": "Proved (crate verdict): `main` is part of crate `.`, whose verdict build succeeded.",
+    "value": "verdict"
+   },
+   "S2": {
+    "grain": "crate",
+    "kind": "status",
+    "original": "",
+    "subject": "F2",
+    "text": "Proved (crate verdict): `copy` is part of crate `.`, whose verdict build succeeded.",
+    "value": "verdict"
+   },
+   "S3": {
+    "kind": "status",
+    "original": "",
+    "subject": "F3",
+    "text": "library: status not ingested. `io-read` is in Rattle's library; rad2v reads its contract but not its proof status.",
+    "value": "library"
+   },
+   "S4": {
+    "grain": "crate",
+    "kind": "status",
+    "original": "",
+    "subject": "F4",
+    "text": "Proved (crate verdict): `write_all` is part of crate `.`, whose verdict build succeeded.",
+    "value": "verdict"
+   },
+   "S5": {
+    "kind": "status",
+    "original": "",
+    "subject": "F5",
+    "text": "library: status not ingested. `io-write` is in Rattle's library; rad2v reads its contract but not its proof status.",
+    "value": "library"
+   }
+  },
+  "functions": {
+   "F1": {
+    "behavior": "may-not-end",
+    "calls": [
+     "Err",
+     "Ok",
+     "copy"
+    ],
+    "io": "confined",
+    "io_clause": true,
+    "name": "main",
+    "opaque": false,
+    "panics": "never",
+    "panics_only_if": false,
+    "spec": false,
+    "status": "verdict",
+    "total_if": false
+   },
+   "F2": {
+    "behavior": "may-not-end",
+    "calls": [
+     "Ok",
+     "io::read",
+     "split_at",
+     "write_all"
+    ],
+    "io": "confined",
+    "io_clause": true,
+    "name": "copy",
+    "opaque": false,
+    "panics": "never",
+    "panics_only_if": false,
+    "spec": false,
+    "status": "verdict",
+    "total_if": false
+   },
+   "F3": {
+    "behavior": "may-not-end",
+    "calls": null,
+    "io": "unconfined",
+    "io_clause": true,
+    "name": "io-read",
+    "opaque": false,
+    "panics": "never",
+    "panics_only_if": true,
+    "spec": false,
+    "status": "library",
+    "total_if": false
+   },
+   "F4": {
+    "behavior": "may-not-end",
+    "calls": [
+     "Ok",
+     "io::write",
+     "len",
+     "split_at"
+    ],
+    "io": "confined",
+    "io_clause": true,
+    "name": "write_all",
+    "opaque": false,
+    "panics": "never",
+    "panics_only_if": false,
+    "spec": false,
+    "status": "verdict",
+    "total_if": false
+   },
+   "F5": {
+    "behavior": "may-not-end",
+    "calls": null,
+    "io": "unconfined",
+    "io_clause": true,
+    "name": "io-write",
+    "opaque": false,
+    "panics": "never",
+    "panics_only_if": true,
+    "spec": true,
+    "status": "library",
+    "total_if": false
+   }
+  }
+ },
+ "p1-sized": {
+  "facts": {
+   "C1": {
+    "clause_kind": "always io",
+    "kind": "contract",
+    "original": "⊤",
+    "subject": "F1",
+    "text": "After each system call that it makes, this holds: `⊤`."
+   },
+   "R1": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F1",
+    "text": "rad2v reads `main`'s behavior as `may-panic-may-not-end`: it may panic, and it may run forever (rule behavior.may-panic-may-not-end)."
+   }
+  },
+  "functions": {
+   "F1": {
+    "behavior": "may-panic-may-not-end",
+    "calls": null,
+    "io": "confined",
+    "io_clause": true,
+    "name": "main",
+    "opaque": false,
+    "panics": "may",
+    "panics_only_if": false,
+    "spec": false,
+    "status": "verdict",
+    "total_if": false
+   }
+  }
+ },
+ "vec": {
+  "facts": {
+   "C1": {
+    "clause_kind": "ensures",
+    "kind": "contract",
+    "original": "result ≡ 33",
+    "subject": "F1",
+    "text": "If it returns, this holds: `result ≡ 33`."
+   },
+   "C10": {
+    "clause_kind": "ensures",
+    "kind": "contract",
+    "original": "(last : T) → result ≡ Some last → self.old ≡ self.new ++ [ last ]",
+    "subject": "F6",
+    "text": "If it returns, this holds (named `otherwise_last`): `(last : T) → result ≡ Some last → self.old ≡ self.new ++ [ last ]`."
+   },
+   "C11": {
+    "clause_kind": "ensures",
+    "kind": "contract",
+    "original": "self.new ≡ self.old ++ [ value ]",
+    "subject": "F7",
+    "text": "If it returns, this holds: `self.new ≡ self.old ++ [ value ]`."
+   },
+   "C13": {
+    "clause_kind": "requires",
+    "kind": "contract",
+    "original": "specs.sum self.now < 256",
+    "subject": "F9",
+    "text": "The caller must ensure, before each call: `specs.sum self.now < 256`."
+   },
+   "C14": {
+    "clause_kind": "ensures",
+    "kind": "contract",
+    "original": "result ≡ specs.sum self.now",
+    "subject": "F9",
+    "text": "If it returns, this holds: `result ≡ specs.sum self.now`."
+   },
+   "C15": {
+    "clause_kind": "total_if",
+    "kind": "contract",
+    "original": "specs.All self.now λ x. T-Clone.clone-total_if this-call (record { now = x })",
+    "subject": "F10",
+    "text": "It ends if this holds: `specs.All self.now λ x. T-Clone.clone-total_if this-call (record { now = x })`."
+   },
+   "C16": {
+    "clause_kind": "panics_only_if",
+    "kind": "contract",
+    "original": "specs.Any self.now λ x. T-Clone.clone-allows this-call (record { now = x }) panic",
+    "subject": "F10",
+    "text": "If it panics, this holds: `specs.Any self.now λ x. T-Clone.clone-allows this-call (record { now = x }) panic`."
+   },
+   "C17": {
+    "clause_kind": "total_if",
+    "kind": "contract",
+    "original": "specs.All self (T-Drop.drop-total_if this-call)",
+    "subject": "F11",
+    "text": "It ends if this holds: `specs.All self (T-Drop.drop-total_if this-call)`."
+   },
+   "C18": {
+    "clause_kind": "panics_only_if",
+    "kind": "contract",
+    "original": "specs.Any self (λ value. T-Drop.drop-allows this-call value panic)",
+    "subject": "F11",
+    "text": "If it panics, this holds: `specs.Any self (λ value. T-Drop.drop-allows this-call value panic)`."
+   },
+   "C2": {
+    "clause_kind": "requires",
+    "kind": "contract",
+    "original": "index < length self.now",
+    "subject": "F2",
+    "text": "The caller must ensure, before each call: `index < length self.now`."
+   },
+   "C20": {
+    "clause_kind": "requires*",
+    "kind": "contract",
+    "original": "specs.value_at T-name source model",
+    "subject": "F13",
+    "text": "It takes this raw memory from the caller (`requires*`, proved by hand): `specs.value_at T-name source model`."
+   },
+   "C21": {
+    "clause_kind": "ensures*",
+    "kind": "contract",
+    "original": "specs.fact (result-model ≡ model)",
+    "subject": "F13",
+    "text": "It gives back this raw memory (`ensures*`, proved by hand): `specs.fact (result-model ≡ model)`."
+   },
+   "C22": {
+    "clause_kind": "ensures*",
+    "kind": "contract",
+    "original": "specs.room_at T-name source",
+    "subject": "F13",
+    "text": "It gives back this raw memory (`ensures*`, proved by hand): `specs.room_at T-name source`."
+   },
+   "C23": {
+    "clause_kind": "ghost",
+    "kind": "contract",
+    "original": "specs.Model",
+    "subject": "F13",
+    "text": "It has a parameter that only clauses see, `model`: `specs.Model`."
+   },
+   "C3": {
+    "clause_kind": "ensures",
+    "kind": "contract",
+    "original": "specs.IsAt self.now index result.now",
+    "subject": "F2",
+    "text": "If it returns, this holds: `specs.IsAt self.now index result.now`."
+   },
+   "C7": {
+    "clause_kind": "ensures",
+    "kind": "contract",
+    "original": "result ≡ length self.now",
+    "subject": "F4",
+    "text": "If it returns, this holds: `result ≡ length self.now`."
+   },
+   "C9": {
+    "clause_kind": "ensures",
+    "kind": "contract",
+    "original": "result ≡ None → (self.old ≡ []) × (self.new ≡ [])",
+    "subject": "F6",
+    "text": "If it returns, this holds (named `if_empty`): `result ≡ None → (self.old ≡ []) × (self.new ≡ [])`."
+   },
+   "D1": {
+    "kind": "contract",
+    "original": "abbrev pub IsAt : {A : Type 0} → List A → (index : ℕ) → A → Type 0\nIsAt list index x = get_elem? list index ≡ some x",
+    "subject": "vec/specs/Elements.antt#IsAt",
+    "text": "`IsAt` is defined at `vec/specs/Elements.antt:12`, depth 0 from a clause, as the block below shows."
+   },
+   "D10": {
+    "kind": "contract",
+    "original": "abbrev pub total : Forest → ℕ\ntotal empty = 0\ntotal (first value children rest) = value + total children + total rest",
+    "subject": "app/specs/Lib.antt#total",
+    "text": "`total` is defined at `app/specs/Lib.antt:24`, depth 1 from a clause, as the block below shows."
+   },
+   "D11": {
+    "kind": "contract",
+    "original": "pub data Forest : Type 0 where\n  empty : Forest\n  first : (value : ℕ) (children rest : Forest) → Forest",
+    "subject": "app/specs/Lib.antt#Forest",
+    "text": "`Forest` is defined at `app/specs/Lib.antt:9`, depth 2 from a clause, as the block below shows."
+   },
+   "D12": {
+    "kind": "contract",
+    "original": "abbrev pub get_elem? : List A → ℕ → Option A\n  get_elem? [] i = none\n  get_elem? (a ∷ l) zero = some a\n  get_elem? (a ∷ l) (suc i) = get_elem? l i",
+    "subject": "@rattle/antt/lib/native/src/List.antt#get_elem?",
+    "text": "`get_elem?` comes from AnTT's logic libraries (`@rattle/antt/lib/native/src/List.antt:34`); rad2v does not unfold it."
+   },
+   "D13": {
+    "kind": "contract",
+    "original": "pub data Option {ℓ} (A : Type ℓ) : Type ℓ where\n  none : Option A\n  some : A → Option A",
+    "subject": "@rattle/antt/lib/src/Option.antt#Option",
+    "text": "`Option` comes from AnTT's logic libraries (`@rattle/antt/lib/src/Option.antt:25`); rad2v does not unfold it."
+   },
+   "D3": {
+    "kind": "contract",
+    "original": "abbrev pub sum : Node → ℕ\nsum it = it.value + total it.children",
+    "subject": "app/specs/Lib.antt#sum",
+    "text": "`sum` is defined at `app/specs/Lib.antt:28`, depth 0 from a clause, as the block below shows."
+   },
+   "D4": {
+    "kind": "contract",
+    "original": "abbrev pub All {ℓ} : {A : Type 0} → List A → (A → Type ℓ) → Type ℓ\nAll {A} list P = (index : ℕ) (x : A) → IsAt list index x → P x",
+    "subject": "vec/specs/Elements.antt#All",
+    "text": "`All` is defined at `vec/specs/Elements.antt:15`, depth 0 from a clause, as the block below shows."
+   },
+   "D5": {
+    "kind": "contract",
+    "original": "abbrev pub Any {ℓ} : {A : Type 0} → List A → (A → Type ℓ) → Type ℓ\nAny {A} list P = (index : ℕ) × (x : A) × IsAt list index x × P x",
+    "subject": "vec/specs/Elements.antt#Any",
+    "text": "`Any` is defined at `vec/specs/Elements.antt:18`, depth 0 from a clause, as the block below shows."
+   },
+   "D7": {
+    "kind": "contract",
+    "original": "pub data List {ℓ} (A : Type ℓ) : Type ℓ where\n  [] : List A\n  ◌∷◌ : A → List A → List A",
+    "subject": "@rattle/antt/lib/src/List/Defs.antt#List",
+    "text": "`List` comes from AnTT's logic libraries (`@rattle/antt/lib/src/List/Defs.antt:36`); rad2v does not unfold it."
+   },
+   "D8": {
+    "kind": "contract",
+    "original": "pub record Node : Type 0 where\n  pub value : ℕ\n  pub children : Forest",
+    "subject": "app/specs/Lib.antt#Node",
+    "text": "`Node` is defined at `app/specs/Lib.antt:13`, depth 1 from a clause, as the block below shows."
+   },
+   "M4": {
+    "kind": "contract",
+    "original": "#[total]",
+    "subject": "F4",
+    "text": "`impl-Vec-T-len` is marked `#[total]`: it doesn't panic, and it ends."
+   },
+   "R10": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F2",
+    "text": "rad2v reads `impl-Vec-T-at`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined).",
+    "value": "confined"
+   },
+   "R16": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F4",
+    "text": "rad2v reads `impl-Vec-T-len`'s claim as `functional`: its contract states a result (rule claim.functional).",
+    "value": "functional"
+   },
+   "R17": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F4",
+    "text": "rad2v reads `impl-Vec-T-len`'s behavior as `total`: it never panics, and it ends (rule behavior.total).",
+    "value": "total"
+   },
+   "R18": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F4",
+    "text": "rad2v reads `impl-Vec-T-len`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined).",
+    "value": "confined"
+   },
+   "R24": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F6",
+    "text": "rad2v reads `impl-Vec-T-pop`'s claim as `functional`: its contract states a result (rule claim.functional).",
+    "value": "functional"
+   },
+   "R25": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F6",
+    "text": "rad2v reads `impl-Vec-T-pop`'s behavior as `total`: it never panics, and it ends (rule behavior.total).",
+    "value": "total"
+   },
+   "R26": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F6",
+    "text": "rad2v reads `impl-Vec-T-pop`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined).",
+    "value": "confined"
+   },
+   "R28": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F7",
+    "text": "rad2v reads `impl-Vec-T-push`'s claim as `functional`: its contract states a result (rule claim.functional).",
+    "value": "functional"
+   },
+   "R29": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F7",
+    "text": "rad2v reads `impl-Vec-T-push`'s behavior as `total`: it never panics, and it ends (rule behavior.total).",
+    "value": "total"
+   },
+   "R30": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F7",
+    "text": "rad2v reads `impl-Vec-T-push`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined).",
+    "value": "confined"
+   },
+   "R35": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F9",
+    "text": "rad2v reads `impl-Node-sum`'s claim as `functional`: its contract states a result (rule claim.functional).",
+    "value": "functional"
+   },
+   "R36": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F9",
+    "text": "rad2v reads `impl-Node-sum`'s behavior as `total`: it never panics, and it ends (rule behavior.total).",
+    "value": "total"
+   },
+   "R37": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F9",
+    "text": "rad2v reads `impl-Node-sum`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined).",
+    "value": "confined"
+   },
+   "R38": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F10",
+    "text": "rad2v reads `impl-Clone-for-Vec-T-clone`'s claim as `safe`: its contract states no result, only Rattle's default promise of no undefined behavior (rule claim.safe).",
+    "value": "safe"
+   },
+   "R39": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F10",
+    "text": "rad2v reads `impl-Clone-for-Vec-T-clone`'s behavior as `may-panic-may-not-end`: it may panic, and it may run forever (rule behavior.may-panic-may-not-end).",
+    "value": "may-panic-may-not-end"
+   },
+   "R4": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F1",
+    "text": "rad2v reads `main`'s claim as `functional`: its contract states a result (rule claim.functional).",
+    "value": "functional"
+   },
+   "R40": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F10",
+    "text": "rad2v reads `impl-Clone-for-Vec-T-clone`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined).",
+    "value": "confined"
+   },
+   "R42": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F11",
+    "text": "rad2v reads `impl-Drop-for-Vec-T-drop`'s claim as `safe`: its contract states no result, only Rattle's default promise of no undefined behavior (rule claim.safe).",
+    "value": "safe"
+   },
+   "R43": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F11",
+    "text": "rad2v reads `impl-Drop-for-Vec-T-drop`'s behavior as `may-panic-may-not-end`: it may panic, and it may run forever (rule behavior.may-panic-may-not-end).",
+    "value": "may-panic-may-not-end"
+   },
+   "R44": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F11",
+    "text": "rad2v reads `impl-Drop-for-Vec-T-drop`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined).",
+    "value": "confined"
+   },
+   "R5": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F1",
+    "text": "rad2v reads `main`'s behavior as `total`: it never panics, and it ends (rule behavior.total).",
+    "value": "total"
+   },
+   "R6": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F1",
+    "text": "rad2v reads `main`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined).",
+    "value": "confined"
+   },
+   "R8": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F2",
+    "text": "rad2v reads `impl-Vec-T-at`'s claim as `functional`: its contract states a result (rule claim.functional).",
+    "value": "functional"
+   },
+   "R89": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F13",
+    "text": "rad2v reads `ptr-read`'s claim as `functional`: its contract states a result (rule claim.functional).",
+    "value": "functional"
+   },
+   "R9": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F2",
+    "text": "rad2v reads `impl-Vec-T-at`'s behavior as `total`: it never panics, and it ends (rule behavior.total).",
+    "value": "total"
+   },
+   "R90": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F13",
+    "text": "rad2v reads `ptr-read`'s behavior as `total`: it never panics, and it ends (rule behavior.total).",
+    "value": "total"
+   },
+   "R91": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F13",
+    "text": "rad2v reads `ptr-read`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined).",
+    "value": "confined"
+   },
+   "S1": {
+    "grain": "crate",
+    "kind": "status",
+    "original": "",
+    "subject": "F1",
+    "text": "Proved (crate verdict): `main` is part of crate `app`, whose verdict build succeeded.",
+    "value": "verdict"
+   },
+   "S14": {
+    "grain": "crate",
+    "kind": "status",
+    "original": "",
+    "subject": "F9",
+    "text": "Proved (crate verdict): `impl-Node-sum` is part of crate `app`, whose verdict build succeeded.",
+    "value": "verdict"
+   },
+   "S15": {
+    "kind": "status",
+    "original": "",
+    "subject": "vec",
+    "text": "Proved (crate verdict): the verdict build of crate `vec` succeeded, so every function in it that the build covers is proved against its contract.",
+    "value": "success"
+   },
+   "S16": {
+    "grain": "crate",
+    "kind": "status",
+    "original": "",
+    "subject": "F10",
+    "text": "Proved (crate verdict): `impl-Clone-for-Vec-T-clone` is part of crate `vec`, whose verdict build succeeded.",
+    "value": "verdict"
+   },
+   "S17": {
+    "grain": "crate",
+    "kind": "status",
+    "original": "",
+    "subject": "F11",
+    "text": "Proved (crate verdict): `impl-Drop-for-Vec-T-drop` is part of crate `vec`, whose verdict build succeeded.",
+    "value": "verdict"
+   },
+   "S4": {
+    "grain": "crate",
+    "kind": "status",
+    "original": "",
+    "subject": "F2",
+    "text": "Proved (crate verdict): `impl-Vec-T-at` is part of crate `vec`, whose verdict build succeeded.",
+    "value": "verdict"
+   },
+   "S6": {
+    "grain": "crate",
+    "kind": "status",
+    "original": "",
+    "subject": "F4",
+    "text": "Proved (crate verdict): `impl-Vec-T-len` is part of crate `vec`, whose verdict build succeeded.",
+    "value": "verdict"
+   },
+   "S7": {
+    "grain": "crate",
+    "kind": "status",
+    "original": "",
+    "subject": "F6",
+    "text": "Proved (crate verdict): `impl-Vec-T-pop` is part of crate `vec`, whose verdict build succeeded.",
+    "value": "verdict"
+   },
+   "S8": {
+    "kind": "status",
+    "original": "",
+    "subject": "F13",
+    "text": "library: status not ingested. `ptr-read` is in Rattle's library; rad2v reads its contract but not its proof status.",
+    "value": "library"
+   },
+   "S9": {
+    "grain": "crate",
+    "kind": "status",
+    "original": "",
+    "subject": "F7",
+    "text": "Proved (crate verdict): `impl-Vec-T-push` is part of crate `vec`, whose verdict build succeeded.",
+    "value": "verdict"
+   }
+  },
+  "functions": {
+   "F1": {
+    "behavior": "total",
+    "calls": [
+     "Node::new",
+     "at_mut",
+     "clone",
+     "push",
+     "sum"
+    ],
+    "io": "confined",
+    "io_clause": false,
+    "name": "main",
+    "opaque": false,
+    "panics": "never",
+    "panics_only_if": false,
+    "spec": false,
+    "status": "verdict",
+    "total_if": false
+   },
+   "F10": {
+    "behavior": "may-panic-may-not-end",
+    "calls": null,
+    "io": "confined",
+    "io_clause": false,
+    "name": "impl-Clone-for-Vec-T-clone",
+    "opaque": false,
+    "panics": "conditional",
+    "panics_only_if": true,
+    "spec": false,
+    "status": "verdict",
+    "total_if": true
+   },
+   "F11": {
+    "behavior": "may-panic-may-not-end",
+    "calls": null,
+    "io": "confined",
+    "io_clause": false,
+    "name": "impl-Drop-for-Vec-T-drop",
+    "opaque": false,
+    "panics": "conditional",
+    "panics_only_if": true,
+    "spec": false,
+    "status": "verdict",
+    "total_if": true
+   },
+   "F13": {
+    "behavior": "total",
+    "calls": null,
+    "io": "confined",
+    "io_clause": false,
+    "name": "ptr-read",
+    "opaque": false,
+    "panics": "never",
+    "panics_only_if": false,
+    "spec": false,
+    "status": "library",
+    "total_if": false
+   },
+   "F2": {
+    "behavior": "total",
+    "calls": [
+     "add",
+     "as_ptr"
+    ],
+    "io": "confined",
+    "io_clause": false,
+    "name": "impl-Vec-T-at",
+    "opaque": false,
+    "panics": "never",
+    "panics_only_if": false,
+    "spec": false,
+    "status": "verdict",
+    "total_if": false
+   },
+   "F4": {
+    "behavior": "total",
+    "calls": null,
+    "io": "confined",
+    "io_clause": false,
+    "name": "impl-Vec-T-len",
+    "opaque": false,
+    "panics": "never",
+    "panics_only_if": false,
+    "spec": false,
+    "status": "verdict",
+    "total_if": false
+   },
+   "F6": {
+    "behavior": "total",
+    "calls": [
+     "Some",
+     "add",
+     "as_ptr",
+     "ptr::read"
+    ],
+    "io": "confined",
+    "io_clause": false,
+    "name": "impl-Vec-T-pop",
+    "opaque": false,
+    "panics": "never",
+    "panics_only_if": false,
+    "spec": false,
+    "status": "verdict",
+    "total_if": false
+   },
+   "F7": {
+    "behavior": "total",
+    "calls": [
+     "add",
+     "allocate",
+     "as_ptr",
+     "deallocate",
+     "ptr::copy_nonoverlapping",
+     "ptr::write"
+    ],
+    "io": "confined",
+    "io_clause": false,
+    "name": "impl-Vec-T-push",
+    "opaque": false,
+    "panics": "never",
+    "panics_only_if": false,
+    "spec": false,
+    "status": "verdict",
+    "total_if": false
+   },
+   "F9": {
+    "behavior": "total",
+    "calls": null,
+    "io": "confined",
+    "io_clause": false,
+    "name": "impl-Node-sum",
+    "opaque": false,
+    "panics": "never",
+    "panics_only_if": false,
+    "spec": false,
+    "status": "verdict",
+    "total_if": false
+   }
+  }
+ },
+ "zlib-compress": {
+  "facts": {
+   "C1": {
+    "clause_kind": "always io",
+    "kind": "contract",
+    "original": "Own (OnCourse specs.Compresses) io.log",
+    "subject": "F1",
+    "text": "After each system call that it makes, this holds: `Own (OnCourse specs.Compresses) io.log`."
+   },
+   "C10": {
+    "clause_kind": "ensures",
+    "kind": "contract",
+    "original": "result ≡ specs.vec.replicate len T-Zeroable.zero",
+    "subject": "F5",
+    "text": "If it returns, this holds (named `elements`): `result ≡ specs.vec.replicate len T-Zeroable.zero`."
+   },
+   "C11": {
+    "clause_kind": "ensures",
+    "kind": "contract",
+    "original": "length result ≡ len",
+    "subject": "F5",
+    "text": "If it returns, this holds (named `len`): `length result ≡ len`."
+   },
+   "C12": {
+    "clause_kind": "requires",
+    "kind": "contract",
+    "original": "2 * len < 2 ^ usize_bits",
+    "subject": "F6",
+    "text": "The caller must ensure, before each call: `2 * len < 2 ^ usize_bits`."
+   },
+   "C13": {
+    "clause_kind": "ensures",
+    "kind": "contract",
+    "original": "result ≡ twin.stored_size len",
+    "subject": "F6",
+    "text": "If it returns, this holds: `result ≡ twin.stored_size len`."
+   },
+   "C14": {
+    "clause_kind": "requires",
+    "kind": "contract",
+    "original": "twin.stored_size (length data.now) ≤ length out.old",
+    "subject": "F7",
+    "text": "The caller must ensure, before each call: `twin.stored_size (length data.now) ≤ length out.old`."
+   },
+   "C15": {
+    "clause_kind": "ensures",
+    "kind": "contract",
+    "original": "twin.decode (take result out.new) ≡ Some data.now",
+    "subject": "F7",
+    "text": "If it returns, this holds (named `decodes`): `twin.decode (take result out.new) ≡ Some data.now`."
+   },
+   "C16": {
+    "clause_kind": "ensures",
+    "kind": "contract",
+    "original": "result ≤ twin.stored_size (length data.now)",
+    "subject": "F7",
+    "text": "If it returns, this holds (named `short`): `result ≤ twin.stored_size (length data.now)`."
+   },
+   "C17": {
+    "clause_kind": "ensures",
+    "kind": "contract",
+    "original": "take 1 (take result out.new) ≡ [ 0x78 ]",
+    "subject": "F7",
+    "text": "If it returns, this holds (named `window`): `take 1 (take result out.new) ≡ [ 0x78 ]`."
+   },
+   "C2": {
+    "clause_kind": "ensures io",
+    "kind": "contract",
+    "original": "Exits (λ input stream. (result ≡ 0) × specs.Compresses input stream) (all_calls io.log) result",
+    "subject": "F1",
+    "text": "Of the system calls that it made, once it returns, this holds: `Exits (λ input stream. (result ≡ 0) × specs.Compresses input stream) (all_calls io.log) result`."
+   },
+   "C9": {
+    "clause_kind": "ensures",
+    "kind": "contract",
+    "original": "specs.Compresses input.now result",
+    "subject": "F4",
+    "text": "If it returns, this holds: `specs.Compresses input.now result`."
+   },
+   "D1": {
+    "kind": "contract",
+    "original": "abbrev pub OnCourse : Type 0\n  OnCourse =\n      OnlyTransfers calls\n      × ((bytes_out 1 calls ≡ [])\n          ⊎ (ReadAll calls\n              × (rest : List ℕ) × AreBytes rest\n              × IsRight (bytes_in 0 calls) (bytes_out 1 calls ++ rest)))",
+    "subject": "examples/zlib/cli/specs/Filter.antt#OnCourse",
+    "text": "`OnCourse` is defined at `examples/zlib/cli/specs/Filter.antt:40`, depth 0 from a clause, as the block below shows."
+   },
+   "D10": {
+    "kind": "contract",
+    "original": "abbrev pub bytes_in : (file : ℕ) → List Exchange → List ℕ\nbytes_in file calls = joined (map (input_of file) calls)",
+    "subject": "library/std/specs/System/Io.antt#bytes_in",
+    "text": "`bytes_in` is defined at `library/std/specs/System/Io.antt:87`, depth 0 from a clause, as the block below shows."
+   },
+   "D11": {
+    "kind": "contract",
+    "original": "abbrev pub bytes_out : (file : ℕ) → List Exchange → List ℕ\nbytes_out file calls = joined (map (output_of file) calls)",
+    "subject": "library/std/specs/System/Io.antt#bytes_out",
+    "text": "`bytes_out` is defined at `library/std/specs/System/Io.antt:91`, depth 1 from a clause, as the block below shows."
+   },
+   "D12": {
+    "kind": "contract",
+    "original": "pub record Exchange : Type 0 where\n  pub request : SystemRequest\n  pub received : List (List ℕ)  -- what it wrote at the start of each buffer that it may fill\n  pub result : ℤ",
+    "subject": "logic/semantics/denotation/src/Platform.antt#Exchange",
+    "text": "`Exchange` comes from AnTT's logic libraries (`logic/semantics/denotation/src/Platform.antt:25`); rad2v does not unfold it."
+   },
+   "D13": {
+    "kind": "contract",
+    "original": "pub data Log : Type 0 where\n  no_calls : Log\n  then_call : Log → (session : ℕ) → Exchange → Log",
+    "subject": "logic/descriptions/src/Io/Sessions.antt#Log",
+    "text": "`Log` comes from AnTT's logic libraries (`logic/descriptions/src/Io/Sessions.antt:17`); rad2v does not unfold it."
+   },
+   "D14": {
+    "kind": "contract",
+    "original": "abbrev pub OfLastStep {κ} : (Allowed : Step → Type κ) → Log → Type κ\nOfLastStep _ no_calls = Lift {0, κ} ⊥\nOfLastStep Allowed (then_call before session call) = Allowed (a_step before session call)",
+    "subject": "logic/descriptions/src/Io/Sessions.antt#OfLastStep",
+    "text": "`OfLastStep` comes from AnTT's logic libraries (`logic/descriptions/src/Io/Sessions.antt:82`); rad2v does not unfold it."
+   },
+   "D15": {
+    "kind": "contract",
+    "original": "pub record OwnStep {κ} (clause : (now : List Exchange) → Type κ) (it : Step) : Type κ where\n  pub is_own : 0 ≡ it.session\n  pub holds : clause (own_calls it.before ++ [ it.call ])",
+    "subject": "logic/descriptions/src/Io/Sessions.antt#OwnStep",
+    "text": "`OwnStep` comes from AnTT's logic libraries (`logic/descriptions/src/Io/Sessions.antt:87`); rad2v does not unfold it."
+   },
+   "D16": {
+    "kind": "contract",
+    "original": "abbrev pub NoneFailed : Type 0\n  NoneFailed = all (λ it. elim it.result [ pos _ ↦ true | negsuc _ ↦ false ]) calls ≡ true",
+    "subject": "examples/zlib/cli/specs/Filter.antt#NoneFailed",
+    "text": "`NoneFailed` is defined at `examples/zlib/cli/specs/Filter.antt:30`, depth 0 from a clause, as the block below shows."
+   },
+   "D17": {
+    "kind": "contract",
+    "original": "abbrev pub all : (A → Bool) → List A → Bool\n  all test [] = true\n  all test (first ∷ rest) = test first && all test rest",
+    "subject": "logic/semantics/language/src/Options.antt#all",
+    "text": "`all` comes from AnTT's logic libraries (`logic/semantics/language/src/Options.antt:35`); rad2v does not unfold it."
+   },
+   "D18": {
+    "kind": "contract",
+    "original": "pub data ℤ : Type 0 where\n  pos : ℕ → ℤ\n  negsuc : ℕ → ℤ  -- `negsuc n` is -(n + 1)",
+    "subject": "logic/semantics/integers/src/Integer.antt#ℤ",
+    "text": "`ℤ` comes from AnTT's logic libraries (`logic/semantics/integers/src/Integer.antt:17`); rad2v does not unfold it."
+   },
+   "D19": {
+    "kind": "contract",
+    "original": "abbrev pub cond : Bool → A → A → A\n  cond true x y = x\n  cond false x y = y",
+    "subject": "../antt/lib/src/Bool.antt#cond",
+    "text": "`cond` comes from AnTT's logic libraries (`../antt/lib/src/Bool.antt:34`); rad2v does not unfold it."
+   },
+   "D2": {
+    "kind": "contract",
+    "original": "abbrev pub Own {κ} : (Claim : List Exchange → Type κ) → Log → Type κ\nOwn Claim = OfLastStep (OwnStep Claim)",
+    "subject": "library/std/specs/System/Io.antt#Own",
+    "text": "`Own` is defined at `library/std/specs/System/Io.antt:31`, depth 0 from a clause, as the block below shows."
+   },
+   "D20": {
+    "kind": "contract",
+    "original": "abbrev pub foldl : (B → A → B) → B → List A → B\n  foldl f b [] = b\n  foldl f b (x ∷ xs) = foldl f (f b x) xs",
+    "subject": "../antt/lib/src/List.antt#foldl",
+    "text": "`foldl` comes from AnTT's logic libraries (`../antt/lib/src/List.antt:1214`); rad2v does not unfold it."
+   },
+   "D21": {
+    "kind": "contract",
+    "original": "abbrev pub gave_zero : Exchange → Bool\ngave_zero it = elim it.result [ pos count ↦ eqb count 0 | negsuc _ ↦ false ]",
+    "subject": "examples/zlib/cli/specs/Filter.antt#gave_zero",
+    "text": "`gave_zero` is defined at `examples/zlib/cli/specs/Filter.antt:17`, depth 1 from a clause, as the block below shows."
+   },
+   "D22": {
+    "kind": "contract",
+    "original": "abbrev pub is_transfer : (name : String) (file : ℕ) → Exchange → Bool\nis_transfer name file call =\n    is_named name call.request.name\n    && elim call.request.arguments as (λ _. Bool) [ [ own, suc _ ] ↦ eqb own file | _ ↦ false ]",
+    "subject": "library/std/specs/System/Io.antt#is_transfer",
+    "text": "`is_transfer` is defined at `library/std/specs/System/Io.antt:36`, depth 1 from a clause, as the block below shows."
+   },
+   "D24": {
+    "kind": "contract",
+    "original": "abbrev pub input_of : (file : ℕ) → Exchange → List ℕ\ninput_of file call =\n    cond (is_transfer \"read\" file call) (bytes_read call)\n      (cond (is_vectored \"readv\" file call) (bytes_scattered call) [])",
+    "subject": "library/std/specs/System/Io.antt#input_of",
+    "text": "`input_of` is defined at `library/std/specs/System/Io.antt:74`, depth 1 from a clause, as the block below shows."
+   },
+   "D25": {
+    "kind": "contract",
+    "original": "abbrev pub joined : (buffers : List (List ℕ)) → List ℕ\njoined [] = []\njoined (first ∷ rest) = first ++ joined rest",
+    "subject": "library/std/specs/System/Io.antt#joined",
+    "text": "`joined` is defined at `library/std/specs/System/Io.antt:64`, depth 1 from a clause, as the block below shows."
+   },
+   "D26": {
+    "kind": "contract",
+    "original": "abbrev pub map : (A → B) → List A → List B\n  map f [] = []\n  map f (x ∷ xs) = f x ∷ map f xs",
+    "subject": "../antt/lib/src/List/Defs.antt#map",
+    "text": "`map` comes from AnTT's logic libraries (`../antt/lib/src/List/Defs.antt:68`); rad2v does not unfold it."
+   },
+   "D27": {
+    "kind": "contract",
+    "original": "abbrev pub ltb : ℕ → ℕ → Bool\nltb m n = leb (suc m) n",
+    "subject": "../antt/lib/native/src/Bool.antt#ltb",
+    "text": "`ltb` comes from AnTT's logic libraries (`../antt/lib/native/src/Bool.antt:16`); rad2v does not unfold it."
+   },
+   "D28": {
+    "kind": "contract",
+    "original": "abbrev pub output_of : (file : ℕ) → Exchange → List ℕ\noutput_of file call =\n    cond (is_transfer \"write\" file call) (bytes_written call)\n      (cond (is_vectored \"writev\" file call) (bytes_gathered call) [])",
+    "subject": "library/std/specs/System/Io.antt#output_of",
+    "text": "`output_of` is defined at `library/std/specs/System/Io.antt:79`, depth 2 from a clause, as the block below shows."
+   },
+   "D29": {
+    "kind": "contract",
+    "original": "pub data Bool : Type 0 where\n  false true : Bool",
+    "subject": "../antt/lib/src/Bool.antt#Bool",
+    "text": "`Bool` comes from AnTT's logic libraries (`../antt/lib/src/Bool.antt:30`); rad2v does not unfold it."
+   },
+   "D3": {
+    "kind": "contract",
+    "original": "abbrev pub Compresses : (input stream : List ℕ) → Type 0\nCompresses input stream =\n    (twin.decode stream ≡ some input)\n    × (length stream ≤ twin.stored_size (length input))\n    × (take 1 stream ≡ [ 0x78 ])",
+    "subject": "examples/zlib/compress/specs/Lib.antt#Compresses",
+    "text": "`Compresses` is defined at `examples/zlib/compress/specs/Lib.antt:12`, depth 0 from a clause, as the block below shows."
+   },
+   "D30": {
+    "kind": "contract",
+    "original": "abbrev pub eqb : ℕ → ℕ → Bool\neqb m n = is_eq (compare m n)",
+    "subject": "../antt/lib/native/src/Bool.antt#eqb",
+    "text": "`eqb` comes from AnTT's logic libraries (`../antt/lib/native/src/Bool.antt:19`); rad2v does not unfold it."
+   },
+   "D31": {
+    "kind": "contract",
+    "original": "abbrev pub is_named : String → (name : String) → Bool\nis_named wanted name = elim (compare wanted name) [ Ordering.eq ↦ true | _ ↦ false ]",
+    "subject": "logic/guarantees/src/Calls.antt#is_named",
+    "text": "`is_named` comes from AnTT's logic libraries (`logic/guarantees/src/Calls.antt:28`); rad2v does not unfold it."
+   },
+   "D32": {
+    "kind": "contract",
+    "original": "abbrev pub bytes_read : Exchange → List ℕ\nbytes_read call = take (count_of call) (get_or call.received 0 [])",
+    "subject": "library/std/specs/System/Io.antt#bytes_read",
+    "text": "`bytes_read` is defined at `library/std/specs/System/Io.antt:45`, depth 2 from a clause, as the block below shows."
+   },
+   "D33": {
+    "kind": "contract",
+    "original": "abbrev pub bytes_scattered : Exchange → List ℕ\nbytes_scattered call = take (count_of call) (joined call.received)",
+    "subject": "library/std/specs/System/Io.antt#bytes_scattered",
+    "text": "`bytes_scattered` is defined at `library/std/specs/System/Io.antt:68`, depth 2 from a clause, as the block below shows."
+   },
+   "D34": {
+    "kind": "contract",
+    "original": "abbrev pub is_vectored : (name : String) (file : ℕ) → Exchange → Bool\nis_vectored name file call =\n    is_named name call.request.name\n    && elim call.request.arguments as (λ _. Bool) [ own ∷ _ ↦ eqb own file | [] ↦ false ]",
+    "subject": "library/std/specs/System/Io.antt#is_vectored",
+    "text": "`is_vectored` is defined at `library/std/specs/System/Io.antt:53`, depth 2 from a clause, as the block below shows."
+   },
+   "D35": {
+    "kind": "contract",
+    "original": "abbrev pub bytes_gathered : Exchange → List ℕ\nbytes_gathered call = take (count_of call) (joined call.request.sent)",
+    "subject": "library/std/specs/System/Io.antt#bytes_gathered",
+    "text": "`bytes_gathered` is defined at `library/std/specs/System/Io.antt:71`, depth 3 from a clause, as the block below shows."
+   },
+   "D36": {
+    "kind": "contract",
+    "original": "abbrev pub bytes_written : Exchange → List ℕ\nbytes_written call = take (count_of call) (get_or call.request.sent 0 [])",
+    "subject": "library/std/specs/System/Io.antt#bytes_written",
+    "text": "`bytes_written` is defined at `library/std/specs/System/Io.antt:48`, depth 3 from a clause, as the block below shows."
+   },
+   "D37": {
+    "kind": "contract",
+    "original": "abbrev pub count_of : Exchange → ℕ\ncount_of call = elim call.result [ pos count ↦ count | _ ↦ 0 ]",
+    "subject": "library/std/specs/System/Io.antt#count_of",
+    "text": "`count_of` is defined at `library/std/specs/System/Io.antt:42`, depth 3 from a clause, as the block below shows."
+   },
+   "D38": {
+    "kind": "contract",
+    "original": "abbrev pub get_or : List A → ℕ → A → A\n  get_or [] n d = d\n  get_or (x ∷ xs) zero d = x\n  get_or (x ∷ xs) (suc n) d = get_or xs n d",
+    "subject": "../antt/lib/native/src/List.antt#get_or",
+    "text": "`get_or` comes from AnTT's logic libraries (`../antt/lib/native/src/List.antt:29`); rad2v does not unfold it."
+   },
+   "D39": {
+    "kind": "contract",
+    "original": "abbrev pub take : ℕ → List A → List A\n  take zero xs = []\n  take (suc n) [] = []\n  take (suc n) (x ∷ xs) = x ∷ take n xs",
+    "subject": "../antt/lib/native/src/List.antt#take",
+    "text": "`take` comes from AnTT's logic libraries (`../antt/lib/native/src/List.antt:39`); rad2v does not unfold it."
+   },
+   "D4": {
+    "kind": "contract",
+    "original": "abbrev pub Exits : (status : ℕ) → Type 0\n  Exits status =\n      (NoneFailed calls → ReadAll calls × IsRight (bytes_in 0 calls) (bytes_out 1 calls))\n      × (¬ NoneFailed calls → status ≡ 1)",
+    "subject": "examples/zlib/cli/specs/Filter.antt#Exits",
+    "text": "`Exits` is defined at `examples/zlib/cli/specs/Filter.antt:49`, depth 0 from a clause, as the block below shows."
+   },
+   "D40": {
+    "kind": "contract",
+    "original": "abbrev pub length : List A → ℕ\n  length [] = zero\n  length (x ∷ xs) = suc (length xs)",
+    "subject": "../antt/lib/native/src/List.antt#length",
+    "text": "`length` comes from AnTT's logic libraries (`../antt/lib/native/src/List.antt:25`); rad2v does not unfold it."
+   },
+   "D41": {
+    "kind": "contract",
+    "original": "pub data Option {ℓ} (A : Type ℓ) : Type ℓ where\n  none : Option A\n  some : A → Option A",
+    "subject": "../antt/lib/src/Option.antt#Option",
+    "text": "`Option` comes from AnTT's logic libraries (`../antt/lib/src/Option.antt:25`); rad2v does not unfold it."
+   },
+   "D42": {
+    "kind": "contract",
+    "original": "unfoldable pub decode : List ℕ → Option (List ℕ)\ndecode = all_of stream",
+    "subject": "examples/zlib/format/specs/Zlib.antt#decode",
+    "text": "`decode` is defined at `examples/zlib/format/specs/Zlib.antt:32`, depth 1 from a clause, as the block below shows."
+   },
+   "D43": {
+    "kind": "contract",
+    "original": "abbrev pub stored_size : ℕ → ℕ\nstored_size n = 6 + n + 5 * (n / 65535 + 1)",
+    "subject": "examples/zlib/format/specs/Zlib.antt#stored_size",
+    "text": "`stored_size` is defined at `examples/zlib/format/specs/Zlib.antt:37`, depth 1 from a clause, as the block below shows."
+   },
+   "D44": {
+    "kind": "contract",
+    "original": "abbrev pub all_of : Parser A → List ℕ → Option A\n  all_of p input = and_then (p input) λ x rest. if length rest == 0 then some x else none",
+    "subject": "examples/zlib/format/specs/Parser.antt#all_of",
+    "text": "`all_of` is defined at `examples/zlib/format/specs/Parser.antt:67`, depth 2 from a clause, as the block below shows."
+   },
+   "D45": {
+    "kind": "contract",
+    "original": "abbrev pub stream : ByteParser (List ℕ)\nstream = do\n  cmf ← next\n  flg ← next\n  require (is_header cmf flg)\n  out ← inflate\n  expect (trailer out)\n  pure out",
+    "subject": "examples/zlib/format/specs/Zlib.antt#stream",
+    "text": "`stream` is defined at `examples/zlib/format/specs/Zlib.antt:23`, depth 2 from a clause, as the block below shows."
+   },
+   "D46": {
+    "kind": "contract",
+    "original": "abbrev pub Parser : Type 0 → Type 0\nParser A = List ℕ → Option (A × List ℕ)",
+    "subject": "examples/zlib/format/specs/Parser.antt#Parser",
+    "text": "`Parser` is defined at `examples/zlib/format/specs/Parser.antt:31`, depth 3 from a clause, as the block below shows."
+   },
+   "D47": {
+    "kind": "contract",
+    "original": "unfoldable pub and_then {ℓ} :\n    {A : Type 0} {X : Type ℓ} → Option (A × List ℕ) → (A → List ℕ → Option X) → Option X\nand_then none rest = none\nand_then (some found) rest = rest found.0 found.1",
+    "subject": "examples/zlib/format/specs/Parser.antt#and_then",
+    "text": "`and_then` is defined at `examples/zlib/format/specs/Parser.antt:40`, depth 3 from a clause, as the block below shows."
+   },
+   "D48": {
+    "kind": "contract",
+    "original": "abbrev pub ByteParser : Type 0 → Type 0\nByteParser = Parser",
+    "subject": "examples/zlib/format/specs/Bytes.antt#ByteParser",
+    "text": "`ByteParser` is defined at `examples/zlib/format/specs/Bytes.antt:10`, depth 3 from a clause, as the block below shows."
+   },
+   "D49": {
+    "kind": "contract",
+    "original": "unfoldable pub expect : List ℕ → Parser Unit\nexpect [] = pure tt\nexpect (x ∷ xs) = do found ← next; require (found == x); expect xs",
+    "subject": "examples/zlib/format/specs/Parser.antt#expect",
+    "text": "`expect` is defined at `examples/zlib/format/specs/Parser.antt:88`, depth 3 from a clause, as the block below shows."
+   },
+   "D5": {
+    "kind": "contract",
+    "original": "abbrev pub all_calls : Log → List Exchange\nall_calls no_calls = []\nall_calls (then_call earlier session call) =\n    let has_begun = not (eqb (length (history session earlier)) 0) in\n    cond ((eqb session 0 || not (is_start call)) || has_begun) (all_calls earlier ++ [ call ])\n      (all_calls earlier)",
+    "subject": "logic/descriptions/src/Io/Sessions.antt#all_calls",
+    "text": "`all_calls` comes from AnTT's logic libraries (`logic/descriptions/src/Io/Sessions.antt:41`); rad2v does not unfold it."
+   },
+   "D50": {
+    "kind": "contract",
+    "original": "unfoldable pub inflate : ByteParser (List ℕ)\ninflate = on_bits blocks",
+    "subject": "examples/zlib/format/specs/Deflate.antt#inflate",
+    "text": "`inflate` is defined at `examples/zlib/format/specs/Deflate.antt:143`, depth 3 from a clause, as the block below shows."
+   },
+   "D51": {
+    "kind": "contract",
+    "original": "abbrev pub is_header : (cmf flg : ℕ) → Bool\nis_header cmf flg =\n    cmf % 16 == 8 && cmf / 16 ≤? 7 && (cmf * 256 + flg) % 31 == 0 && flg / 32 % 2 == 0",
+    "subject": "examples/zlib/format/specs/Zlib.antt#is_header",
+    "text": "`is_header` is defined at `examples/zlib/format/specs/Zlib.antt:16`, depth 3 from a clause, as the block below shows."
+   },
+   "D52": {
+    "kind": "contract",
+    "original": "unfoldable pub next : Parser ℕ\nnext [] = none\nnext (x ∷ rest) = some (x, rest)",
+    "subject": "examples/zlib/format/specs/Parser.antt#next",
+    "text": "`next` is defined at `examples/zlib/format/specs/Parser.antt:70`, depth 3 from a clause, as the block below shows."
+   },
+   "D53": {
+    "kind": "contract",
+    "original": "abbrev pub pure : A → Parser A\n  pure x input = some (x, input)",
+    "subject": "examples/zlib/format/specs/Parser.antt#pure",
+    "text": "`pure` is defined at `examples/zlib/format/specs/Parser.antt:55`, depth 3 from a clause, as the block below shows."
+   },
+   "D54": {
+    "kind": "contract",
+    "original": "abbrev pub require : Bool → Parser Unit\nrequire holds = if holds then pure tt else fail",
+    "subject": "examples/zlib/format/specs/Parser.antt#require",
+    "text": "`require` is defined at `examples/zlib/format/specs/Parser.antt:78`, depth 3 from a clause, as the block below shows."
+   },
+   "D55": {
+    "kind": "contract",
+    "original": "abbrev pub trailer : List ℕ → List ℕ\ntrailer out = big_endian 4 (adler32 out)",
+    "subject": "examples/zlib/format/specs/Zlib.antt#trailer",
+    "text": "`trailer` is defined at `examples/zlib/format/specs/Zlib.antt:20`, depth 3 from a clause, as the block below shows."
+   },
+   "D56": {
+    "kind": "contract",
+    "original": "abbrev pub blocks : BitParser (List ℕ)\nblocks = loop next_block []",
+    "subject": "examples/zlib/format/specs/Deflate.antt#blocks",
+    "text": "`blocks` is defined at `examples/zlib/format/specs/Deflate.antt:140`, depth 3 from a clause, as the block below shows."
+   },
+   "D57": {
+    "kind": "contract",
+    "original": "abbrev pub on_bits : {A : Type 0} → BitParser A → ByteParser A\non_bits p bytes = and_then (p (bits bytes)) λ x bits_left.\n    let bytes_left = length bits_left / 8 in some (x, drop (length bytes - bytes_left) bytes)",
+    "subject": "examples/zlib/format/specs/Bits.antt#on_bits",
+    "text": "`on_bits` is defined at `examples/zlib/format/specs/Bits.antt:40`, depth 3 from a clause, as the block below shows."
+   },
+   "D58": {
+    "kind": "contract",
+    "original": "abbrev pub fail : Parser A\n  fail input = none",
+    "subject": "examples/zlib/format/specs/Parser.antt#fail",
+    "text": "`fail` is defined at `examples/zlib/format/specs/Parser.antt:58`, depth 3 from a clause, as the block below shows."
+   },
+   "D59": {
+    "kind": "contract",
+    "original": "unfoldable pub adler32 : List ℕ → ℕ\nadler32 bytes = let sums = foldl step (1, 0) bytes in sums.1 * 2 ^ 16 + sums.0",
+    "subject": "examples/zlib/format/specs/Adler32.antt#adler32",
+    "text": "`adler32` is defined at `examples/zlib/format/specs/Adler32.antt:12`, depth 1 from a clause, as the block below shows."
+   },
+   "D6": {
+    "kind": "contract",
+    "original": "abbrev pub AreBytes : List ℕ → Type 0\nAreBytes numbers = all (λ it. ltb it 256) numbers ≡ true",
+    "subject": "examples/zlib/cli/specs/Filter.antt#AreBytes",
+    "text": "`AreBytes` is defined at `examples/zlib/cli/specs/Filter.antt:21`, depth 1 from a clause, as the block below shows."
+   },
+   "D60": {
+    "kind": "contract",
+    "original": "abbrev pub big_endian : (n v : ℕ) → List ℕ\nbig_endian n v = reverse (little_endian n v)",
+    "subject": "examples/zlib/format/specs/Bytes.antt#big_endian",
+    "text": "`big_endian` is defined at `examples/zlib/format/specs/Bytes.antt:18`, depth 1 from a clause, as the block below shows."
+   },
+   "D61": {
+    "kind": "contract",
+    "original": "abbrev pub step : ℕ × ℕ → ℕ → ℕ × ℕ\nstep sums byte = let s1 = (sums.0 + byte) % 65521 in (s1, (sums.1 + s1) % 65521)",
+    "subject": "examples/zlib/format/specs/Adler32.antt#step",
+    "text": "`step` is defined at `examples/zlib/format/specs/Adler32.antt:9`, depth 2 from a clause, as the block below shows."
+   },
+   "D62": {
+    "kind": "contract",
+    "original": "abbrev pub little_endian : (n v : ℕ) → List ℕ\nlittle_endian zero v = []\nlittle_endian (suc n) v = v % 256 ∷ little_endian n (v / 256)",
+    "subject": "examples/zlib/format/specs/Bytes.antt#little_endian",
+    "text": "`little_endian` is defined at `examples/zlib/format/specs/Bytes.antt:14`, depth 2 from a clause, as the block below shows."
+   },
+   "D63": {
+    "kind": "contract",
+    "original": "abbrev pub reverse : List A → List A\n  reverse xs = reverse_aux xs []",
+    "subject": "../antt/lib/src/List/Defs.antt#reverse",
+    "text": "`reverse` comes from AnTT's logic libraries (`../antt/lib/src/List/Defs.antt:59`); rad2v does not unfold it."
+   },
+   "D7": {
+    "kind": "contract",
+    "original": "pub data List {ℓ} (A : Type ℓ) : Type ℓ where\n  [] : List A\n  ◌∷◌ : A → List A → List A",
+    "subject": "../antt/lib/src/List/Defs.antt#List",
+    "text": "`List` comes from AnTT's logic libraries (`../antt/lib/src/List/Defs.antt:36`); rad2v does not unfold it."
+   },
+   "D8": {
+    "kind": "contract",
+    "original": "abbrev pub OnlyTransfers : Type 0\n  OnlyTransfers = all (λ it. is_transfer \"read\" 0 it || is_transfer \"write\" 1 it) calls ≡ true",
+    "subject": "examples/zlib/cli/specs/Filter.antt#OnlyTransfers",
+    "text": "`OnlyTransfers` is defined at `examples/zlib/cli/specs/Filter.antt:26`, depth 1 from a clause, as the block below shows."
+   },
+   "D9": {
+    "kind": "contract",
+    "original": "abbrev pub ReadAll : Type 0\n  ReadAll =\n      foldl (λ ended it. cond (is_transfer \"read\" 0 it) (gave_zero it) ended) false calls ≡ true",
+    "subject": "examples/zlib/cli/specs/Filter.antt#ReadAll",
+    "text": "`ReadAll` is defined at `examples/zlib/cli/specs/Filter.antt:34`, depth 0 from a clause, as the block below shows."
+   },
+   "R22": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F4",
+    "text": "rad2v reads `encode`'s claim as `functional`: its contract states a result (rule claim.functional).",
+    "value": "functional"
+   },
+   "R23": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F4",
+    "text": "rad2v reads `encode`'s behavior as `total`: it never panics, and it ends (rule behavior.total).",
+    "value": "total"
+   },
+   "R24": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F4",
+    "text": "rad2v reads `encode`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined).",
+    "value": "confined"
+   },
+   "R3": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F1",
+    "text": "rad2v reads `main`'s claim as `functional+effects`: its contract states a result, and says what IO it may do (rule claim.functional+effects).",
+    "value": "functional+effects"
+   },
+   "R31": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F5",
+    "text": "rad2v reads `vec-zeroed-impl-Vec-T-zeroed`'s claim as `functional`: its contract states a result (rule claim.functional).",
+    "value": "functional"
+   },
+   "R32": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F5",
+    "text": "rad2v reads `vec-zeroed-impl-Vec-T-zeroed`'s behavior as `total`: it never panics, and it ends (rule behavior.total).",
+    "value": "total"
+   },
+   "R33": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F5",
+    "text": "rad2v reads `vec-zeroed-impl-Vec-T-zeroed`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined).",
+    "value": "confined"
+   },
+   "R35": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F6",
+    "text": "rad2v reads `compress_bound`'s claim as `functional`: its contract states a result (rule claim.functional).",
+    "value": "functional"
+   },
+   "R36": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F6",
+    "text": "rad2v reads `compress_bound`'s behavior as `total`: it never panics, and it ends (rule behavior.total).",
+    "value": "total"
+   },
+   "R37": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F6",
+    "text": "rad2v reads `compress_bound`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined).",
+    "value": "confined"
+   },
+   "R39": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F7",
+    "text": "rad2v reads `compress`'s claim as `functional`: its contract states a result (rule claim.functional).",
+    "value": "functional"
+   },
+   "R4": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F1",
+    "text": "rad2v reads `main`'s behavior as `may-not-end`: it never panics, but it may run forever (rule behavior.may-not-end).",
+    "value": "may-not-end"
+   },
+   "R40": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F7",
+    "text": "rad2v reads `compress`'s behavior as `total`: it never panics, and it ends (rule behavior.total).",
+    "value": "total"
+   },
+   "R41": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F7",
+    "text": "rad2v reads `compress`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined).",
+    "value": "confined"
+   },
+   "R5": {
+    "kind": "derived",
+    "original": "",
+    "subject": "F1",
+    "text": "rad2v reads `main`'s IO as confined: it does no IO beyond what its clauses about IO allow (rule io.confined).",
+    "value": "confined"
+   },
+   "S1": {
+    "grain": "crate",
+    "kind": "status",
+    "original": "",
+    "subject": "F1",
+    "text": "Proved (crate verdict): `main` is part of crate `examples/zlib/compress`, whose verdict build succeeded.",
+    "value": "verdict"
+   },
+   "S4": {
+    "grain": "crate",
+    "kind": "status",
+    "original": "",
+    "subject": "F4",
+    "text": "Proved (crate verdict): `encode` is part of crate `examples/zlib/compress`, whose verdict build succeeded.",
+    "value": "verdict"
+   },
+   "S5": {
+    "kind": "status",
+    "original": "",
+    "subject": "F5",
+    "text": "library: status not ingested. `vec-zeroed-impl-Vec-T-zeroed` is in Rattle's library; rad2v reads its contract but not its proof status.",
+    "value": "library"
+   },
+   "S6": {
+    "grain": "crate",
+    "kind": "status",
+    "original": "",
+    "subject": "F6",
+    "text": "Dependency: `compress_bound` is in crate `examples/zlib/zip`, outside this project; its status is that crate's. Proved (crate verdict): `compress_bound` is part of crate `examples/zlib/zip`, whose verdict build succeeded.",
+    "value": "verdict"
+   },
+   "S7": {
+    "grain": "crate",
+    "kind": "status",
+    "original": "",
+    "subject": "F7",
+    "text": "Dependency: `compress` is in crate `examples/zlib/zip`, outside this project; its status is that crate's. Proved (crate verdict): `compress` is part of crate `examples/zlib/zip`, whose verdict build succeeded.",
+    "value": "verdict"
+   }
+  },
+  "functions": {
+   "F1": {
+    "behavior": "may-not-end",
+    "calls": [
+     "Some",
+     "cli::read_input",
+     "cli::write_output",
+     "encode",
+     "level"
+    ],
+    "io": "confined",
+    "io_clause": true,
+    "name": "main",
+    "opaque": false,
+    "panics": "never",
+    "panics_only_if": false,
+    "spec": false,
+    "status": "verdict",
+    "total_if": false
+   },
+   "F4": {
+    "behavior": "total",
+    "calls": [
+     "Vec::zeroed",
+     "compress",
+     "compress_bound",
+     "len",
+     "truncate"
+    ],
+    "io": "confined",
+    "io_clause": false,
+    "name": "encode",
+    "opaque": false,
+    "panics": "never",
+    "panics_only_if": false,
+    "spec": false,
+    "status": "verdict",
+    "total_if": false
+   },
+   "F5": {
+    "behavior": "total",
+    "calls": null,
+    "io": "confined",
+    "io_clause": false,
+    "name": "vec-zeroed-impl-Vec-T-zeroed",
+    "opaque": false,
+    "panics": "never",
+    "panics_only_if": false,
+    "spec": false,
+    "status": "library",
+    "total_if": false
+   },
+   "F6": {
+    "behavior": "total",
+    "calls": null,
+    "io": "confined",
+    "io_clause": false,
+    "name": "compress_bound",
+    "opaque": false,
+    "panics": "never",
+    "panics_only_if": false,
+    "spec": false,
+    "status": "verdict",
+    "total_if": false
+   },
+   "F7": {
+    "behavior": "total",
+    "calls": null,
+    "io": "confined",
+    "io_clause": false,
+    "name": "compress",
+    "opaque": false,
+    "panics": "never",
+    "panics_only_if": false,
+    "spec": false,
+    "status": "verdict",
+    "total_if": false
+   }
+  }
+ }
+}
