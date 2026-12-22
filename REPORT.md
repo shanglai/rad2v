@@ -1,257 +1,201 @@
-# REPORT P4: the isometric map, the ad2v bridge, and the move to Gemini 3.8 Flash
+# REPORT P5: map polish (rooms that show their insides, clean labels, speed)
 
-Session of 2026-12-21 (UTC). Rattle at `3237c1496bb7566637d2bacf51c67d8c984d4e56` (clone at
+Session of 2026-12-21. Rattle at `3237c1496bb7566637d2bacf51c67d8c984d4e56` (clone at
 `../rattle-src`, read only; nothing from it was executed). Evidence: P1's folder
-`../rattle-evidence/p1-2026-12-21/evidence/`. Evidence marks: **[V]** I ran it or read the line,
-**[I]** inferred, **[N]** not checked. Parts done in order A, B, C; all three are done. No cloud
-resource was created, enabled or changed.
+`../rattle-evidence/p1-2026-12-21/evidence/`. Marks: **[V]** I ran it or read the line, **[I]**
+inferred, **[N]** not checked. Parts A, B and C are done. No cloud resource was touched and no model
+was called. Whether the map looks right is the owner's call, from
+[docs/img/p5-before-after/](docs/img/p5-before-after/) (six pairs, P4 left, P5 right).
 
 ## 1. Gates
 
-| Gate | Result | Numbers behind it |
-|---|---|---|
-| Q1 mapping | **Pass** [V] | `tests/test_p4.py::test_q1_counts_equal_the_file` derives each element kind's count from the viz file alone (`iso_expected`) and compares it with the `data-iso-kind` elements the page drew: equal on cat, vec and zlib compress (counts in §3), 0 console errors, 0 requests besides the page. The same check on the stress file (`ray_tracer/scenes`, 216 functions): equal, 15 kinds, e.g. 198 rooms, 18 cubes, 718 pipes, 642 ghosts, 34 modules, 21 steps in the selected room. Mapping table: [docs/ISO-MAP.md](docs/ISO-MAP.md). |
-| Q2 screenshots | **Pass** [V] | 18 files `docs/img/iso-<project>-<far\|middle\|near>-<dark\|light>.png` (cat, vec, zlib-compress), 1600×1000, written by `python -m tests.iso_gates shots`; the level shown in the toolbar matched the file name in 18/18; 0 console errors. List in §3. |
-| Q3 linking | **Pass** [V] | `python -m tests.iso_gates linking` (counts in §5): every room selects its story units, diagram node and process map (cat 3/3, vec 12/12, zlib 3/3); every story unit lights the map (123/123, 311/311, 139/139); every top-down diagram node selects something in the map (8/8, 8/8, 6/6, after a fix: library and ambiguous leaves now select their machine or ghost); every pillar and ghost opens its fact; the walk moves the marker on 23/33, 37/62, 22/30 steps (the rest stay on the same step or element). Unit test: `test_q3_linking`. |
-| Q4 deterministic | **Pass** [V] | `index.html` byte-identical across `PYTHONHASHSEED` 0, 1, 2, 3, 7, 11: the three examples rebuilt from source with seeds 3 (cat), 7 (vec), 11 (zlib), with the LLM cache and no keys in the environment, equal the committed `.rad2v`, `index.html`, `STORY.md` and `STORY.llm.*.md` (`cmp`, 11/11 files); `test_page_bytes_do_not_depend_on_the_hash_seed` renders vec with seeds 1 and 2. Positions: `rad2vIso.dump()` (every element key, kind and anchor) hashed after two loads: equal on vec (`test_q4_positions_do_not_change`) and on the stress file. |
-| Q5 self-contained | **Pass** [V] | CSP unchanged: `default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:`; 0 external `src`/`href`; 0 network requests besides the page. Sizes against P3: cat **200,383** (P3 142,834, +57,549), vec **382,605** (328,512, +54,093), zlib **242,942** (185,398, +57,544) bytes. cat < 1.5 MB. The growth is the map's code and style (about 55 KB, the same in every page). |
-| Q6 performance | **Pass with a caveat** [V] | Headless Chrome, 1600×1000, 3 loads each, 30 scripted pans, 30 zoom steps, up to 30 selections per load, each timed to two animation frames. vec: load event 66–227 ms, pan median 14.0 ms (p95 26.5), zoom 13.9 (22.6), select 28.3 (43.0). Stress file (10,133,772-byte page, 8,727 SVG elements): load 1,243–1,381 ms, pan median 68.6 ms (p95 86.3), zoom 104.2 (270.9), select 221.0 (348.5). Usable on the stress file, not smooth (§6). |
-| Q7 bridge | **Pass** [V] | B1–B5 pass; [docs/AD2V-BRIDGE.md](docs/AD2V-BRIDGE.md) and §7. |
-| Q8 Gemini | **Pass, with history left as is** [V] | Only `gemini-3.8-flash` in code, defaults, docs, prices and examples: `test_only_gemini_3_8_flash` finds 0 other `gemini-<version>` ids in tracked and new `.py .md .json .toml .rad2v .html` files outside `reports/` and `REPORT.md`. Left: the P3 canon tables `tests/canon/{cat,vec,zlib-compress}.md` name "Gemini 3.1 Flash-Lite" as the model of the P3 column (4 lines), and `reports/` names older models in history (6 files): both record what was run then (steering question 2). Endpoint: `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent` (`google`); Vertex `https://aiplatform.googleapis.com/v1/projects/{p}/locations/global/publishers/google/models/gemini-3.8-flash:generateContent`, or the express-mode URL without a project. Vertex refuses any location but `global` (`test_vertex_refuses_other_locations`); retries bounded and counted (`test_retries_are_bounded_and_counted`, `test_retry_then_answer_is_recorded_and_replayed`, `test_a_refused_request_is_not_retried`). Stories regenerated (§8). |
-| Q9 regression | **Pass** [V] | P3 M5 (`tests/story_check.py`): ids resolve on every line of the 9 renderings (70/70/70, 130/130/130, 87/87/87 lines), units 123/311/139 and features 29/84/23 cite only existing ids, every function and status cited. M7 (`tests/relint.py`): **0 violations** in 9 renderings. M0: the three files validate against `schema/rad2v-v0.2.schema.json` (0 errors each) and rebuild byte-identically (Q4). P0 G1: 2,130/2,130 fns, 1,894/1,894 `.rt` fns, 1,918/1,918 clauses, 325/325 ghosts, 0 diagnostics (71 s). G2: both runs JSON `d7bfd0fb…487a51` (39,575,624 bytes), SQLite content `ab82cc68…48364a`, same (139 s); differs from P3's `2daada60…` only by `__version__` 0.3.0 → 0.4.0 (same length, same byte count; `git diff HEAD` on extract, parser, metrics, workspace, store is empty) [V for the diff, I for the cause]. Full suite: **90 tests, OK** (319.5 s, while other jobs ran; 204.5 s earlier in the session; P3 had 74). |
-| Q10 clean | **Pass** [V] | §2 and §11. LLM spend recorded $0.0041, worst case below $0.04 of the $1 cap (§10). |
+All browser numbers: local headless Chrome, 1600×1000, on the committed example pages.
 
-## 2. Side effects
+| Gate | Result | Numbers |
+|---|---|---|
+| R1 rooms | **Pass** [V] | `tests.iso_gates rooms`, counts derived from the file apart from the page. Far: a silhouette with visible size on every function, cat 3/3, vec 12/12, zlib 3/3; steps, loops, branches, ends, exits and IO door wrong on 0. Middle: miniatures 3/3, 12/12, 3/3, call counts wrong on 0. Near: steps drawn 13/13, 49/49, 13/13, each with text (12, 36 and 10 of them unshortened; the rest have the full text in a title). Smallest font 11.5 px, smallest text box 14 px high. |
+| R2 fit | **Pass** [V] | 24 views (3 projects × 4 rotations × exploded or not): 94.3% of the pane's shorter side in all 12 normal views; 76.5% to 94.3% exploded; 0 px outside. Table in §4. |
+| R3 labels | **Pass** [V] | Default middle view, 4 rotations × 3 projects: 0 overlaps, 0 labels crossed by a leader, 0 cut notes or labels without their full text, name outside the ring in 12/12. The same holds with every room selected in turn (56 views). With the placer's collision test disabled the gate fails on all three projects, so it can fail. |
+| R4 right column | **Pass** [V] | 12 views (3 projects × 1280, 1440, 1600, 1920 px): 0 of 24 controls clipped, 0 diagram nodes outside the pane over every function, 0 process maps wider than the pane, no page wider than the window. |
+| R5 speed, size | **Pass** [V] | Stress file medians: select **42.3 ms** (≤ 60), pan **13.9** (≤ 33), zoom **27.7** (≤ 50), map drawn at 412 / 352 / 409 ms (≤ 1,000); page **1,454,853 bytes** (< 3 MB). p95 is higher: §6. |
+| R6 nothing lost | **Pass** [V] | Q1: drawn = derived at far, middle and near on the three examples and on the stress file. Q3: every count equals P4's (§5). Q4: the three pages byte-identical for `PYTHONHASHSEED` 0, 1, 2, 7, the stress page for 0 and 42; rebuilt from source with seeds 3 (cat), 7 (vec), 11 (zlib), and vec's `.rad2v` again with 42: same bytes; positions equal after two loads. Q5: one file, 0 requests, 0 external references, CSP unchanged. "2D only": the box of every visible element outside the map equals the P4 page's to 0.1 px (373, 664 and 339 elements, 0 different). |
+| R7 ad2v plug-in | **Pass** [V] | 0 `fan_out` nodes; `ad2v validate`: both conform to format 0.7; conformance kit 8/8 on cat and on vec. §7. |
+| R8 intact | **Pass** [V] | M5: every line's ids resolve in 9 renderings (70, 130 and 87 lines each), exit 0. M7: 0 violations in 9 renderings. G1: 2,130/2,130 fns, 1,918/1,918 clauses, 325/325 ghosts, 0 misses. G2: two runs equal, JSON SHA-256 `780b57e4…9ba2`. Full suite: **102 tests, all pass, 0 skipped**; module times 136 s (`test_p3`), 84 s (`test_rad2v`), 6, 5, 5 and 0 s, run side by side in about 2 min 20 s. |
+| R9 clean | **Pass** [V] | §2, §9, §10. |
+
+G1 and G2 ran before the last viewer fix (§5), which touches no extraction code; every other gate
+was run after it.
+
+## 2. Side effects outside the repo
 
 | What | Where | Removed? |
 |---|---|---|
-| Headless Chrome instances and their profiles (`rad2v-chrome-*`, one per test or gate run) | system temp folder | each deleted on close; `ls %TEMP%\rad2v-chrome-*` finds 0 [V] |
-| `ad2v view` servers on 127.0.0.1:8811 and :8812 (Part B) | local processes | stopped (background tasks ended) [V] |
-| A virtualenv with `ad2v==0.7.0` and `rad2v` installed editable (Part B) | session scratchpad `ad2v-venv` (32 MB) | deleted (§11) |
-| `rad2v.egg-info` from the editable install | repo root, gitignored | deleted (§11) |
-| Stress file and its page, fixture `.rad2v`/`.ad2v` copies, probe and screenshot scripts, draft screenshots | session scratchpad | deleted (§11) |
-| LLM answers cache | `out/llm_cache/` (gitignored) | kept: makes reruns free; 42 small JSON files (40 in P3) |
-| API keys | read from files in a folder outside the repository into an environment variable for one `python` process each; never printed (outputs piped through a redaction filter), never written | nothing to remove |
-| Two key-kind probe requests (one Gemini API, one Vertex express) | Google | answers: HTTP 503 "high demand" (Gemini API: key accepted) and HTTP 403 "Agent Platform API has not been used in project 76809225462 before or it is disabled" (Vertex). Nothing was enabled or changed. |
-| Cloud | none | n/a |
+| Virtualenv with `ad2v==0.7.0` and editable `rad2v` | session scratch folder | deleted [V] |
+| `rad2v.egg-info`, and the `.rad2v` built into each fixture folder | in the tree, gitignored | deleted [V] |
+| Headless Chrome and its profiles | system temp folder | each closed and deleted by the test tool; 0 `rad2v-chrome-*` folders remain [V] |
+| P4 pages, stress file, gate outputs, helper scripts, draft pictures (65 MB) | session scratch folder | deleted before the commit [V] |
+| Network | PyPI, for `ad2v` and its dependencies only | nothing to remove |
+| Cloud, API keys, Git settings | not touched; no key file was read for a model call | n/a |
 
-## 3. The isometric map as built
+## 3. Rooms
 
-The middle pane of `index.html` ([rad2v/iso.py](rad2v/iso.py), about 720 lines of Python
-holding CSS, JS and the legend). Drawn in hand-written SVG: a true isometric projection
-`P(x, y, z) = ((a − b)·cos 30°, (a + b)/2 − z)`, where `(a, b)` are the ground coordinates
-turned by quarter turns about the floor's center; painter's order by depth `a + b`. No library,
-no canvas, no WebGL. Layout from the file alone, in a fixed order: rooms in the order the
-processes call them, then the rest; crates in the file's order; modules packed in shelves;
-floor gap scaled to the floor's size. The same file gives the same positions (Q4).
+The marks sit on the room's lid and keep their places from far to near. Full table, also in the
+page's legend: [docs/ISO-MAP.md](docs/ISO-MAP.md).
 
-From bottom to top: the **foundation** (a drum per library function and a box per dependency
-function the project calls, dashed pipes down to them; a pillar per function for its proof
-status: solid lit `verdict`, dotted `not-run`, dashed `assumed`, broken for a failure), the
-**slab** (the system, with a grid), **level 2 parts** (crate and module zones, a room per
-function, pipes for resolved calls, dashed ghost cubes for ambiguous calls and opaque steps,
-floating cubes for unreached parts), **level 3 processes** (a hexagonal prism per entry point and
-a shaft down to its entry room), **level 4 promises** (a tile per promise feature of an entry
-point). The selection gets a reticle, two glyph strips ("VERDICT · TOTAL", "8 STEPS · 13 CALLS ·
-6 FEATURES") and leader notes at the right margin, one per feature, colored by fact kind.
+- **Far**: bar = step, ring = loop, diamond = branch, triangle = end, red tick = `?` or panic exit,
+  dashed = opaque step, bright door in the wall = does IO, dashed square = no body read.
+- **Middle** adds a dot per call and a dashed line around a loop's steps with a tick where it leaves.
+- **Near** adds the words of each condition, call and end, for the selected room only.
 
-Zoom levels (semantic zoom, shown in the toolbar): **far** (the building: floors, zones,
-prisms, pillars, machines; rooms faint), **middle** (`k / k_fit` ≥ 1.375: names, pipes, ghosts,
-glyph strips and leader notes), **near** (a room's side ≥ 225 px: the selected room's control
-skeleton on its floor: steps on a belt in order, a ring with its dashed circuit and exit tick for
-a loop, a diamond for a branch, an outlet for an end, a red tick for a `?` or panic exit, a dot
-for a call). Text stays the same size on screen; lines keep their width.
+One room, `copy` in cat (6 steps: `let`, `loop`, `let … ?`, `if`, `return`, `write_all(…)?`) [V]:
 
-Behaviors (A2): quarter-turn rotation (⟲ ⟳), pan (drag, arrows), zoom (wheel, pinch, `+`
-`-`), fit (`0`), focus on the selection, explode floors, one floor only, legend; linking both
-ways with the story, the diagram and the process map; the story walk moves a marker; dark
-blueprint theme by default, light with `#light`; story left, map in the middle, the right column
-folds away ("Diagrams"); "2D only" (`#2d`) hides the map and gives back P3's two columns
-(`test_two_d_only_restores_p3`). Accessibility: every element is a `role=button` in a roving
-Tab order that follows the story (system, processes, rooms each followed by its steps, the rest);
-Enter selects; the story pane is the text alternative.
+- Far: three bars, a ring, a diamond and a triangle along the belt, two red ticks, a door.
+- Middle: the same, with 4 call dots and the loop's circuit around the four steps inside it.
+- Near: the same marks with text, such as the condition `count == 0` at the diamond.
 
-Element counts (drawn = derived from the file, Q1):
+## 4. Fit and labels
 
-| | slab | floor | pillar | room | cube | crate | module | process | shaft | pipe | promise | machine | libpipe | ghost |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| cat | 1 | 4 | 3 | 3 | 0 | 1 | 1 | 1 | 1 | 2 | 2 | 2 | 2 | 3 |
-| vec | 1 | 4 | 12 | 8 | 4 | 2 | 2 | 7 | 7 | 2 | 9 | 3 | 3 | 28 |
-| zlib compress | 1 | 4 | 3 | 3 | 0 | 1 | 1 | 1 | 1 | 2 | 2 | 6 | 6 | 4 |
-| stress (`ray_tracer/scenes`) | 1 | 4 | 216 | 198 | 18 | 1 | 34 | 126 | 126 | 718 | 126 | 2 | 6 | 642 |
+Each floor is now sized to what stands on it, and Fit measures the drawn building.
 
-The 18 screenshots (bytes): `iso-cat-far-dark.png` 266,134; `iso-cat-middle-dark.png` 395,025;
-`iso-cat-near-dark.png` 425,951; `iso-cat-far-light.png` 249,066; `iso-cat-middle-light.png`
-345,449; `iso-cat-near-light.png` 312,136; `iso-vec-far-dark.png` 275,281;
-`iso-vec-middle-dark.png` 367,282; `iso-vec-near-dark.png` 438,833; `iso-vec-far-light.png`
-268,606; `iso-vec-middle-light.png` 358,930; `iso-vec-near-light.png` 345,370;
-`iso-zlib-compress-far-dark.png` 294,757; `iso-zlib-compress-middle-dark.png` 440,230;
-`iso-zlib-compress-near-dark.png` 444,483; `iso-zlib-compress-far-light.png` 272,953;
-`iso-zlib-compress-middle-light.png` 380,761; `iso-zlib-compress-near-light.png` 331,520. Middle
-and near views are centered on the first process's entry room (`main`), selected. Together 6.0 MB
-of `docs/img/`.
+Share of the pane's shorter side, at 0 / 90 / 180 / 270 degrees [V]:
 
-## 4. What is not shown, and what was not taken from the reference pictures
-
-Taken: stacked see-through floors (the building cutaway), nested translucent boxes and blueprint
-line work on navy (the blueprint picture), margin labels, leader notes, the reticle and glyph
-strips (the orange HUD, without its figure, as the owner asked). Not taken: the figure;
-perspective and lighting; decorative hex grids, particles, scan lines, animation; any number or
-gauge no fact backs. The orange of the HUD was not used: color separates only fact kinds and the
-selection.
-
-Not drawn: per-closure maps (out of scope); data flow between rooms (only calls); a per-function
-proof (a verdict is per crate, so every pillar of a crate is the same); the model's wording (it
-lives in the story pane, behind its toggle). Known rough edges [V, seen in screenshots]: at far
-zoom the rooms are faint by design and small projects leave empty floor area; in the right
-column at 1600 px the process map's "Next" button is partly cut off when the stepper is shown;
-overlapping labels can occur at middle zoom on dense floors (vec's `process Vec::…` labels).
-
-## 5. Linking, with counts
-
-| | cat | vec | zlib compress |
+| | Normal | Exploded | Outside |
 |---|---|---|---|
-| rooms → story units, diagram node, process map title | 3 / 3 / 3 of 3 | 12 / 12 / 12 of 12 | 3 / 3 / 3 of 3 |
-| story units → map highlight | 123 / 123 | 311 / 311 | 139 / 139 |
-| diagram nodes → map selection | 8 / 8 | 8 / 8 | 6 / 6 |
-| pillars → fact panel | 3 / 3 | 12 / 12 | 3 / 3 |
-| ghosts → fact panel | 3 / 3 | 28 / 28 | 4 / 4 |
-| walk steps that move the marker (all processes) | 23 / 33 | 37 / 62 | 22 / 30 |
-| control steps drawn inside rooms (sum over rooms selected) | 13 | 27 | 13 |
-| console errors | 0 | 0 | 0 |
+| cat | 94.3% in all four | 80.0 / 84.9 / 94.3 / 76.5 | 0 px |
+| vec | 94.3% in all four | 80.5 / 82.0 / 84.9 / 83.3 | 0 px |
+| zlib | 94.3% in all four | 86.0 / 94.3 / 94.3 / 82.8 | 0 px |
 
-Before the fix in this session, library and ambiguous leaves of the diagram (`leaf:io::write`,
-`leaf:push`, …) selected nothing in the map: 5/8, 4/8 and 4/6. They now select the machine of the
-same name or the ghost of the same call fact. A walk step that does not move the marker is a unit
-about the same step or element as the one before (for example two sentences about `main`). [V]
+**Placement rule.** Labels are placed one by one: floor names; the selection; the words in the
+selected room, or the promises at far; processes; rooms on the selected path; machines on it; other
+rooms; other machines; promises; zones. Each tries above, higher, right, left, below. A place is
+refused if it leaves the pane or meets a placed label, a note, a glyph strip, the ring, the leader or
+the marker, or if a room's name would touch another room. If the whole text fits nowhere it is
+shortened, then hidden. There is no randomness.
 
-## 6. Performance (headless Chrome 1600×1000, Intel i7 family 6 model 165, 8 threads)
+Default middle view, labels shown / hidden per rotation [V]. A label also counts as hidden when its
+element is outside the pane:
 
-| Page | Bytes | SVG elements | Load event (3 loads) | Pan median / p95 | Zoom median / p95 | Select median / p95 |
-|---|---|---|---|---|---|---|
-| vec | 382,605 | 481 | 227, 77, 66 ms | 14.0 / 26.5 ms | 13.9 / 22.6 ms | 28.3 / 43.0 ms |
-| stress (`ray_tracer/scenes`, 216 fns) | 10,133,772 | 8,727 | 1,243, 1,310, 1,381 ms | 68.6 / 86.3 ms | 104.2 / 270.9 ms | 221.0 / 348.5 ms |
+| | 0 | 90 | 180 | 270 | Notes, cut to three lines |
+|---|---|---|---|---|---|
+| cat | 9 / 4 | 9 / 4 | 15 / 0 | 10 / 3 | 8, 3 cut |
+| vec | 24 / 12 | 14 / 6 | 26 / 6 | 28 / 9 | 6, 0 cut |
+| zlib | 10 / 3 | 13 / 1 | 19 / 0 | 13 / 1 | 9, 4 cut |
 
-First contentful paint: vec 660, 148, 128 ms; stress 60, 152, 176 ms (the first paint comes
-before the map is built; the load event is the better number). Timings include two animation
-frames (about 16 ms each at the frame clock), so 14 ms is the floor. An earlier run, while P0's
-gates ran in parallel, gave the same order (vec pan 14.0 ms; stress pan 55.5, select 164.9 ms).
-On the stress file every interaction rewrites the classes of all 8,727 elements; selection is
-the slowest. Headless Chrome renders in software, so a desktop browser is likely faster [I].
-Not measured: frames per second during a continuous drag, memory.
+A cut note shows its full text on hover and on keyboard focus (tested by
+`test_a_cut_note_shows_its_full_text_on_focus`). Panned into view at middle zoom, every foundation
+machine has its name: cat 2/2, vec 3/3, zlib 6/6 (one shortened) [V].
 
-## 7. The ad2v bridge (Part B, time box 2 h)
+## 5. Right column
 
-A `rattle` extractor plugin for ad2v 0.7.0 ([rad2v/ad2v_plugin.py](rad2v/ad2v_plugin.py),
-optional extra `rad2v[ad2v]`, entry point `ad2v.extractors`). ad2v was not modified. It reads the
-`.rad2v` file only: a module per source file, a function node per function (source name as
-label, item id and status in `attrs`), `loop` and `fan_out` nodes for loops and branches, `calls`
-edges for resolved calls, a `cli_command` port and a static workflow per process. B1:
-`ad2v extract` gives cat 12 nodes, 14 edges, 1 workflow; vec 32 nodes, 42 edges, 7 workflows;
-`ad2v validate` conforms; conformance kit 8/8 on both (determinism rows 15/43, id stability
-12/32, 0 lost). B2: `ad2v view` shows both (`docs/img/ad2v-cat.png`, `ad2v-vec.png`). B3: replay
-of `main` 4/4 steps on cat, 8 on vec (`ad2v-*-replay.png`). B4: mapping table per fact kind and
-status; `verdict` → `verified` is **impossible** without a fabricated JUnit record, so the plugin
-writes no status beyond `implemented`/`none`. B5: 8 items for ad2v to show the story and linking,
-8 for its viewer to look like Part A, with places and sizes. `examples/ad2v/cat.ad2v` (458,752 B)
-and `vec.ad2v` (512,000 B) are committed (each < 1 MB). **Recommendation: two viewers for now;
-rad2v's own is the main one; keep the plugin as the bridge.** Full text: [docs/AD2V-BRIDGE.md](docs/AD2V-BRIDGE.md).
+- The top-down diagram wraps its rows and scales down to its pane; on these projects its scale stayed
+  1.0. The process map scales to the width, not below 0.42. Both pan by drag.
+- The bar at the column's left edge changes its width by drag or arrow keys. The width lives in a
+  variable: the page uses no storage or cookie (tested).
+- **A defect I introduced and fixed.** Wrapped rows drew edges behind other nodes, so in zlib `level`
+  seemed to call `encode`, which no fact says. Edges now run in the gutters.
+  `test_no_diagram_edge_passes_behind_another_node` failed on the old page and passes now.
 
-## 8. Gemini 3.8 Flash (Part C1)
+Linking, the same as P4 [V]: rooms 3/12/3 to story, diagram and process map; story units
+123/311/139; diagram nodes 8/8/6; walk 23/33, 37/62, 22/30; pillars 3/12/3; ghosts 3/28/4.
 
-| Item | Value | Source |
+## 6. Speed and size
+
+Three loads each; 30 pans, 30 zoom steps and up to 30 selections per load, timed to two animation
+frames. P4 was measured again on this machine today, because its own report has slower figures (load
+1,243–1,381, pan 68.6, zoom 104.2, select 221.0) [V].
+
+| Stress file (216 functions) | P4 today | P5 | Target |
+|---|---|---|---|
+| Page, bytes | 10,133,772 | 1,454,853 | < 3 MB |
+| Until the map is drawn, ms | 1,215 / 930 / 962 | 412 / 352 / 409 | ≤ 1,000 |
+| Pan, median (p95) | 48.6 (77.1) | 13.9 (16.1) | ≤ 33 |
+| Zoom step | 70.3 (171.5) | 27.7 (111.0) | ≤ 50 |
+| Selection | 148.3 (202.4) | 42.3 (108.3) | ≤ 60 |
+| SVG elements at far | 8,727 | 3,984 | |
+
+| Page, bytes | P4 | P5 |
 |---|---|---|
-| Model id | `gemini-3.8-flash`, Stable | Google model page, read 2026-12-21 [V by a fetch agent] |
-| Providers | `google` (Gemini API, `GOOGLE_API_KEY`), `vertex` (Vertex AI, location fixed to `global`, refuses others; `VERTEX_PROJECT` optional, else express mode) | `rad2v/llm.py` [V] |
-| The owner's key | a Gemini API key: the Gemini API accepted it (HTTP 503 "high demand", not 401/403); Vertex express answered 403 "API not enabled in project 76809225462". So `--llm google`. The Vertex API was not enabled (owner decision 5) | probe, 2 requests [V] |
-| Sampling | none sent: temperature, topP and topK are ignored by 3.8 Flash (generateContent reference); repeatability from the cache | [V for the code; the docs claim per the fetch agent] |
-| Thinking | `thinkingConfig.thinkingLevel = "LOW"` (lowest accepted on 3.8; `MINIMAL` refused); recorded in the code and docs; thinking tokens billed as output | [V code] |
-| Price (Gemini API Standard and Vertex global) | $0.75 / M input, $3.75 / M output, $0.075 / M cached, through 2026-12-31; from 2027-01-01 $1.50 / $7.50 / $0.15; `llm.prices(provider, today)` picks by date | aistudio.google.com/docs/pricing, cloud.google.com/vertex-ai/generative-ai/pricing, read 2026-12-21 |
-| Retries | at most 3 after the first, on 429/5xx/timeouts, waits 4, 12, 30 s (≤ 60 s in all); every attempt counted against the budget at its worst-case estimate; failures recorded in the viz file's `model.<provider>.failures`; a provider that still fails gets a `failed` section | tests [V] |
-| Regeneration | vec: Gemini answered after **two HTTP 503** attempts (both recorded in `vec.rad2v`); 5/5 features accepted. cat and zlib have no model slot (no call). | [V] |
+| cat | 200,383 | 155,986 |
+| vec | 382,605 | 178,794 |
+| zlib compress | 242,942 | 168,919 |
 
-Differences from P3 (vec, the only file with model wording): Gemini's T3 changed from "The
-`result` is a clone of `self.now`." to "If it returns, `is_clone self.now result` holds."; T71,
-T72, T79 and T80 now quote the formulas (`specs.All self.now λ x. …`, `specs.Any …`) and explain
-All and Any. Haiku's wording (regenerated because prompts now use source names) kept its meaning,
-rephrased ("the clone operation on `x` ends", "panics only if…"). One rad2v bug found on the way:
-the sentence splitter split inside code spans (`λ x. T-Clone`), so 3 of Gemini's 5 features were
-first rejected as "no id cited"; fixed (`sentences()` masks code spans), then 5/5 accepted. [V]
+What was done: one CSS transform moves the drawing; a selection touches only elements whose state
+changed; hidden and off-screen floors catch up later; detail enters the document at its zoom level;
+the glow filter became a wide stroke; the browser skips laying out story text that is off screen; the
+file is embedded as gzip and base64 with a fixed header.
 
-C2: prose uses source names (`Vec::push`, `<Node as Clone>::clone` on a clash), item ids stay in
-facts (`source_names`, tested); the viewer's "Model wording" toggle is off by default, cycles
-through the providers in the file and labels each model-worded sentence; story.py's dead P2
-rendering code is gone (875 → 367 lines); the README says where the keys are. [V]
+- **No target was missed on the median, but the slowest 5% still take over 100 ms** for zoom steps and
+  selections. The likely cause of the zoom peaks is the step that crosses into middle zoom and adds
+  about 2,000 elements [I].
+- P5 unpacks the file after the page's load event (78–90 ms), so the table uses the moment the map is
+  drawn. P4 drew before its load event.
 
-## 9. Format changes
+## 7. ad2v plug-in
 
-`rad2v/0.2` ([docs/FORMAT.md](docs/FORMAT.md), [schema/rad2v-v0.2.schema.json](schema/rad2v-v0.2.schema.json);
-0.1's schema kept): each function row gains `module` (the Rattle module path, empty at the
-crate root), which the map uses for its zones; `name` is now the source name; the `model` section
-may hold `failures` (attempt, error) and `failed`; `prose_checks` is reserved for P5 and stays
-empty. Nothing else changed: the map reads only what 0.1 already held plus `module`. Sizes:
-cat.rad2v 105,032, vec.rad2v 287,254, compress.rad2v 147,586 bytes. [V]
+Plug-in 0.2.0 no longer emits branches; loops stay as rings. With `ad2v==0.7.0` [V]: cat 10 nodes, 12
+edges, 1 workflow (P4: 12, 14, 1); vec 30 nodes, 40 edges, 7 workflows (P4: 32, 42, 7); id stability
+10 and 30 ids, 0 lost. `examples/ad2v/*.ad2v` and [docs/AD2V-BRIDGE.md](docs/AD2V-BRIDGE.md) are
+updated. The four ad2v pictures were not retaken, so they still show P4's files.
 
-## 10. LLM
+## 8. What still looks rough
 
-| Provider | Model | Calls | Tokens in / out | Cost |
+1. The default middle view (×1.4, centered on the selection) pushes part of the building out of the
+   pane: in cat, `write_all` is cut at the left and the machines are below the edge.
+2. The glyph strip counts differently from the room. `main` in cat says "5 steps", because the strip
+   counts the two `match` arms, while the room draws 3 marks. Both come from the file.
+3. Floor names can sit on top of rooms or pillars ("LEVEL 2 · PARTS" over `write_all`).
+4. In vec at middle zoom, processes and promises overlap the rooms behind them; the picture is dense.
+5. Many labels are hidden on the stress file: 361 hidden and 99 shown at middle.
+6. Pillars and neighboring rooms show through at near zoom.
+7. Notes longer than three lines are still cut (3 of 8 in cat, 4 of 9 in zlib).
+8. Process map text gets small when a wide map is scaled to a narrow column.
+9. In zlib, one machine's name is an id path, `vec-zeroed-impl-Vec-T-zeroed`, not a source name.
+
+## 9. LLM calls and cost
+
+| | Calls | From cache | Actual, USD | Worst case, USD |
 |---|---|---|---|---|
-| anthropic | `claude-haiku-4-5` | 1 (vec) | 1,181 / 192 | $0.002141 |
-| google | `gemini-3.8-flash` | 1 answered (vec) after 2 failed attempts (HTTP 503); 1 probe (503) | 1,139 / 298 | $0.001972 |
-| vertex | `gemini-3.8-flash` | 1 probe (HTTP 403, API disabled) | 0 | $0 |
+| P5, Anthropic | 0 | 1 answer (vec) | 0.000000 | 0.000000 |
+| P5, Google | 0 | 1 answer (vec) | 0.000000 | 0.000000 |
+| P4, for comparison (its report) | | | 0.004113 | ≤ 0.036 |
 
-Recorded total **$0.004113**. rad2v counts each failed attempt at its worst case (1,139 input +
-4,000 output tokens at $0.75 / $3.75 per M ≈ $0.0158), so its budget ledger shows ≤ $0.036 [I: a
-503 is very likely not billed]. Well under the 1 USD cap. Verdicts: anthropic 5/5 accepted,
-google 5/5 accepted. Prices: the constants in `rad2v/llm.py`, with URLs and the date read.
+No API key was in the environment during the rebuild [V]. cat and zlib have nothing for a model to
+word. Runs with `--llm` now print this ledger. The budget is still enforced on the worst case; tests
+cover both columns and the cap.
 
-## 11. On disk outside the repo
+## 10. On disk
 
-| Path | Size | Why it stays |
+| Where | Size | What |
 |---|---|---|
-| `../rattle-src` | git pack 155.68 MiB (P3's measure; the working tree was not measured, `du` did not finish) | Rattle clone at the pinned commit, read as data; needed by every build |
-| `../rattle-evidence/p1-2026-12-21` | 11 MB | P1 evidence, input of `--evidence` |
-| `out/` in the repo (gitignored) | 316 MB | P0–P2 corpus outputs and `out/llm_cache` (42 files) |
-| session scratchpad | 0 files | emptied: ad2v virtualenv (32 MB), stress file and page (19 MB), `.ad2v` and `.rad2v` copies, screenshots drafts, probe and gate outputs, scripts |
+| `out/` (gitignored) | 316 MB | earlier phases' outputs and the LLM cache (42 files); P5 added nothing |
+| `docs/img/` | 7.0 MB (P4: 6.9 MB) | twelve map pictures left, but the six pairs add 4.1 MB |
+| `../rattle-src`, `../rattle-evidence` | not measured this session [N] | the pinned clone and P1's evidence, unchanged |
+| Session scratch folder | 0 | emptied |
 
-Nothing else was added outside the repo. [V]
+## 11. Git
 
-## 12. Git
+One commit on `main`, on top of `f7f79a1`, message "P5: map polish …". A file cannot hold the hash of
+its own commit, so the hash and the push result are in the session's closing message. The staged diff
+is scanned for key patterns and for the two key values before the commit.
 
-One commit on `main`, on top of `a766c77`, with the message "P4: the isometric map, the ad2v
-bridge, and the move to Gemini 3.8 Flash". Its hash and the push result are given in the
-session's closing message, since this file is inside that commit. The staged diff, `out/`,
-`reports/`, `examples/` and `docs/` are scanned for key prefixes and for the two key values
-before committing. [V]
+The version is 0.5.0. The viz format is unchanged (`rad2v/0.2`, schema untouched). In the examples'
+`.rad2v` and `STORY*.md` files only the version string changed [V].
 
-## 13. Questions for steering
+## 12. Questions for steering
 
-1. **Vertex.** The owner's Google key is a Gemini API key; the Vertex API is not enabled in project
-   76809225462, so the `vertex` provider is written and unit-tested but never called for real.
-   Leave it so, or enable the API in a later phase (a GCP change, so the owner's call)? Google's
-   express-mode table also did not list 3.8 Flash when read.
-2. **History that names older Gemini models**: `reports/` (6 files) and the P3 canon tables
-   `tests/canon/*.md` (4 lines, the P3 column's model). Keep them as history (my choice), or
-   rewrite the canon tables with P4's output?
-3. **Vertex's model page** lists default sampling values (temperature 1.0 …) while the
-   generateContent reference says 3.6 Flash and later ignore them. rad2v sends none either way;
-   flagging the discrepancy only.
-4. **`fan_out` in the ad2v plugin.** A branch is mapped to ad2v's `fan_out` (its only diamond),
-   which ad2v reads as parallel calls and flags as a risk. Keep it for the picture, or drop
-   branches from the plugin until ad2v has a branch kind?
-5. **Stress-file speed.** Selection takes about 220 ms on 8,727 elements. Worth a P5 item
-   (update only changed elements, or cull far floors), or acceptable?
-6. **Screenshots in git.** The 18 map screenshots add 6.0 MB to `docs/img/`. Keep them all, or
-   keep a few and regenerate the rest on demand with `python -m tests.iso_gates shots`?
-7. **Gemini's 503s.** 3 of the 4 requests to the Gemini API this session answered 503 "high demand". The
-   retries handled it; should the budget ledger count failed attempts at zero instead of the
-   worst case (it now over-states spend by up to $0.016 per failure)?
+1. **Default middle view.** Keep ×1.4 centered on the selection, or shift it so more of the building
+   stays in the pane (§8.1)?
+2. **Step count.** Should the glyph strip count what the room draws (3), or keep counting arms (5)?
+   I left P4's number, since the prompt said not to change what is said.
+3. **Before/after pairs.** Keep the 4.1 MB in git after the owner has judged them, or remove them in
+   P6? They stay in history either way.
+4. **Slowest 5%.** Is over 100 ms acceptable on the stress file, or should detail enter in slices?
+5. **Schema text.** The description of `prose_checks` in the schema still says "Reserved for P5"; I
+   left it because the format did not change. `docs/FORMAT.md` now says P6. Correct it in P6?
 
-## 14. Proposed P5 scope
+## 13. Proposed P6 scope
 
-- The claim-label check on model prose (`prose_checks`), as deferred from P3/P4.
-- The diagnostic catalog from the compiler's source, so failures name their kind.
-- Map speed on large projects: update only changed elements; cull hidden floors.
-- Map polish seen in the screenshots: label collisions at middle zoom, the right column's
-  stepper cut-off.
-- Optionally: a branch kind and a proof-status dimension proposed to ad2v (their decision).
+- The claim-label check on model prose, filling `prose_checks`.
+- The diagnostic catalog from the compiler's source, so a failure names its kind.
+- Small map fixes, if the owner's review asks for them: the default middle view, one step count,
+  source names for library machines.

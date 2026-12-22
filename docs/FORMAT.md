@@ -52,7 +52,7 @@ Facts are numbered per prefix in order of first use, and sorted by the prefix or
 | `insights.findings` | Process | findings for "Where to look": ambiguous calls, author-only features, opaque steps |
 | `renderings.units` | Pack | each sentence (`text`) or table row (`cells`) once, with its fact `ids`, the map `steps` and diagram `nodes` it lights up, its wording `source`, and the feature it renders (`label`) |
 | `renderings.documents` | Pack | the story's sections (`topdown`, `parts`, `proof`, `look`, `howto`, `definitions`) as ordered blocks: `h` (heading), `li`, `p`, `code`, `table` (with `cols` and unit ids in `rows`) |
-| `prose_checks` | | reserved for P5's claim-label check on model prose; empty in 0.2 |
+| `prose_checks` | | reserved for P6's claim-label check on model prose; empty in 0.2 |
 | `model` | optional | model wording by provider (see below) |
 
 A reader must ignore keys it does not know inside objects; the schema allows them so later
@@ -96,7 +96,7 @@ fixed order with no randomness.
 - `model.<provider>.failures` and `model.<provider>.failed`: new, optional.
 - The ambiguous-call fact's text says "all in the fact's `options`" (0.1 pointed to the retired
   `story.json`).
-- `prose_checks` stays empty (the check is P5).
+- `prose_checks` stays empty (the check is P6).
 
 ### 0.1 (P3)
 

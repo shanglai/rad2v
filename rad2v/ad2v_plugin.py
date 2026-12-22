@@ -12,8 +12,8 @@ no subprocess and write nothing, so the plug-in does not build the viz file: it 
 - each function as a `function` node, under a `module` node per source file (crate and path), in
   the container ad2v's layout assigns to that path;
 - each process's resolved calls as `calls` edges;
-- each loop of a function's control skeleton as a `loop` node, each `if` / `match` as a `fan_out`
-  node (the grammar's ring and diamond), both children of their function;
+- each loop of a function's control skeleton as a `loop` node (the grammar's ring), a child of its
+  function. Branches are not emitted: ad2v has no branch kind, and its `fan_out` means parallel calls;
 - each process as a `cli_command` port on its entry function, with the function's calls in source
   order as workflow events, so ad2v traces a static workflow per process and can replay it.
 
@@ -27,8 +27,7 @@ import json
 
 from ad2v.api import API_VERSION, CodeFacts, Event, ExtractContext, ExtractOutput, Node, content_hash
 
-__version__ = "0.1.0"
-BRANCHES = ("if", "match")
+__version__ = "0.2.0"
 
 
 class RattleExtractor:
@@ -38,12 +37,12 @@ class RattleExtractor:
     languages = ("rattle",)
     file_patterns = ("*.rad2v",)
     rules_files = ()
-    node_kinds = frozenset({"module", "function", "loop", "fan_out", "cli_command"})
+    node_kinds = frozenset({"module", "function", "loop", "cli_command"})
     edge_kinds = frozenset({"calls", "exposes"})
 
     def extract(self, ctx: ExtractContext) -> ExtractOutput:
         facts = CodeFacts()
-        stats = {"files": 0, "functions": 0, "calls": 0, "loops": 0, "branches": 0, "processes": 0}
+        stats = {"files": 0, "functions": 0, "calls": 0, "loops": 0, "processes": 0}
         for file in ctx.files:  # sorted by path
             facts.files_read[file.path] = file.content_hash
             try:
@@ -93,22 +92,21 @@ def read_viz(ctx, data, facts, stats):
         ))
         nodes[fn] = node
         stats["functions"] += 1
-    # Behaviors: loops and branches of each skeleton.
+    # Behaviors: the loops of each skeleton.
     behavior = {}
     for fn, ctl in sorted(data["signals"].get("control", {}).items()):
         if fn not in nodes:
             continue
         for step in ctl["steps"]:
-            if step["kind"] == "loop" or step["kind"] in BRANCHES:
-                kind = "loop" if step["kind"] == "loop" else "fan_out"
+            if step["kind"] == "loop":
                 label = step.get("head") or step.get("text", "")[:60]
                 b = graph.add_node(Node(
-                    "code", kind, label[:80], f"{nodes[fn].qualified_name}#{step['id']}",
+                    "code", "loop", label[:80], f"{nodes[fn].qualified_name}#{step['id']}",
                     parent_id=nodes[fn].id, path=nodes[fn].path, span_start_line=step.get("line"), span_end_line=step.get("line"),
                     content_hash=content_hash(step.get("text", "")), attrs={"rad2v_step": f"{fn}:{step['id']}", "rad2v_kind": step["kind"]},
                 ))
                 behavior[(fn, step["id"])] = b.id
-                stats["loops" if kind == "loop" else "branches"] += 1
+                stats["loops"] += 1
     # Calls: edges for the resolved ones, and workflow events in source order.
     for fn, ctl in sorted(data["signals"].get("control", {}).items()):
         if fn not in nodes:

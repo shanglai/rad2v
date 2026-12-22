@@ -97,7 +97,8 @@ class Browser:
         self.events = []
         self.call("Page.navigate", url=url)
         for _ in range(300):
-            if self.js("document.readyState") == "complete":
+            # The page unpacks its viz file after loading: `rad2vReady` turns true once the file is drawn.
+            if self.js("document.readyState === 'complete' && window.rad2vReady !== false"):
                 break
             time.sleep(0.05)
         return url

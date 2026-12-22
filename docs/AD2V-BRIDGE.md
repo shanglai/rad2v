@@ -33,17 +33,20 @@ under 1 MB.)
 
 It emits, from the viz file alone: a `module` node per source file; a `function` node per function
 (qualified name `rattle:<project>:<crate>:<item id>`, source name as the label); `calls` edges for
-every call whose target is a project function; a `loop` node (ring) per loop step and a `fan_out`
-node (diamond) per `if` / `match`; and one `cli_command` port per process, on its entry function,
-with the entry's calls as workflow events in source order (each with the loops and branches that
+every call whose target is a project function; a `loop` node (ring) per loop step; and one `cli_command` port per process, on its entry function,
+with the entry's calls as workflow events in source order (each with the loops that
 enclose it), so ad2v traces one static workflow per process.
+
+**Changed in P5** (plug-in 0.2.0, owner decision): branches are no longer emitted. P4 mapped each
+`if` / `match` to `fan_out`, which in ad2v means parallel calls and sets a risk flag, so the picture
+said something no fact backs. They return when ad2v has a branch kind.
 
 ## Gates
 
 | Gate | Result | Numbers |
 |---|---|---|
-| B1 | **Pass** | `ad2v extract --extractor rattle` on `fixtures/standalone/cat`: 12 nodes, 14 edges, 1 workflow; on `vec`: 32 nodes, 42 edges, 7 workflows (1 system, 1 container, 4 components, 2 modules, 12 functions, 3 loops, 2 fan_outs, 7 cli_commands). `ad2v validate`: both "conforms to ad2v format 0.7". Conformance kit (`ad2v extractor check rattle --fixture …`): **8 / 8 checks pass** on each (api handshake, runs clean, determinism incl. CRLF+BOM copy, id stability 12 / 32 ids, 0 lost, schema, file access 0 violations, side effects none, declared kinds). |
-| B2 | **Pass** | `ad2v view` served each file on 127.0.0.1; headless Chrome screenshots: `docs/img/ad2v-cat.png` (crate `cat`, `src`, `main.rt`, rooms `main`, `copy`, `write_all`, call arcs), `docs/img/ad2v-vec.png` (crates `app` and `vec` with aggregated call arcs at system zoom). |
+| B1 | **Pass** | `ad2v extract --extractor rattle` on `fixtures/standalone/cat`: 10 nodes, 12 edges, 1 workflow; on `vec`: 30 nodes, 40 edges, 7 workflows (1 system, 1 container, 4 components, 2 modules, 12 functions, 3 loops, 7 cli_commands), rerun in P5 (P4, with branches: 12 / 14 and 32 / 42). `ad2v validate`: both "conforms to ad2v format 0.7". Conformance kit (`ad2v extractor check rattle --fixture …`): **8 / 8 checks pass** on each (api handshake, runs clean, determinism incl. CRLF+BOM copy, id stability 10 / 30 ids, 0 lost, schema, file access 0 violations, side effects none, declared kinds). |
+| B2 | **Pass** (P4; pictures not retaken in P5) | `ad2v view` served each file on 127.0.0.1; headless Chrome screenshots: `docs/img/ad2v-cat.png` (crate `cat`, `src`, `main.rt`, rooms `main`, `copy`, `write_all`, call arcs), `docs/img/ad2v-vec.png` (crates `app` and `vec` with aggregated call arcs at system zoom). |
 | B3 | **Pass** | "Replay a workflow… → main main", detail slider at its finest level, ⏭ four times: cat replays **4/4** steps (port, `main`, `main → copy`, `copy → write_all`; `docs/img/ad2v-cat-replay.png`); vec replays **8** steps (`main`, `Node::new`, `Vec::new`, …; `docs/img/ad2v-vec-replay.png`, at step 4/8). |
 | B4 | **Pass** | The table below covers every fact kind and status of the viz file. |
 | B5 | **Pass** | Two lists below. |
@@ -61,7 +64,7 @@ enclose it), so ad2v traces one static workflow per process.
 | Ambiguous call (61 candidates) | `UnresolvedRef` → node status `needs_review` | lossy (not built) | the candidate list is lost; `needs_review` would be right in spirit |
 | Process (entry point `main`, `pub fn`) | `cli_command` port + static workflow | lossy | a `pub fn` is not a CLI command; the kind is borrowed so ad2v traces a workflow |
 | Loop step | `loop` node (ring) | lossy | its exits (condition, `return`, `?`) are lost |
-| `if` / `match` | `fan_out` node (diamond) | lossy, misleading | `fan_out` means parallel calls in ad2v (and sets a risk flag), not a branch; no branch kind exists |
+| `if` / `match` | none (since P5) | impossible | no branch kind exists; `fan_out`, used in P4, means parallel calls and sets a risk flag |
 | `let … else`, `?` exits, ends, `break` / `continue`, values, bindings, data flow | none | impossible | no node or edge kinds for control steps, ends or values |
 | Contract clause (requires / ensures / io) | spec side (`requirement` + `annotated_as` from the function) | lossy (not built) | spec nodes come from spec roots (Markdown, OpenAPI, Gherkin) that ad2v's core reads; an extractor may emit IR spec kinds, but whether pairing accepts extractor-made spec nodes was not tested in the time box. The clause's logic and its definitions would be text only |
 | Function with no contract | status `none` | lossless in meaning | "no spec coverage applies" is exactly ad2v's `none` |

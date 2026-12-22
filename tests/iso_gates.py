@@ -1,11 +1,18 @@
-"""Gates Q2, Q3, Q5 and Q6 of phase P4 on written pages, in a local headless Chrome.
+"""The browser gates of phases P4 and P5 on written pages, in a local headless Chrome.
 
-    python -m tests.iso_gates shots            # Q2: docs/img/iso-<project>-<level>-<theme>.png (18 files)
-    python -m tests.iso_gates linking          # Q3: link counts between the map and the other panes
-    python -m tests.iso_gates size             # Q5: page sizes, network requests, CSP
-    python -m tests.iso_gates perf PAGE [...]  # Q6: first paint and scripted pan, zoom and select timings
+    python -m tests.iso_gates shots [FOLDER]      # all 18 pictures, iso-<project>-<level>-<theme>.png (default out/img)
+    python -m tests.iso_gates shots --keep        # the six kept in git, into docs/img
+    python -m tests.iso_gates rooms [PROJECT ...] # P5 R1: skeleton marks drawn = derived from the file, text height
+    python -m tests.iso_gates fit [PROJECT ...]   # P5 R2: the building against its pane, 4 rotations, exploded or not
+    python -m tests.iso_gates labels [PROJECT ..] # P5 R3: overlaps, leaders, cut notes, the name and the ring
+    python -m tests.iso_gates column [PROJECT ..] # P5 R4: clipped controls and nodes at four window widths
+    python -m tests.iso_gates linking [PROJECT .] # P4 Q3: link counts between the map and the other panes
+    python -m tests.iso_gates size                # page sizes, network requests, CSP
+    python -m tests.iso_gates perf PAGE [...]     # load, and scripted pan, zoom and select timings; run it alone
 
-It opens only the self-contained `index.html` pages; nothing is fetched. Prints one JSON object.
+It opens only the self-contained `index.html` pages (`RAD2V_STORIES` names another folder of
+them); nothing is fetched. The projects are independent, so they may run at the same time, except
+for `perf`. Prints one JSON object.
 """
 
 import json
@@ -18,24 +25,22 @@ import time
 from . import browser
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-STORIES = os.path.join(ROOT, "examples", "stories")
+STORIES = os.environ.get("RAD2V_STORIES") or os.path.join(ROOT, "examples", "stories")
 PROJECTS = ("cat", "vec", "zlib-compress")
 P3_SIZES = {"cat": 142834, "vec": 328512, "zlib-compress": 185398}
+P4_SIZES = {"cat": 200383, "vec": 382605, "zlib-compress": 242942}
+FILES = {"cat": "cat/cat.rad2v", "vec": "vec/vec.rad2v", "zlib-compress": "zlib-compress/compress.rad2v"}
 LEVELS = ("far", "middle", "near")
+KEPT = ("cat-far-dark", "cat-middle-dark", "cat-near-dark", "cat-middle-light", "vec-middle-dark", "zlib-compress-middle-dark")
+CONTAINERS = {"then", "else", "arm", "block"}
 
-# The main entry's first room is the subject of the middle and near pictures: select it, then zoom
-# toward it until the level the picture names.
-ZOOM_TO = """(async (want) => {
-  const frame = () => new Promise(r => requestAnimationFrame(() => r()));
-  rad2vIso.fit(); await frame();
-  if (want === 'far') return rad2vIso.level().name;
+# The main entry's first room is the subject of the pictures: select it, then go to the level's
+# default view.
+GO = """(async (want) => {
+  const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r())));
   const room = D.insights.tree.processes.map(p => p.entry).find(e => ISO.L.rooms[e]) || Object.keys(ISO.L.rooms)[0];
-  rad2vIso.activate(room); await frame();
-  for (let i = 0; i < 80 && rad2vIso.level().name !== want; i++) {
-    const a = toScreen(anchorOf(room)); rad2vIso.zoomAt(1.12, a[0], a[1]);
-    const b = toScreen(anchorOf(room)); ISO.tx += ISO.W * 0.55 - b[0]; ISO.ty += ISO.H * 0.5 - b[1]; isoCamera();
-  }
-  await frame(); await frame();
+  rad2vIso.activate(room); rad2vIso.go(want); rad2vIso.settle();
+  await frame(); await new Promise(r => setTimeout(r, 400));
   return rad2vIso.level().name;
 })"""
 
@@ -44,31 +49,195 @@ def page(project):
     return os.path.join(STORIES, project, "index.html")
 
 
-def shots(b):
-    out, made = os.path.join(ROOT, "docs", "img"), []
+def shots(b, out, keep=False):
+    os.makedirs(out, exist_ok=True)
+    made = []
     for project in PROJECTS:
         for theme in ("dark", "light"):
+            levels = [it for it in LEVELS if not keep or f"{project}-{it}-{theme}" in KEPT]
+            if not levels:
+                continue
             b.open(page(project), "#light" if theme == "light" else "")
-            for level in LEVELS:
-                got = b.js(f"{ZOOM_TO}('{level}')")
+            for level in levels:
+                got = b.js(f"{GO}('{level}')")
                 target = os.path.join(out, f"iso-{project}-{level}-{theme}.png")
                 b.screenshot(target)
-                made.append({"file": os.path.relpath(target, ROOT).replace("\\", "/"), "level": got,
-                             "bytes": os.path.getsize(target), "errors": len(b.errors())})
-    return {"shots": made, "all_levels_reached": all(it["level"] in it["file"] for it in made)}
+                made.append({"file": os.path.basename(target), "level": got, "bytes": os.path.getsize(target), "errors": len(b.errors())})
+    return {"folder": out, "shots": made, "all_levels_reached": all(it["level"] in it["file"] for it in made)}
+
+
+def load_file(project):
+    with open(os.path.join(ROOT, "examples", "stories", FILES[project]), encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def skeletons(data):
+    """Each function's marks, derived from the file alone (docs/ISO-MAP.md)."""
+    io = {f["subject"] for f in data["signals"]["facts"] if f["kind"] == "contract" and f.get("clause_kind", "").endswith(" io")}
+    found = {}
+    for f in data["signals"]["functions"]:
+        ctl = data["signals"]["control"].get(f["id"])
+        steps = [s for s in ctl["steps"] if s["kind"] not in CONTAINERS] if ctl else []
+        if not steps:
+            found[f["id"]] = None
+            continue
+        ids = {s["id"] for s in steps}
+        ends = [e["kind"] in ("try", "panic") for e in ctl.get("ends", []) if e["step"] in ids]
+        found[f["id"]] = {
+            "steps": len(steps), "loops": sum(s["kind"] == "loop" for s in steps),
+            "branches": sum(s["kind"] in ("if", "match") or (s["kind"] == "let" and bool(s.get("children"))) for s in steps),
+            "ends": ends.count(False), "exits": ends.count(True), "calls": sum(len(s.get("calls") or []) for s in steps),
+            "io": int(f["item"] in io or f["io"] == "unconfined"),
+        }
+    return found
+
+
+ROOMS = """(async () => {
+  const marks = (kind) => Object.fromEntries([...document.querySelectorAll('#isoworld [data-iso-kind="' + kind + '"]')].map(e => { const r = e.getBoundingClientRect(); return [e.dataset.fn, {...e.dataset, w: r.width, h: r.height}]; }));
+  const out = {far: {}, middle: {}, near: {}};
+  rad2vIso.fit(); out.far.silhouettes = marks('silhouette'); out.far.miniatures = Object.keys(marks('miniature')).length;
+  rad2vIso.go('middle'); out.middle.miniatures = marks('miniature');
+  for (const fn of [...ISO.L.order, ...ISO.L.unreached]) {
+    rad2vIso.activate(fn); rad2vIso.go('near'); rad2vIso.settle();
+    const texts = [...document.querySelectorAll('#isolabels .steptext')];
+    out.near[fn] = {level: rad2vIso.level().name, steps: document.querySelectorAll('#isoinside [data-iso-kind="step"]').length, texts: texts.length,
+      full: texts.filter(t => !t.querySelector('title') || !t.firstChild.data.endsWith('…')).length,
+      height: texts.length ? Math.min(...texts.map(t => t.getBoundingClientRect().height)) : null, font: texts.length ? Math.min(...texts.map(t => parseFloat(getComputedStyle(t).fontSize))) : null };
+  }
+  return JSON.stringify(out);
+})()"""
+
+
+def rooms(b, projects):
+    found = {}
+    for project in projects:
+        want = skeletons(load_file(project))
+        b.open(page(project))
+        got = json.loads(b.js(ROOMS))
+        far, middle, near = got["far"]["silhouettes"], got["middle"]["miniatures"], got["near"]
+        wrong = [f"{fn}.{k}" for fn, w in want.items() if w for k, v in w.items()
+                 if k != "calls" and int(far[fn][k]) != v or k == "calls" and int(middle[fn]["calls"]) != v]
+        has = {fn for fn, w in want.items() if w}
+        found[project] = {
+            "functions": len(want), "silhouettes_far": len(far), "silhouettes_with_size": sum(it["w"] > 0 for it in far.values()),
+            "miniatures_far": got["far"]["miniatures"], "skeletons_in_file": len(has), "miniatures_middle": len(middle),
+            "wrong_marks": wrong, "near_level": all(it["level"] == "near" for it in near.values()),
+            "near_steps": sum(it["steps"] for it in near.values()), "steps_in_file": sum(w["steps"] for w in want.values() if w),
+            "near_step_texts": sum(it["texts"] for it in near.values()), "near_texts_whole": sum(it["full"] for it in near.values()),
+            "smallest_text_px": min(it["height"] for it in near.values() if it["height"]), "smallest_font_px": min(it["font"] for it in near.values() if it["font"]),
+            "errors": len(b.errors()),
+        }
+        it = found[project]
+        it["pass"] = (len(far) == len(want) == it["silhouettes_with_size"] and set(middle) == has and not wrong and it["miniatures_far"] == 0
+                      and it["near_steps"] == it["steps_in_file"] and it["near_level"] and not it["errors"])
+    return found
+
+
+FIT = """(async () => {
+  const frame = () => new Promise(r => requestAnimationFrame(() => r())), out = [];
+  for (const spread of [false, true]) {
+    if (ISO.explode !== spread) document.getElementById('iso-explode').click();
+    for (let rot = 0; rot < 4; rot++) {
+      while (ISO.rot !== rot) document.getElementById('iso-right').click();
+      document.getElementById('iso-fit').click(); await frame();
+      const pane = document.getElementById('isosvg').getBoundingClientRect(); let box = [1e9, 1e9, -1e9, -1e9];
+      for (const e of document.querySelectorAll('#isoworld [data-iso-kind]')) { const r = e.getBoundingClientRect(); if (!r.width && !r.height) continue; box = [Math.min(box[0], r.left), Math.min(box[1], r.top), Math.max(box[2], r.right), Math.max(box[3], r.bottom)]; }
+      const w = box[2] - box[0], h = box[3] - box[1], short = pane.width < pane.height ? w / pane.width : h / pane.height;
+      out.push({exploded: spread, rotation: rot * 90, width_share: +(w / pane.width).toFixed(3), height_share: +(h / pane.height).toFixed(3), short_side_share: +short.toFixed(3),
+        outside_px: +Math.max(0, pane.left - box[0], pane.top - box[1], box[2] - pane.right, box[3] - pane.bottom).toFixed(1)});
+    }
+  }
+  return JSON.stringify(out);
+})()"""
+
+
+def fit(b, projects):
+    found = {}
+    for project in projects:
+        b.open(page(project))
+        rows = json.loads(b.js(FIT))
+        found[project] = {"views": rows, "pass": all(it["short_side_share"] >= 0.7 and it["outside_px"] == 0 for it in rows), "errors": len(b.errors())}
+    return found
+
+
+LABELS = """(async (every) => {
+  const out = [], entry = D.insights.tree.processes.map(p => p.entry).find(e => ISO.L.rooms[e]);
+  const box = (e) => { const r = e.getBoundingClientRect(), o = document.getElementById('isosvg').getBoundingClientRect(); return [r.left - o.left, r.top - o.top, r.right - o.left, r.bottom - o.top]; };
+  for (let rot = 0; rot < 4; rot++) {
+    while (ISO.rot !== rot) document.getElementById('iso-right').click();
+    for (const fn of every ? Object.keys(ISO.L.rooms) : [entry]) {
+      rad2vIso.activate(fn); rad2vIso.go('middle'); rad2vIso.settle();
+      const texts = [...document.querySelectorAll('#isolabels text')], rects = [...texts, ...document.querySelectorAll('#isoret .glyphs rect, #isonotes .note rect')].map(e => ({ e, q: box(e) }));
+      let overlaps = 0; for (let i = 0; i < rects.length; i++) for (let j = 0; j < i; j++) { const a = rects[i].q, c = rects[j].q; if (a[0] < c[2] && a[2] > c[0] && a[1] < c[3] && a[3] > c[1]) overlaps++; }
+      const t = ISO.trunk, lines = ISO.notes.length ? [ISO.lead, [t.x, t.y0, t.x, t.y1], ...ISO.notes.map(n => [n.x - 10, n.y + n.h / 2, n.x, n.y + n.h / 2])].filter(Boolean) : [];
+      let covered = 0; for (const x of texts) for (const l of lines) if (hitsLine(box(x), l)) covered++;
+      const name = texts.find(x => x.classList.contains('name')), r = ISO.ring; let inside = null;
+      if (name) { const q = box(name), dx = Math.max(q[0] - r.x, 0, r.x - q[2]) / r.rx, dy = Math.max(q[1] - r.y, 0, r.y - q[3]) / r.ry; inside = dx * dx + dy * dy < 1; }
+      out.push({ rot: rot * 90, fn, level: rad2vIso.level().name, labels: texts.length, hidden: ISO.hidden, boxes: rects.length, overlaps, covered, leader: !!ISO.lead,
+        notes: ISO.notes.length, features: (FEATS[fn] || []).length, cut: ISO.notes.filter(n => n.g.dataset.cut === '1').length, cut_without_title: ISO.notes.filter(n => n.g.dataset.cut === '1' && !n.g.querySelector('title')).length,
+        cut_labels_without_title: texts.filter(x => x.firstChild.data.endsWith('…') && !x.querySelector('title')).length, name_shown: !!name, name_in_ring: inside });
+    }
+  }
+  return JSON.stringify(out);
+})"""
+
+
+def labels(b, projects):
+    found = {}
+    for project in projects:
+        b.open(page(project))
+        views, every = json.loads(b.js(LABELS + "(false)")), json.loads(b.js(LABELS + "(true)"))
+        good = lambda it: (it["level"] == "middle" and not (it["overlaps"] or it["covered"] or it["cut_without_title"] or it["cut_labels_without_title"])
+                           and it["name_shown"] and it["name_in_ring"] is False and it["notes"] == it["features"])
+        found[project] = {"default_views": views, "every_room_views": len(every), "every_room_bad": [it for it in every if not good(it)],
+                          "pass": all(map(good, views)), "errors": len(b.errors())}
+    return found
+
+
+COLUMN = """(() => {
+  const inside = (e, p) => { const a = e.getBoundingClientRect(), c = p.getBoundingClientRect(); return a.left >= c.left - .5 && a.right <= c.right + .5 && a.top >= c.top - .5 && a.bottom <= c.bottom + .5; };
+  const view = document.documentElement, right = document.getElementById('right'), out = {controls: 0, controls_out: [], nodes: 0, nodes_out: 0, map_cut: 0, smallest_node_text: 99, scale: []};
+  for (const [sel, pane] of [['#right button, #right .pane h2 > span', right], ['.tools > button:not([hidden]), .tools > label', document.querySelector('header')], ['#isobar button, #isobar select, #isolvl', document.getElementById('iso')], ['#tabs button', document.getElementById('left')]])
+    for (const e of document.querySelectorAll(sel)) { if (e.closest('#fact')) continue; out.controls++; if (!inside(e, pane) || e.getBoundingClientRect().right > innerWidth) out.controls_out.push(e.id || e.textContent); }
+  for (const fn of Object.keys(FUNS)) { selectNode(fn, false);
+    const box = document.getElementById('diagram'); for (const n of box.querySelectorAll('.node')) { out.nodes++; if (!inside(n, box)) out.nodes_out++; }
+    const svg = box.querySelector('svg'); out.scale.push(svg.getBoundingClientRect().width / svg.viewBox.baseVal.width);
+    const m = document.getElementById('map'), w = m.querySelector('svg'); if (w && w.getBoundingClientRect().width > m.clientWidth + .5) out.map_cut++; }
+  out.scale = +Math.min(...out.scale).toFixed(2); out.right = right.getBoundingClientRect().width; out.page_wider = view.scrollWidth > innerWidth; delete out.smallest_node_text;
+  return JSON.stringify(out);
+})()"""
+
+
+def column(b, projects, out=None):
+    found = {}
+    for project in projects:
+        for width in (1280, 1440, 1600, 1920):
+            b.call("Emulation.setDeviceMetricsOverride", width=width, height=1000, deviceScaleFactor=1, mobile=False)
+            b.open(page(project))
+            if out:
+                b.js(f"{GO}('middle')")
+                b.screenshot(os.path.join(out, f"column-{project}-{width}.png"))
+            row = json.loads(b.js(COLUMN))
+            row["errors"] = len(b.errors())
+            row["pass"] = not (row["controls_out"] or row["nodes_out"] or row["page_wider"] or row["errors"])
+            found[f"{project}-{width}"] = row
+    b.call("Emulation.setDeviceMetricsOverride", width=1600, height=1000, deviceScaleFactor=1, mobile=False)
+    return found
 
 
 LINKS = """(() => {
   const out = {rooms: 0, rooms_to_story: 0, rooms_to_diagram: 0, rooms_to_process_map: 0,
                units: 0, units_to_map: 0, nodes: 0, nodes_to_map: 0, walk_steps: 0, walk_marker_moves: 0,
                pillars_to_fact: 0, ghosts_to_fact: 0, steps_inside: 0};
+  // Since P5, ghosts and pipes are in the document from middle zoom, and steps at near zoom.
+  rad2vIso.go('middle');
   for (const fn of Object.keys(FUNS)) {
     if (!ISO.els[fn]) continue;
     out.rooms++; rad2vIso.activate(fn);
     if (document.querySelectorAll('#doc .u.rel').length) out.rooms_to_story++;
     const cur = document.querySelector('#diagram .node.current'); if (cur && cur.dataset.node === fn) out.rooms_to_diagram++;
     if ((document.getElementById('map-title').textContent || '').includes(FUNS[fn].name)) out.rooms_to_process_map++;
-    out.steps_inside += document.querySelectorAll('#isoinside [data-iso-kind="step"]').length;
+    rad2vIso.go('near'); out.steps_inside += document.querySelectorAll('#isoinside [data-iso-kind="step"]').length; rad2vIso.go('middle');
   }
   for (const u of Object.keys(UNITS)) {
     out.units++; selectUnit(u, true);
@@ -97,9 +266,9 @@ LINKS = """(() => {
 })()"""
 
 
-def linking(b):
+def linking(b, projects):
     found = {}
-    for project in PROJECTS:
+    for project in projects:
         b.open(page(project))
         found[project] = json.loads(b.js(LINKS))
         found[project]["errors"] = len(b.errors())
@@ -114,8 +283,8 @@ def size(b):
             html = handle.read()
         b.open(path)
         found[project] = {
-            "bytes": os.path.getsize(path), "p3_bytes": P3_SIZES[project],
-            "growth": os.path.getsize(path) - P3_SIZES[project],
+            "bytes": os.path.getsize(path), "p3_bytes": P3_SIZES[project], "p4_bytes": P4_SIZES[project],
+            "against_p4": os.path.getsize(path) - P4_SIZES[project],
             "csp": re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"', html).group(1),
             "external_refs": len(re.findall(r'(?:src|href)="(?:https?:)?//', html)),
             "requests_besides_page": b.requests()[1:], "errors": len(b.errors()),
@@ -134,6 +303,7 @@ PERF = """(async () => {
   for (const f of fns) out.select.push(await time(() => rad2vIso.activate(f)));
   const paint = performance.getEntriesByType('paint').map(e => [e.name, e.startTime]);
   return JSON.stringify({...out, paint, elements: document.querySelectorAll('#isosvg *').length,
+                         ready: (performance.getEntriesByName('rad2v-ready')[0] || {}).startTime,
                          load: performance.getEntriesByType('navigation')[0].loadEventEnd});
 })()"""
 
@@ -159,7 +329,9 @@ def perf(b, pages):
         found[os.path.basename(os.path.dirname(path)) or path] = {
             "bytes": os.path.getsize(path), "svg_elements": last["elements"],
             "first_contentful_paint_ms": [round(dict(r["paint"]).get("first-contentful-paint", -1)) for r in runs],
-            "load_event_ms": [round(r["load"]) for r in runs], "open_s": [r["open_s"] for r in runs],
+            "load_event_ms": [round(r["load"]) for r in runs],
+            # Since P5 the page unpacks its file after the load event: this is when the map is drawn.
+            "map_drawn_ms": [round(r["ready"]) for r in runs if r.get("ready")], "open_s": [r["open_s"] for r in runs],
             "pan": summary([v for r in runs for v in r["pan"]]), "zoom": summary([v for r in runs for v in r["zoom"]]),
             "select": summary([v for r in runs for v in r["select"]]), "errors": len(b.errors()),
         }
@@ -169,9 +341,14 @@ def perf(b, pages):
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     gate, rest = sys.argv[1], sys.argv[2:]
+    names = [it for it in rest if it in PROJECTS] or list(PROJECTS)
+    folder = next((it for it in rest if it not in PROJECTS and not it.startswith("--")), None)
+    keep = "--keep" in rest
     b = browser.Browser(1600, 1000)
     try:
-        result = {"shots": lambda: shots(b), "linking": lambda: linking(b), "size": lambda: size(b),
+        result = {"shots": lambda: shots(b, os.path.join(ROOT, "docs", "img") if keep else folder or os.path.join(ROOT, "out", "img"), keep),
+                  "rooms": lambda: rooms(b, names), "fit": lambda: fit(b, names), "labels": lambda: labels(b, names),
+                  "column": lambda: column(b, names, folder), "linking": lambda: linking(b, names), "size": lambda: size(b),
                   "perf": lambda: perf(b, [os.path.abspath(p) for p in rest] or [page("vec")])}[gate]()
     finally:
         b.close()

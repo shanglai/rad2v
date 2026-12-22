@@ -1,6 +1,6 @@
 # The story of `cat`
 
-Rendered by rad2v 0.4.0 from the viz file, with feature texts worded by `claude-haiku-4-5` (anthropic) where no template and no author's comment words them: 0 accepted, 0 rejected (shown as original text). Every other line is the same as `STORY.md`. Model-worded lines are labelled.
+Rendered by rad2v 0.5.0 from the viz file, with feature texts worded by `claude-haiku-4-5` (anthropic) where no template and no author's comment words them: 0 accepted, 0 rejected (shown as original text). Every other line is the same as `STORY.md`. Model-worded lines are labelled.
 
 ## 1. The story, top-down
 

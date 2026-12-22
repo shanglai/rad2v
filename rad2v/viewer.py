@@ -20,7 +20,10 @@ highlights and scrolls to the units about it. Next / Previous (buttons, or the a
 selected process's story and its map together. Light and dark themes.
 """
 
+import base64
 import json
+import struct
+import zlib
 
 from . import iso
 
@@ -104,6 +107,8 @@ button[aria-pressed="true"] { background:var(--sel); }
 SCRIPT = r"""
 'use strict';
 let D = null, UNITS = {}, FACTS = {}, FUNS = {}, FEATURES = {}, CTL = {};
+// Indexes from an id to what it names, so that a selection never scans the whole file.
+let ITEMFN = {}, PROCS = {}, FEATS = {}, IOFNS = new Set(), ABOUT = {}, DOCEL = {}, MARKED = { ids: [], els: [] };
 let state = { tab: 'topdown', part: null, fn: null, process: null, unit: null, step: null, walk: [], at: -1 };
 const $ = (id) => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
@@ -152,13 +157,19 @@ function load(data) {
   UNITS = D.renderings.units; FACTS = {}; FUNS = {}; FEATURES = {}; CTL = D.signals.control || {};
   for (const f of D.signals.facts) FACTS[f.id] = f;
   for (const f of D.signals.functions) FUNS[f.id] = f;
-  for (const f of D.insights.features) FEATURES[f.id] = f;
+  ITEMFN = {}; PROCS = {}; FEATS = {}; IOFNS = new Set(); ABOUT = {}; MARKED = { ids: [], els: [] };
+  for (const f of D.signals.functions) ITEMFN[f.item] = f.id;
+  for (const f of D.insights.features) { FEATURES[f.id] = f; (FEATS[f.part] = FEATS[f.part] || []).push(f); }
+  for (const p of D.insights.tree.processes) PROCS[p.id] = p;
+  for (const f of D.signals.facts) if (f.kind === 'contract' && / io$/.test(f.clause_kind || '')) IOFNS.add(f.subject);
+  for (const [id, u] of Object.entries(UNITS)) for (const k of new Set([...(u.steps || []), ...(u.nodes || [])])) (ABOUT[k] = ABOUT[k] || []).push(id);
+  Object.assign(state, { unit: null, step: null, nodeSel: null });
   $('title').textContent = 'rad2v: ' + D.project.title;
   $('sub').textContent = D.format + ' · crates ' + D.project.crates.join(', ') + ' · ' + D.signals.facts.length + ' facts · ' + Object.keys(UNITS).length + ' units';
   const procs = D.insights.tree.processes;
   state.process = procs.length ? procs[0].id : null;
   const first = procs.length ? procs[0].entry : (D.signals.functions[0] || {}).id;
-  selectPart(first, false);
+  setPart(first); drawAll();
   setupModel();
   showTab('topdown');
   isoLoad();
@@ -182,6 +193,7 @@ function showTab(key) {
 function unitEl(id, tag) {
   const u = UNITS[id];
   const node = el(tag, { class: 'u', 'data-u': id, tabindex: '0' });
+  (DOCEL[id] = DOCEL[id] || []).push(node);
   const worded = modelText(u);
   node.append(inline(worded ? worded.text : (u.text || '')));
   if (worded) node.append(el('span', { class: 'src model', title: 'worded by ' + worded.model + '; checked only for citations and contradictions' }, 'model-worded · ' + worded.provider));
@@ -192,8 +204,9 @@ function unitEl(id, tag) {
   return node;
 }
 function renderDoc(key) {
-  const box = $('doc'); box.replaceChildren();
+  const box = $('doc'); box.replaceChildren(); DOCEL = {}; MARKED = { ids: [], els: [] };
   const blocks = (D.renderings.documents[key] || []);
+  box.classList.toggle('long', blocks.length > 600);
   let list = null;
   for (const b of blocks) {
     if (b.t !== 'li') list = null;
@@ -219,6 +232,7 @@ function renderDoc(key) {
       for (const r of b.rows) {
         const u = UNITS[r];
         const tr = el('tr', { class: 'u', 'data-u': r, tabindex: '0' });
+        (DOCEL[r] = DOCEL[r] || []).push(tr);
         u.cells.forEach((c, i) => {
           const td = el('td');
           if (b.cols[i] === 'Basis') td.append(chips(u.ids)); else td.append(inline(String(c)));
@@ -235,14 +249,7 @@ function renderDoc(key) {
 
 // Selection and linking
 
-function unitsAbout(stepKey, nodeKey) {
-  const found = [];
-  for (const [id, u] of Object.entries(UNITS)) {
-    if (stepKey && (u.steps || []).includes(stepKey)) found.push(id);
-    else if (!stepKey && nodeKey && (u.nodes || []).includes(nodeKey)) found.push(id);
-  }
-  return found;
-}
+function unitsAbout(stepKey, nodeKey) { return ABOUT[stepKey || nodeKey] || []; }
 function selectUnit(id, fromText) {
   state.unit = id; state.step = null;
   const u = UNITS[id];
@@ -250,37 +257,37 @@ function selectUnit(id, fromText) {
   const fns = steps.map(s => s.split(':')[0]);
   const nodes = (u.nodes || []).filter(n => FUNS[n]);
   const fn = fns[0] || nodes[nodes.length > 1 && u.nodes[0] === 'SYS' ? 1 : 0] || null;
-  if (fn && fn !== state.fn) selectPart(fn, false);
-  else drawAll();
+  if (fn && fn !== state.fn) setPart(fn);
   markUnits();
+  drawAll();
   const w = state.walk.indexOf(id); if (w >= 0) state.at = w;
   updateStepper();
 }
 function selectStep(key) {
   state.step = key; state.unit = null;
-  drawAll();
   const about = unitsAbout(key, null);
   markUnits(about);
+  drawAll();
   scrollToUnit(about);
 }
 function selectNode(node, scroll) {
-  if (FUNS[node]) { selectPart(node, false); }
+  if (FUNS[node]) setPart(node);
   state.unit = null; state.step = null; state.nodeSel = node;
-  drawAll();
   const about = unitsAbout(null, node);
   markUnits(about);
+  drawAll();
   if (scroll) scrollToUnit(about);
 }
-function selectPart(fn, redraw) {
+function setPart(fn) {
   state.part = fn; state.fn = FUNS[fn] ? fn : null; state.nodeSel = null;
   const procs = D.insights.tree.processes.filter(p => p.parts.includes(fn));
   if (procs.length && !procs.some(p => p.id === state.process)) state.process = procs[0].id;
   buildWalk();
-  drawAll();
 }
+function selectPart(fn) { setPart(fn); drawAll(); }
 function scrollToUnit(ids) {
   for (const id of ids) {
-    const node = $('doc').querySelector('[data-u="' + id + '"]');
+    const node = (DOCEL[id] || [])[0];
     if (node) { node.scrollIntoView({ block: 'nearest' }); return; }
   }
   // Not on this tab: switch to the first tab that has one.
@@ -291,12 +298,12 @@ function scrollToUnit(ids) {
   }
 }
 function markUnits(related) {
+  // Only the sentences marked before and the ones to mark now are touched.
   related = related || (state.unit ? [state.unit] : []);
-  for (const node of $('doc').querySelectorAll('.u')) {
-    node.classList.toggle('sel', node.dataset.u === state.unit);
-    node.classList.toggle('rel', related.includes(node.dataset.u) && node.dataset.u !== state.unit);
-  }
-  const sel = state.unit && $('doc').querySelector('[data-u="' + state.unit + '"]');
+  for (const node of MARKED.els) node.classList.remove('sel', 'rel');
+  MARKED = { ids: related, els: [] };
+  for (const id of new Set(related)) for (const node of DOCEL[id] || []) { node.classList.add(id === state.unit ? 'sel' : 'rel'); MARKED.els.push(node); }
+  const sel = state.unit && (DOCEL[state.unit] || [])[0];
   if (sel) sel.scrollIntoView({ block: 'nearest' });
 }
 function highlighted() {
@@ -389,7 +396,7 @@ function drawDiagram() {
     const seen = new Set();
     if (ctl) for (const c of ctl.calls) {
       const fid = ctl.facts[c.id]; if (!fid) continue;
-      const fact = FACTS[fid]; if (!fact || (fact.target && FUNS[Object.keys(FUNS).find(k => FUNS[k].item === fact.target)])) continue;
+      const fact = FACTS[fid]; if (!fact || (fact.target && ITEMFN[fact.target])) continue;
       const amb = fact.text.includes('(ambiguous');
       const lib = fact.text.includes("the library's");
       if (!amb && !lib) continue;
@@ -399,6 +406,8 @@ function drawDiagram() {
   }
   below.slice(0, 12).forEach((b, i) => { b.tier = 3; b.col = i; nodes.push(b); });
   // Layout: tiers top to bottom, columns left to right.
+  const flat = $('main').classList.contains('two-d');
+  if (!flat) return fitDiagram(box, nodes, path, proc, fn, hl);
   const perTier = {};
   for (const n of nodes) { perTier[n.tier] = (perTier[n.tier] || 0) + 1; }
   const widest = Math.max(...Object.values(perTier));
@@ -423,6 +432,37 @@ function drawDiagram() {
     svg.append(sv('path', { class: 'edge', d: `M${a.x + a.w},${a.y + a.h / 2} L${b.x},${b.y + b.h / 2}`, 'marker-end': 'url(#arr)' })); }
   const cur = at(fn);
   for (const b of nodes.filter(n => n.tier === 3)) link(cur, b, b.cls === 'ambiguous' ? 'amb' : '');
+  for (const n of nodes) drawNode(svg, n, hl);
+  box.append(svg);
+  $('diagram-title').textContent = 'Top-down: ' + (FUNS[fn] ? FUNS[fn].name : D.project.title);
+}
+
+// Beside the isometric map: long rows are folded, and the drawing is scaled down to its pane.
+const DIAGRAM_MIN = 0.45;
+function fitDiagram(box, nodes, path, proc, fn, hl) {
+  const W = 132, H = 28, GX = 26, GY = 34, RY = 16, paneW = Math.max(120, box.clientWidth), paneH = Math.max(80, box.clientHeight);
+  const tiers = [0, 1, 2, 3].map(t => nodes.filter(n => n.tier === t)), most = Math.max(...tiers.map(t => t.length));
+  const sizeFor = (cols) => { let h = 12; for (const t of tiers) if (t.length) { const rows = Math.ceil(t.length / cols); h += rows * H + (rows - 1) * RY + GY; } const w = Math.max(280, Math.min(cols, most) * (W + GX) + GX); return { cols, w, h: h - GY + 12 }; };
+  let best = null;
+  for (let c = 1; c <= most; c++) { const s = sizeFor(c); s.scale = Math.min(1, paneW / s.w, paneH / s.h); if (!best || s.scale > best.scale - 1e-9) best = s; }
+  const scale = Math.max(DIAGRAM_MIN, best.scale), cols = best.cols, width = best.w;
+  let y = 12;
+  for (const t of tiers) { if (!t.length) continue;
+    t.forEach((n, i) => { const row = Math.floor(i / cols), k = i % cols, count = Math.min(cols, t.length - row * cols); n.w = n.kind === 'system' ? Math.min(260, width - 20) : W; n.h = H; n.row = row;
+      n.x = n.kind === 'system' ? (width - n.w) / 2 : (width - ((t.length > cols && n.tier === 3 ? cols : count) * (W + GX) - GX)) / 2 + k * (W + GX); n.y = y + row * (H + RY); });
+    y += (t[t.length - 1].row + 1) * (H + RY) - RY + GY; }
+  const svg = sv('svg', { width: Math.floor(width * scale), height: Math.floor(best.h * scale), viewBox: `0 0 ${width} ${best.h}`, role: 'img', 'aria-label': 'top-down diagram', style: 'margin:0 auto' });
+  svg.append(sv('defs', {}, sv('marker', { id: 'arr', viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 7, markerHeight: 7, orient: 'auto' }, sv('path', { d: 'M0,0 L8,4 L0,8 z', fill: 'currentColor', class: 'callmark' }))));
+  const at = {}; for (const n of nodes) at[n.key] = n;
+  const down = (a, b, cls) => { if (a && b) svg.append(sv('path', { class: 'edge ' + (cls || ''), d: `M${a.x + a.w / 2},${a.y + a.h} C${a.x + a.w / 2},${a.y + a.h + 16} ${b.x + b.w / 2},${b.y - 16} ${b.x + b.w / 2},${b.y}`, 'marker-end': 'url(#arr)' })); };
+  if (proc) down(at.SYS, at['process:' + proc.id]);
+  if (path.length) down(at[proc ? 'process:' + proc.id : 'SYS'], at[path[0]]);
+  for (let i = 1; i < path.length; i++) { const a = at[path[i - 1]], b = at[path[i]];
+    if (a.row === b.row) svg.append(sv('path', { class: 'edge', d: `M${a.x + a.w},${a.y + a.h / 2} L${b.x},${b.y + b.h / 2}`, 'marker-end': 'url(#arr)' })); else down(a, b); }
+  // Folded rows: every edge runs down the gutter beside its column, so none passes behind another node and reads as that node's call.
+  const folded = tiers[3].length > cols, a = at[fn];
+  for (const b of tiers[3]) { const cls = b.cls === 'ambiguous' ? 'amb' : ''; if (!folded || !a) { down(a, b, cls); continue; }
+    svg.append(sv('path', { class: 'edge ' + cls, 'data-to': b.key, d: `M${a.x + a.w / 2},${a.y + a.h}V${a.y + a.h + 14}H${b.x - GX / 2}V${b.y + b.h / 2}H${b.x}`, 'marker-end': 'url(#arr)' })); }
   for (const n of nodes) drawNode(svg, n, hl);
   box.append(svg);
   $('diagram-title').textContent = 'Top-down: ' + (FUNS[fn] ? FUNS[fn].name : D.project.title);
@@ -607,8 +647,12 @@ function drawMap() {
   for (const s of CTL[fn].steps) delete s._m;
   const roots = CTL[fn].steps.filter(s => !s.parent);
   const size = measureSeq(fn, roots);
-  const width = size.w + 120, height = size.h + 70;
-  const svg = sv('svg', { width, height, viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': 'process map of ' + FUNS[fn].name });
+  // Room at the right for the labels of `?` and panic exits; beside the isometric map, only when there are any.
+  const flat = $('main').classList.contains('two-d'), exits = (CTL[fn].ends || []).some(e => e.kind === 'try' || e.kind === 'panic');
+  const width = size.w + (flat || exits ? 120 : 20), height = size.h + 70;
+  // Beside the isometric map it is scaled to its pane's width, down to 42%; past that, drag to pan.
+  const fit = flat ? 1 : Math.max(0.42, Math.min(1, box.clientWidth / width));
+  const svg = sv('svg', { width: Math.floor(width * fit), height: Math.floor(height * fit), viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': 'process map of ' + FUNS[fn].name });
   const defs = sv('defs'); defs.append(sv('marker', { id: 'arr2', viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 6, markerHeight: 6, orient: 'auto' }, sv('path', { d: 'M0,0 L8,4 L0,8 z', class: 'callmark' })));
   svg.append(defs);
   svg.append(sv('rect', { x: 10 + size.w / 2 - 40, y: 6, width: 80, height: 18, rx: 9, fill: 'none', stroke: 'currentColor', class: 'edge' }));
@@ -648,6 +692,7 @@ function setLayout(mode) {
   $('twod').setAttribute('aria-pressed', String(mode === '2d'));
   $('rightcol').hidden = mode === '2d';
   $('rightcol').setAttribute('aria-pressed', String(!m.classList.contains('nocol')));
+  if (D) drawAll();
 }
 // Model wording: off by default; shown labelled, per provider, only when the file has a model section.
 function setupModel() {
@@ -675,22 +720,48 @@ function setTheme(dark) {
   document.documentElement.classList.toggle('dark', dark);
   $('theme').textContent = dark ? 'Light theme' : 'Dark theme';
 }
+// The right column: drag its edge (or focus it and use the arrow keys) to size it; drag a drawing to pan it.
+// The width lives in this variable only, so it lasts as long as the page is open.
+let columnWidth = null;
+function setColumn(w) { columnWidth = Math.round(Math.max(240, Math.min(window.innerWidth * 0.55, w))); $('main').style.setProperty('--rcw', columnWidth + 'px'); }
+function columnSetup() {
+  const bar = $('colsplit'); let from = null;
+  bar.addEventListener('pointerdown', (ev) => { bar.setPointerCapture(ev.pointerId); from = { x: ev.clientX, w: $('right').getBoundingClientRect().width }; bar.classList.add('dragging'); ev.preventDefault(); });
+  bar.addEventListener('pointermove', (ev) => { if (from) setColumn(from.w + from.x - ev.clientX); });
+  const stop = () => { from = null; bar.classList.remove('dragging'); };
+  bar.addEventListener('pointerup', stop); bar.addEventListener('pointercancel', stop);
+  bar.addEventListener('keydown', (ev) => { const d = { ArrowLeft: 24, ArrowRight: -24 }[ev.key]; if (d) { setColumn($('right').getBoundingClientRect().width + d); ev.preventDefault(); ev.stopPropagation(); } });
+  let seen = ''; new ResizeObserver(() => { const now = $('diagram').clientWidth + 'x' + $('diagram').clientHeight + 'x' + $('map').clientWidth; if (D && now !== seen && !$('main').classList.contains('two-d')) { seen = now; drawDiagram(); drawMap(); } }).observe($('diagram'));
+  for (const id of ['diagram', 'map']) { const box = $(id); let at = null;
+    box.addEventListener('pointerdown', (ev) => { if (ev.button === 0 && !$('main').classList.contains('two-d')) at = { x: ev.clientX, y: ev.clientY, l: box.scrollLeft, t: box.scrollTop }; });
+    window.addEventListener('pointermove', (ev) => { if (!at) return; const dx = ev.clientX - at.x, dy = ev.clientY - at.y; if (Math.abs(dx) + Math.abs(dy) > 4) { at.moved = true; box.classList.add('dragging'); } if (at.moved) { box.scrollLeft = at.l - dx; box.scrollTop = at.t - dy; } });
+    window.addEventListener('pointerup', () => { if (at && at.moved) { const stopClick = (ev) => { ev.stopPropagation(); }; box.addEventListener('click', stopClick, { capture: true, once: true }); setTimeout(() => box.removeEventListener('click', stopClick, { capture: true }), 0); } at = null; box.classList.remove('dragging'); }); }
+}
+async function gunzip(bytes) {
+  if (typeof DecompressionStream === 'undefined') throw new Error('this browser cannot read gzip (it has no DecompressionStream); use a current browser');
+  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+}
 async function readFile(file) {
   let bytes = new Uint8Array(await file.arrayBuffer());
-  if (bytes[0] === 0x1f && bytes[1] === 0x8b && typeof DecompressionStream !== 'undefined') {
-    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-    bytes = new Uint8Array(await new Response(stream).arrayBuffer());
-  }
+  if (bytes[0] === 0x1f && bytes[1] === 0x8b) bytes = await gunzip(bytes);
   const data = JSON.parse(new TextDecoder().decode(bytes));
   if (!String(data.format || '').startsWith('rad2v/')) throw new Error('not a rad2v viz file');
   load(data);
 }
-function setup() {
+// The embedded viz file: JSON as text, or its gzip bytes in base64 when that makes the page smaller.
+async function embedded() {
+  const text = $('data').textContent.trim(); if (!text) return null;
+  if ($('data').dataset.encoding !== 'gzip-base64') return JSON.parse(text);
+  const raw = atob(text), bytes = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  return JSON.parse(new TextDecoder().decode(await gunzip(bytes)));
+}
+window.rad2vReady = false;  // For checks: true once the file is drawn.
+async function setup() {
   buildTabs();
   // `#dark`, `#walk=6`, or both: `#dark&walk=6` (the walk opens on its sixth step).
   const hash = new Map(location.hash.slice(1).split('&').filter(Boolean).map(p => p.split('=')));
   setTheme(!hash.has('light'));
-  isoSetup();
+  isoSetup(); columnSetup();
   setLayout(hash.has('2d') ? '2d' : 'iso');
   $('twod').addEventListener('click', () => setLayout($('main').classList.contains('two-d') ? 'iso' : '2d'));
   $('rightcol').addEventListener('click', () => { const m = $('main'); m.classList.toggle('nocol'); $('rightcol').setAttribute('aria-pressed', String(!m.classList.contains('nocol'))); });
@@ -711,25 +782,36 @@ function setup() {
   window.addEventListener('dragleave', (ev) => { if (ev.target === $('drop')) $('drop').classList.remove('open'); });
   window.addEventListener('drop', (ev) => { ev.preventDefault(); $('drop').classList.remove('open');
     const f = ev.dataTransfer.files[0]; if (f) readFile(f).catch(e => alert(e.message)); });
-  const embedded = $('data').textContent.trim();
-  if (embedded) {
-    load(JSON.parse(embedded));
+  const data = await embedded();
+  if (data) {
+    load(data);
     for (let n = Number(hash.get('walk') || 0); n > 0; n--) walkTo(1);
   }
   else { $('doc').append(el('p', {}, 'Open a .rad2v file (button above, or drop it on the page).')); }
+  window.rad2vReady = true; performance.mark('rad2v-ready');
 }
 """
+
+
+def gzip_bytes(raw):
+    """Gzip with a fixed header (no name, no time, unknown OS), so the same bytes give the same bytes."""
+    deflate = zlib.compressobj(9, zlib.DEFLATED, -zlib.MAX_WBITS, 9)
+    body = deflate.compress(raw) + deflate.flush()
+    return b"\x1f\x8b\x08\0\0\0\0\0\x02\xff" + body + struct.pack("<II", zlib.crc32(raw), len(raw) & 0xFFFFFFFF)
 
 
 def page(data):
     """The viewer with a viz file embedded, as text; `data` None gives the empty viewer that opens
     a file. The same data gives the same bytes."""
-    embedded = ""
+    embedded, encoding = "", ""
     title = "viewer"
     if data is not None:
         embedded = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         # Inside <script>, `</` could end the element; `<!--` could start a comment.
-        embedded = embedded.replace("</", "<\\/").replace("<!--", "<\\!--")
+        plain = embedded.replace("</", "<\\/").replace("<!--", "<\\!--")
+        packed = base64.b64encode(gzip_bytes(embedded.encode("utf-8"))).decode("ascii")
+        smaller = len(packed) < len(plain.encode("utf-8"))
+        embedded, encoding = (packed, " data-encoding=\"gzip-base64\"") if smaller else (plain, "")
         title = data["project"]["title"]
     return (
         "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
@@ -745,13 +827,13 @@ def page(data):
         "<button id=\"theme\" type=\"button\">Dark theme</button></div></header>\n"
         "<main id=\"main\" class=\"iso\"><section id=\"left\" aria-label=\"Story and parts\"><div id=\"tabs\" role=\"tablist\"></div><div id=\"doc\"></div></section>"
         + iso.section() +
-        "<section id=\"right\"><div class=\"pane\"><h2><span id=\"diagram-title\">Top-down</span></h2><div class=\"canvas\" id=\"diagram\"></div></div>"
+        "<section id=\"right\"><div id=\"colsplit\" role=\"separator\" aria-orientation=\"vertical\" tabindex=\"0\" aria-label=\"Width of the diagrams column\" title=\"Drag to resize\"></div><div class=\"pane\"><h2><span id=\"diagram-title\">Top-down</span></h2><div class=\"canvas\" id=\"diagram\"></div></div>"
         "<div class=\"pane\"><h2><span id=\"map-title\">Process map</span><span id=\"stepper\"><button id=\"prev\" type=\"button\" title=\"Previous (←)\">◀ Previous</button>"
         "<span id=\"where\"></span><button id=\"next\" type=\"button\" title=\"Next (→)\">Next ▶</button></span></h2>"
         "<div class=\"canvas\" id=\"map\"></div><div id=\"fact\" role=\"dialog\" aria-label=\"fact\"></div></div></section></main>\n"
         "<div id=\"drop\">Drop a .rad2v file to open it</div>\n"
-        f"<script type=\"application/json\" id=\"data\">{embedded}</script>\n"
-        f"<script>{SCRIPT}{iso.SCRIPT}\nsetup();</script>\n</body>\n</html>\n"
+        f"<script type=\"application/json\" id=\"data\"{encoding}>{embedded}</script>\n"
+        f"<script>{SCRIPT}{iso.SCRIPT}\nsetup().catch(e => {{ $('doc').textContent = 'rad2v could not open its viz file: ' + e.message; throw e; }});</script>\n</body>\n</html>\n"
     )
 
 

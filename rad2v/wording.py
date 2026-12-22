@@ -328,6 +328,7 @@ def model_features(pack, provider, cache, budget):
     """
     slots = [f for f in pack.features if f.get("model_slot")]
     client = llm.Client(provider, cache or "out/llm_cache", budget, max_output=4000)
+    model_features.clients.append(client)
     section = {"provider": provider, "model": client.model, "asked": len(slots), "features": {},
                "usage": {}, "usd": 0.0, "cached": False}
     if not slots:
@@ -428,12 +429,15 @@ def lint_pack(data, provider=None):
     return found
 
 
+model_features.clients = []
+
+
 def model_sections(pack, providers, cache, budget):
     """`model_features` for each provider; a provider that fails (network, quota, budget) is left
     out and reported once on stderr, so the deterministic file is still written."""
     import sys
     found = {}
-    model_features.failed = {}
+    model_features.failed, model_features.clients = {}, []
     for provider in providers:
         try:
             found[provider] = model_features(pack, provider, cache, budget)
@@ -446,4 +450,6 @@ def model_sections(pack, providers, cache, budget):
                 found[provider] = {"provider": provider, "model": llm.PROVIDERS[provider]["model"], "asked": len(slots),
                                    "features": {it: {"verdict": "missing", "text": "", "ids": []} for it in slots},
                                    "usage": {}, "usd": 0.0, "cached": False, "failed": True, "failures": failures}
+    if model_features.clients:
+        print("rad2v: LLM budget, USD (the budget limits the worst case)\n" + llm.ledger_table([it.ledger() for it in model_features.clients]), file=sys.stderr)
     return found or None

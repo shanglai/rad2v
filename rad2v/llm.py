@@ -20,6 +20,10 @@ A call that fails with HTTP 429, 500, 502, 503 or 504, or times out, is tried ag
 `RETRIES` more times, waiting `BACKOFF` seconds (60 s in all at most). Every attempt is counted
 against the budget at its upper estimate until an answer gives its real usage, and every failure is
 recorded with the answer (`failures`), so a rerun from the cache reports the same.
+
+The ledger (`Client.ledger`) shows two sums side by side: `actual`, the cost of the usage the provider
+reported (nothing for an attempt that failed, since it reported none), and `worst case`, which also
+counts each failed attempt at its upper estimate. The budget is enforced on the worst case.
 """
 
 import hashlib
@@ -117,6 +121,8 @@ class Client:
             self.location = vertex_location()
         self.provider, self.about, self.max_output = provider, prices(provider), max_output
         self.model, self.cache_folder, self.budget = self.about["model"], cache_folder, budget
+        # `spent` is the worst case, which the budget limits; `actual` is what the reported usage cost.
+        self.actual = 0.0
         self.spent, self.calls, self.cached, self.attempts = 0.0, 0, 0, 0
         self.failures, self.sleep = [], sleep
         self.tokens = {"input": 0, "output": 0, "cache_write": 0, "cache_read": 0}
@@ -160,6 +166,7 @@ class Client:
                 self.sleep(BACKOFF[attempt - 1])
                 waited += BACKOFF[attempt - 1]
         self.spent += self.cost(usage)
+        self.actual += self.cost(usage)
         self.calls += 1
         for name in self.tokens:
             self.tokens[name] += usage.get(name, 0)
@@ -167,6 +174,10 @@ class Client:
             json.dump({"model": self.model, "text": text, "usage": usage, "failures": self.failures},
                       file, ensure_ascii=False, indent=1)
         return text, usage, False
+
+    def ledger(self):
+        return {"provider": self.provider, "model": self.model, "calls": self.calls, "cached": self.cached,
+                "attempts": self.attempts, "actual": round(self.actual, 6), "worst_case": round(self.spent, 6), "budget": self.budget}
 
     def cost(self, usage):
         about = self.about
@@ -245,6 +256,13 @@ class Client:
             "output": usage.get("candidatesTokenCount", 0) + usage.get("thoughtsTokenCount", 0),
             "cache_write": 0, "cache_read": cached, "stop": candidate.get("finishReason"),
         }
+
+
+def ledger_table(rows):
+    """The budget ledger as text: actual spend and the worst case side by side, in USD."""
+    lines = [f"{'provider':<10} {'calls':>5} {'cached':>6} {'attempts':>8} {'actual':>10} {'worst case':>10} {'budget':>8}"]
+    lines += [f"{r['provider']:<10} {r['calls']:>5} {r['cached']:>6} {r['attempts']:>8} {r['actual']:>10.6f} {r['worst_case']:>10.6f} {r['budget']:>8.2f}" for r in rows]
+    return "\n".join(lines)
 
 
 # The deterministic check

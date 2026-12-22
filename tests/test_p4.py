@@ -1,4 +1,4 @@
-"""P4: the isometric map, source names, format 0.2, Gemini 3.8 Flash on two providers.
+"""P4 (map checks updated in P5, which draws detail by zoom level): the isometric map, source names, format 0.2, Gemini 3.8 Flash on two providers.
 
 The browser checks (Q1 counts, Q3 linking, Q4 positions) need a local Chrome and `websocket-client`
 (`tests/browser.py`); they are skipped without them. They read the committed example stories.
@@ -26,7 +26,11 @@ EXAMPLES = {"cat": "cat/cat.rad2v", "vec": "vec/vec.rad2v", "zlib-compress": "zl
 CONTAINERS = {"then", "else", "arm", "block"}
 
 
-def iso_expected(data, selected=None):
+# Detail P5 leaves out of the document until its zoom level is reached.
+FROM_MIDDLE = ("module", "pipe", "ghost", "libpipe", "miniature")
+
+
+def iso_expected(data, level="near", selected=None):
     """What the isometric map must draw for a file, derived here independently of the page: one
     element per fact or tree entry, by the mapping in docs/ISO-MAP.md."""
     funcs = {f["id"]: f for f in data["signals"]["functions"]}
@@ -55,9 +59,13 @@ def iso_expected(data, selected=None):
         "promise": sum(1 for p in processes for t in data["insights"]["features"] if t["part"] == p["entry"] and t["group"] == "promises"),
         "machine": len({leaf["name"] for leaf in leaves}),
         "libpipe": len({(leaf["from"], leaf["name"]) for leaf in leaves if leaf["from"] in funcs}),
-        "ghost": ghosts,
+        "ghost": ghosts, "silhouette": len(funcs),
+        "miniature": sum(any(s["kind"] not in CONTAINERS for s in c["steps"]) for f, c in data["signals"]["control"].items() if f in funcs),
     }
-    if selected and selected in rooms and selected in data["signals"]["control"]:
+    if level == "far":
+        for kind in FROM_MIDDLE:
+            del counts[kind]
+    if level == "near" and selected and selected in rooms and selected in data["signals"]["control"]:
         counts["step"] = sum(1 for s in data["signals"]["control"][selected]["steps"] if s["kind"] not in CONTAINERS)
     return {k: v for k, v in counts.items() if v}
 
@@ -228,9 +236,13 @@ class IsoInBrowser(unittest.TestCase):
         for name in EXAMPLES:
             with self.subTest(name):
                 data = self.open(name)
-                drawn = json.loads(self.b.js(COUNT_JS))
+                self.b.js("rad2vIso.activate(D.insights.tree.processes.map(p => p.entry).find(e => ISO.L.rooms[e]))")
                 selected = self.b.js("state.fn")
-                self.assertEqual(drawn, iso_expected(data, selected))
+                for level in ("far", "middle", "near"):
+                    self.b.js("rad2vIso.fit()" if level == "far" else f"rad2vIso.go('{level}')")
+                    self.b.js("rad2vIso.settle()")
+                    self.assertEqual(self.b.js("rad2vIso.level().name"), level)
+                    self.assertEqual(json.loads(self.b.js(COUNT_JS)), iso_expected(data, level, selected), level)
                 self.assertEqual(self.b.errors(), [])
                 self.assertEqual(self.b.requests()[1:], [])
 

@@ -8,7 +8,7 @@ self-contained page (Content-Security-Policy `default-src 'none'`, no library, n
 It draws **only what the viz file holds**. Every element carries `data-iso-kind` and a key
 (`data-k`) that names the fact, function or tree entry it stands for, and
 `tests/test_p4.py` (gate Q1) derives the count of each kind from the file on its own and
-compares it with what the page drew.
+compares it, at each zoom level, with what the page drew.
 
 ## Mapping: what each shape is
 
@@ -29,21 +29,27 @@ compares it with what the page drew.
 | Dashed pipe down to a machine | `libpipe` | `libpipe:<from>><name>` | distinct `(from, name)` of the leaves | as said |
 | Foundation: a pillar per function | `pillar` | `pillar:<F>` | `signals.functions[].status` and its status fact | = functions |
 | Inside the selected room (near zoom): a step | `step` | `<F>:s<n>` | `signals.control[F].steps`, containers left out | non-container steps |
+| Marks on a room or cube, every level | `silhouette` | the function | `signals.control[F]` (steps, ends) and its IO facts | = functions |
+| The same marks with calls and loop circuits, from middle zoom | `miniature` | the function | the same, plus each step's `calls` | functions with a skeleton |
 | Leader notes at the right margin | `note` | the feature id | the selected function's `insights.features` | (overlay, not counted) |
 
 Counts on the committed examples (drawn = derived, gate Q1):
 
-| | slab | floor | pillar | room | cube | crate | module | process | shaft | pipe | promise | machine | libpipe | ghost |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| cat | 1 | 4 | 3 | 3 | 0 | 1 | 1 | 1 | 1 | 2 | 2 | 2 | 2 | 3 |
-| vec | 1 | 4 | 12 | 8 | 4 | 2 | 2 | 7 | 7 | 2 | 9 | 3 | 3 | 28 |
-| zlib compress | 1 | 4 | 3 | 3 | 0 | 1 | 1 | 1 | 1 | 2 | 2 | 6 | 6 | 4 |
-| stress (`ray_tracer/scenes`) | 1 | 4 | 216 | 198 | 18 | 1 | 34 | 126 | 126 | 718 | 126 | 2 | 6 | 642 |
+| | slab | floor | pillar | room | cube | crate | module | process | shaft | pipe | promise | machine | libpipe | ghost | silhouette | miniature |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| cat | 1 | 4 | 3 | 3 | 0 | 1 | 1 | 1 | 1 | 2 | 2 | 2 | 2 | 3 | 3 | 3 |
+| vec | 1 | 4 | 12 | 8 | 4 | 2 | 2 | 7 | 7 | 2 | 9 | 3 | 3 | 28 | 12 | 12 |
+| zlib compress | 1 | 4 | 3 | 3 | 0 | 1 | 1 | 1 | 1 | 2 | 2 | 6 | 6 | 4 | 3 | 3 |
+| stress (`ray_tracer/scenes`) | 1 | 4 | 216 | 198 | 18 | 1 | 34 | 126 | 126 | 718 | 126 | 2 | 6 | 642 | 216 | 216 |
+
+Modules, pipes, ghosts, libpipes and miniatures are in the document from middle zoom on, steps at
+near zoom only; at far zoom they are absent, and the counts above hold once their level is shown.
 
 ## Channels
 
 - **Shape is kind**: prism = process, room = function, drum = library function, box =
-  dependency function, ring = loop, diamond = branch, triangle outlet = an end, dot = a call.
+  dependency function; inside a room, bar = step, ring = loop, diamond = branch, triangle = an
+  end, red tick = a `?` or panic exit, dot = a call, bright door in the wall = it does IO.
 - **Line style is status**: solid = `verdict`; dotted = `not-run`; dashed = `assumed`, or not
   known statically (ghosts, ambiguous calls); a broken pillar = `build-failed` or another
   failure.
@@ -52,18 +58,60 @@ Counts on the committed examples (drawn = derived, gate Q1):
 - **Color** separates only the four fact kinds (derived, contract, status, author's comment) and
   the selection. Nothing is told by color alone: every colored note also names its kind in text.
 
-## Zoom levels (semantic zoom)
+## Rooms show their insides, by zoom level
 
-The level follows the scale `k` against the fit scale (`k_fit`) and a room's size on screen; between levels the extra layers fade in; the toolbar
-shows it (`FAR`, `MIDDLE`, `NEAR`) with the scale.
+A room's lid is its function's control skeleton. The marks keep their places at every level, so
+zooming in adds to the same drawing. The line through them is the belt: steps in source order.
+
+| Mark | Fact | From |
+|---|---|---|
+| Bar | a step (`let`, call, expression) | far |
+| Ring | a loop | far |
+| Diamond | an `if`, `match` or `let … else` | far |
+| Triangle | an end (a return or the final value) | far |
+| Red tick | a `?` or panic exit on a step | far |
+| Dashed mark | an `opaque` step | far |
+| Bright door in the wall | the function has an `io` clause, or its IO is `unconfined` | far |
+| Dashed square | no body read | far |
+| Dot | a call | middle |
+| Dashed line around steps, with a tick | a loop's circuit, and where it leaves | middle |
+| Words beside a mark | a branch's condition, a call, an end's value | near, selected room only |
+
+The level follows the scale `k` against the fit scale (`k_fit`); the toolbar shows it.
 
 | Level | When | Shown |
 |---|---|---|
-| far | the whole building fits | floors, zones, processes, pillars, machines; rooms faint; floor names |
-| middle | `k / k_fit` past 1.375 (fades in from 1.15) | room names, prisms and shafts named, pipes, ghosts, crate and module labels, the selection's glyph strips and leader notes |
-| near | a room's side, 56 units, at least 225 px on screen (`k` ≥ about 4) | the selected room's control skeleton: steps in order on a belt, loops with their circuit and exit, branches, ends, `?` and panic exits |
+| far | `k / k_fit` < 1.3; Fit gives ×1.0 | floors, prisms, shafts, pillars, machines, promise tiles with their text where it fits, every room's silhouette; no other text in rooms |
+| middle | from 1.3; the default is ×1.4 | adds module zones, pipes, ghosts, miniatures, names of rooms, prisms and machines, the selection's glyph strips and leader notes |
+| near | `k / k_fit` ≥ 1.9 and a room's side at least 225 px on screen | adds the selected room's full skeleton with its text; the floors above fade |
 
-Text keeps a constant size on screen at any zoom, and lines keep their width.
+Text keeps a constant size on screen (step words 11.5 px, names 10.5 to 12, floor and zone names 10),
+and lines keep their width.
+
+## Layout
+
+Each floor is as large as what stands on it. Fit scales the drawn building, in the current rotation
+and spread, to the pane. The pane's height, or its width, is then at least 70% covered and nothing
+is outside (gate R2).
+
+## Labels
+
+One rule places every label, in a fixed order, with no randomness:
+
+1. Priority: floor names; the selection; the words inside the selected room (conditions, then
+   calls, then the rest) or, at far zoom, the promises; processes; rooms on the selected path;
+   machines on it; other rooms; other machines; promises; zones (crates, modules).
+2. Each label tries, in order: above its element, a little higher, right, left, below (promise
+   tiles and machines start from their own side).
+3. A place is refused if it leaves the pane or meets a label already placed, a note, a glyph strip,
+   the selection ring, the leader or the marker. A name beside or under its room is refused too if
+   it would touch another room. A step's words keep off the other marks while any other place is free.
+4. If the whole text fits nowhere it is shortened, with the full text in its title; if that fits
+   nowhere either it is hidden, and appears on zooming in or selecting. Nothing overlaps.
+
+While you pan, labels move with the picture; they are placed again when it rests. The selection's
+name stands outside its ring. Leaders are one thin line to a trunk at the notes, which have at most
+three lines each; a cut note shows its full text and fact ids on hover, and on keyboard focus.
 
 ## What it does
 
@@ -94,9 +142,36 @@ or a label of one.
 It also draws no per-closure maps, no data flow between rooms (only calls), and no per-function
 proof beyond the status the file records (a verdict is per crate).
 
+## The right column
+
+The top-down diagram wraps its rows (edges then run in the gutters between columns, never behind
+another node) and scales to its pane; the process map scales to the width.
+Both pan by drag. Drag the bar at the column's left edge, or use the arrow keys on it, to change its
+width; the width lasts until the page closes and is stored nowhere.
+
+## Pictures
+
+Six pictures are kept in `docs/img/`, and P4 against P5 in `docs/img/p5-before-after/`. All
+eighteen (three projects, three levels, two themes) are regenerated by:
+
+```powershell
+python -m tests.iso_gates shots out\img
+```
+
+`python -m tests.iso_gates shots --keep` rewrites the six. They need a local Chrome and
+`websocket-client`.
+
 ## Cost
 
-About 55 KB more page than P3 (cat 200,383 bytes against 142,834). On vec (481 SVG elements)
-a pan, zoom step or selection takes 14 to 28 ms (median) in headless Chrome. On the 216-function
-stress file (10 MB page, 8,727 SVG elements) the page loads in about 1.3 s and a pan takes about
-70 ms, a zoom step about 100 ms and a selection about 220 ms: usable, not smooth.
+The page embeds its viz file compressed (gzip, then base64) when that is smaller, and unpacks it
+with the browser's own `DecompressionStream`. Only elements whose state changed are updated; a
+floor that is hidden or off screen catches up when it comes back.
+
+| Headless Chrome, 1600×1000, median | P4 | P5 |
+|---|---|---|
+| cat / vec / zlib page, bytes | 200,383 / 382,605 / 242,942 | 155,986 / 178,794 / 168,919 |
+| Stress page (216 functions), bytes | 10,133,772 | 1,454,853 |
+| Stress: load until the map is drawn | 962 ms | 409 ms |
+| Stress: pan / zoom step / selection | 48.6 / 70.3 / 148.3 ms | 13.9 / 27.7 / 42.3 ms |
+
+Both columns were measured on the same machine on the same day.

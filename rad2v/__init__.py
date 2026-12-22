@@ -1,3 +1,3 @@
 """rad2v: deterministic facts about Rattle crates, read from source without a compiler."""
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
