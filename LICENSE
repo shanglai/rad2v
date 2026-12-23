@@ -1,0 +1,13 @@
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "YOUR NAME" }]
+keywords = ["rattle", "formal-verification", "explainability", "visualization"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development :: Documentation",
+]
+
+[project.urls]
+Homepage = "https://ad2v.dev"
+Repository = "https://github.com/shanglai/rad2v"
