@@ -440,7 +440,12 @@ def lint_pack(data, provider=None):
                 for it in cited:
                     if it.startswith("Q") and it in facts:
                         words = words.replace(facts[it]["original"], "")
-                rejected = lint.check(words, subjects(cited), project, originals)
+                # "what the function `f` returns, by its contract" (template proof.note.twin) names f as the source of a
+                # value. The sentence is about the functions whose clause it words.
+                sources = set(re.findall(r"what the function `([^`]+)` returns(?:, read as `[^`]*`)?, by its contract", words))
+                about = subjects(cited)
+                about = [it for it in about if it["name"] not in sources] or about
+                rejected = lint.check(words, about, project, originals)
                 if all(it.startswith("D") for it in cited):
                     rejected = [r for r in rejected if r[0] != "L1"]
                 for rule, matched, why in rejected:

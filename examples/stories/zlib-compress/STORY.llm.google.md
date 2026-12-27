@@ -9,10 +9,11 @@ Rendered by rad2v 0.6.0 from the viz file, with feature texts worded by `gemini-
 - It promises: after each system call: "At any time: it wrote nothing yet, or it read all and wrote the start of a right output." (author's words, on `OnCourse`). [C3, A2, D1, D2, D4]
 - It promises: of its system calls, once it returns: "At the end: it read all and the output is right, unless a call failed. Then the status is 1." (author's words, on `Exits`). [C4, A3, D5, D6, D4]
 - Crate `examples/zlib/compress` is marked `#![never_panics]`: by default its functions don't panic; rad2v reads `main`'s behavior as `may-not-end`: it never panics, but it may run forever (rule behavior.may-not-end). [M1, R7]
-- Proof: Proved (crate verdict): the verdict build of crate `examples/zlib/compress` succeeded, so every function in it that the build covers is proved against its contract. [S12]
+- Proof: Proved (crate verdict): the verdict build of crate `examples/zlib/compress` succeeded, so every function in it that the build covers is proved against its contract. By the calls that rad2v resolved, its functions also use code outside this project with no verdict captured: Rattle's library crates `alloc`, `core`, `std` (2 functions), built as part of this build. [S16, S19, S20, S21]
 - To do that it has 1 process(es): `main`. [R25, R26]
 
 ### Process `main`
+
 - `main` is made of `level`, `encode`. [X2, X3]
 - `main` calls `cli::read_input()` once, unguarded, and binds its result to `Some(input)`. [X1]
 - The contract of `read_input` says, after each system call: `Own (OnCourse λ _ _. ⊥) io.log`. [X8, C1]
@@ -22,31 +23,32 @@ Rendered by rad2v 0.6.0 from the viz file, with feature texts worded by `gemini-
 - `main` calls `cli::write_output(&encode(&input, level()))` when `cli::read_input()` matches `Some(input)`, and returns its result. [X4]
 - The contract of `write_output` says, after each system call: `Own (OnCourse λ read wrote. (read ≡ bytes_in 0 io.old) × (wrote ≡ output.now)) io.log`. [X9, C2]
 - `main` ends with `cli::write_output(&encode(&input, level()))` when `cli::read_input()` matches `Some(input)`. [X6]
-- `main` has no other end: 2 in all, each listed above. [X7, X5, X6]
+- The body of `main` has no other end: 2 in all, each listed above; a call in it may still panic or never return. [X7, X5, X6]
 - `main` never panics, may not end, its IO is confined; status `verdict` (crate). [M1, R6, R7, R8, S1]
 - `level` is called by `main` when `cli::read_input()` matches `Some(input)`. [X2]
 - Of `level`, its author says: "It is 6 unless the first argument is another." (author's words) [A4]
 - `level` calls the library's `std::env::args()` once, unguarded, and binds its result to `mut arguments`. [X17]
-- `level` calls `arguments.next_bytes()` (ambiguous: 1 candidate) once, unguarded, and binds its result to `_path`. [X18]
-- `level` calls `arguments.next_bytes()` (ambiguous: 1 candidate) once, unguarded, as the scrutinee of `match arguments.next_bytes()`. [X19]
+- `level` calls the library's `arguments.next_bytes()` once, unguarded, and binds its result to `_path`. [X18]
+- `level` calls the library's `arguments.next_bytes()` once, unguarded, as the scrutinee of `match arguments.next_bytes()`. [X19]
 - `level` ends with `digit - b'0'` on arm `Some(&[digit @ b'0'..=b'9'])` of `match arguments.next_bytes()`. [X20]
 - `level` ends with `10` on arm `Some(b"10")` of `match arguments.next_bytes()`. [X21]
 - `level` ends with `6` on arm `_` of `match arguments.next_bytes()`. [X22]
-- `level` has no other end: 3 in all, each listed above. [X23, X20, X21, X22]
+- The body of `level` has no other end: 3 in all, each listed above; a call in it may still panic or never return. [X23, X20, X21, X22]
 - `level` guarantees: `level` has no clause and no mark of its own: Rattle's default promise (no undefined behavior, no IO of its own) and its crate's marks apply. [M3]
 - `level` never panics, may not end, its IO is confined; status `verdict` (crate). [M1, R22, R23, R24, S3]
 - `encode` is called by `main` when `cli::read_input()` matches `Some(input)`. [X3]
 - `encode` calls the library's `Vec::zeroed(compress_bound(input.len()))` once, unguarded, and binds its result to `mut stream`. [X12]
 - `encode` calls `compress(input, level, &mut stream)` once, unguarded, and binds its result to `len`. [X13]
-- `encode` calls `stream.truncate(len)` (ambiguous: 6 candidates) once, unguarded, and does not use its result. [X14]
+- `encode` calls the library's `stream.truncate(len)` once, unguarded, and does not use its result. [X14]
 - `encode` ends with `stream` always. [X15]
-- `encode` has no other end: 1 in all, each listed above. [X16, X15]
+- The body of `encode` has no other end: 1 in all, each listed above; a call in it may still panic or never return. [X16, X15]
 - `encode` guarantees: when it returns: `twin.decode result` is `some input.now`, and `length result` is at most `twin.stored_size (length input.now)`, and `take 1 result` is `[ 0x78 ]` (`Compresses` unfolded once). [C5, D4]
 - `encode` never panics, ends, its IO is confined; status `verdict` (crate). [M1, M2, R14, R15, R16, S2]
 
 ## 2. Parts
 
 ### `main` (`examples/zlib/compress/src/main.rt:14`, crate `examples/zlib/compress`)
+
 `main` calls `cli::read_input`, `level`, `encode`, `cli::write_output`, and ends with `cli::CALL_FAILED` or `cli::write_output(&encode(&input, level()))`. [X1, X2, X3, X4, X5, X6]
 
 **Features**
@@ -91,6 +93,7 @@ Rendered by rad2v 0.6.0 from the viz file, with feature texts worded by `gemini-
 | `input` | `input` is bound to `cli::read_input()` through the pattern `Some(input)`; it is used in the argument `&encode(&input, level())` of `cli::write_output`. | V1 |
 
 ### `level` (`examples/zlib/compress/src/main.rt:35`, crate `examples/zlib/compress`)
+
 "It is 6 unless the first argument is another." (author's words) [A4]
 
 **Features**
@@ -110,8 +113,8 @@ Rendered by rad2v 0.6.0 from the viz file, with feature texts worded by `gemini-
 | Call | When | Result | Resolution | Ids |
 |---|---|---|---|---|
 | `std::env::args()` | once, unguarded | and binds its result to `mut arguments` | resolved (library) | X17, R17 |
-| `arguments.next_bytes()` | once, unguarded | and binds its result to `_path` | ambiguous: 1 candidate, listed in the `.rad2v` | X18, R18 |
-| `arguments.next_bytes()` | once, unguarded | as the scrutinee of `match arguments.next_bytes()` | ambiguous: 1 candidate, listed in the `.rad2v` | X19, R19 |
+| `arguments.next_bytes()` | once, unguarded | and binds its result to `_path` | by type (library) | X18, R18 |
+| `arguments.next_bytes()` | once, unguarded | as the scrutinee of `match arguments.next_bytes()` | by type (library) | X19, R19 |
 
 **Ends**
 
@@ -130,6 +133,7 @@ Rendered by rad2v 0.6.0 from the viz file, with feature texts worded by `gemini-
 | `digit` | `digit` is bound to `arguments.next_bytes()` through the pattern `Some(&[digit @ b'0'..=b'9'])`; it is used in `digit - b'0'`. | V8 |
 
 ### `encode` (`examples/zlib/compress/src/main.rt:24`, crate `examples/zlib/compress`)
+
 `encode` calls `len`, `compress_bound`, `Vec::zeroed`, `compress`, `truncate`, and ends with `stream`. [X10, X11, X12, X13, X14, X15]
 
 **Features**
@@ -153,11 +157,11 @@ Rendered by rad2v 0.6.0 from the viz file, with feature texts worded by `gemini-
 
 | Call | When | Result | Resolution | Ids |
 |---|---|---|---|---|
-| `input.len()` | once, unguarded | in the argument `compress_bound(input.len())` of `Vec::zeroed` | ambiguous: 98 candidates, listed in the `.rad2v` | X10, R11 |
+| `input.len()` | once, unguarded | in the argument `compress_bound(input.len())` of `Vec::zeroed` | by type (library) | X10, R11 |
 | `compress_bound(input.len())` | once, unguarded | in the argument `compress_bound(input.len())` of `Vec::zeroed` | resolved (dependency) | X11, R10 |
 | `Vec::zeroed(compress_bound(input.len()))` | once, unguarded | and binds its result to `mut stream` | resolved (library) | X12, R9 |
 | `compress(input, level, &mut stream)` | once, unguarded | and binds its result to `len` | resolved (dependency) | X13, R12 |
-| `stream.truncate(len)` | once, unguarded | and does not use its result | ambiguous: 6 candidates, listed in the `.rad2v` | X14, R13 |
+| `stream.truncate(len)` | once, unguarded | and does not use its result | by type (library) | X14, R13 |
 
 **Ends**
 
@@ -179,42 +183,58 @@ Rendered by rad2v 0.6.0 from the viz file, with feature texts worded by `gemini-
 ### Crate `examples/zlib/compress`
 
 #### What was checked
-Rattle's compiler checked the functions of crate `examples/zlib/compress` against their contracts, and accepted the proof: 3 of 3 are proved. [S12, S1, S2, S3]
 
-#### What that means, function by function
+Rattle's compiler checked crate `examples/zlib/compress`'s functions against their contracts and accepted the proof: 3 of 3 are proved. [S16, S1, S2, S3]
+
+#### Function by function
+
 - All 3 functions: It never panics. It does no IO beyond its contract. [R7, R15, R23, R8, R16, R24, S1, S2, S3]
-- Of the author's words quoted here, the compiler checked the definitions, not the words. [G2]
+- The compiler checked the definitions, not the author's words quoted here. [G2]
 
-| Function | What is proved about it | What is not claimed | Ids |
+| Function | What is proved | Not claimed | Ids |
 |---|---|---|---|
-| `main` | Proved: When it returns: "At the end: it read all and the output is right, unless a call failed. Then the status is 1." (author's words, on [`Exits`](#exits-exampleszlibclispecsfilterantt49)). After each system call: "At any time: it wrote nothing yet, or it read all and wrote the start of a right output." (author's words, on [`OnCourse`](#oncourse-exampleszlibclispecsfilterantt40)). <details><summary>More</summary>[`stored_size`](#stored_size-exampleszlibformatspecszlibantt37): "The size of a stream that stores n bytes: 6 more for itself, and 5 for each block of up to 65535. It allows an empty block after a full one.", author's words. [`Compresses`](#compresses-exampleszlibcompressspecslibantt12) says: `twin.decode stream` is `some input`, and `length stream` is at most `twin.stored_size (length input)`, and `take 1 stream` is `[ 0x78 ]` ([`decode`](#decode-exampleszlibformatspecszlibantt32): no plain wording yet).</details> | That it ends. | F1, S1, C4, D5, A3, D4, D7, D8, A5, C3, D1, A2, R6, R7, R8 |
-| `encode` | Proved: When it returns: `twin.decode result` is `some input.now`, and `length result` is at most `twin.stored_size (length input.now)`, and `take 1 result` is `[ 0x78 ]` ([`decode`](#decode-exampleszlibformatspecszlibantt32): no plain wording yet) (from [`Compresses`](#compresses-exampleszlibcompressspecslibantt12)). It always ends. <details><summary>More</summary>[`stored_size`](#stored_size-exampleszlibformatspecszlibantt37): "The size of a stream that stores n bytes: 6 more for itself, and 5 for each block of up to 65535. It allows an empty block after a full one.", author's words.</details> | Nothing, of the four points that rad2v checks. | F2, S2, C5, D4, D7, D8, A5, R15, R14, R16 |
+| `main` | Proved: When it returns: "At the end: it read all and the output is right, unless a call failed. Then the status is 1." (author's words, on [`Exits`](#exits-exampleszlibclispecsfilterantt49)). After each system call: "At any time: it wrote nothing yet, or it read all and wrote the start of a right output." (author's words, on [`OnCourse`](#oncourse-exampleszlibclispecsfilterantt40)). <details><summary>More</summary>[`Compresses`](#compresses-exampleszlibcompressspecslibantt12): "What `zip::compress` ensures of the bytes that it writes.", author's words.</details> | That it ends. | F1, S1, C4, D5, A3, D4, A5, C3, D1, A2, R6, R7, R8 |
+| `encode` | Proved: When it returns: `twin.decode result` is `some input.now`, and `length result` is at most `twin.stored_size (length input.now)`, and `take 1 result` is `[ 0x78 ]` ([`decode`](#decode-exampleszlibformatspecszlibantt32): no plain wording yet) (from [`Compresses`](#compresses-exampleszlibcompressspecslibantt12)). It always ends. <details><summary>More</summary>[`stored_size`](#stored_size-exampleszlibformatspecszlibantt37): "The size of a stream that stores n bytes: 6 more for itself, and 5 for each block of up to 65535. It allows an empty block after a full one.", author's words.</details> | Nothing, of the four points that rad2v checks. | F2, S2, C5, D4, D7, D8, A6, R15, R14, R16 |
 | `level` | Proved: It has no clause of its own, so Rattle's default promise applies: no undefined behavior, and no IO of its own. | That it ends; anything about its result. | F3, S3, G1, R22, R23, R24 |
 
 #### What the proof rests on
-- It uses the contracts of 2 library function(s): `env::args`, `vec::zeroed::Vec::zeroed`. Their crates `alloc`, `std` were built as part of this build; no separate verdict captured. [S9, S6, S7, S10, M4, M5] <details><summary>More</summary>The `BUILD.bazel` of library crate `alloc` lists 3 module(s) as `unproved`: `alloc-unproved`, `object-unproved`, `vec-unproved`. (`library/alloc/BUILD.bazel:11`) The `BUILD.bazel` of library crate `std` lists 5 module(s) as `unproved`: `error-unproved`, `object-unproved`, `rc-object-counts-unproved`, `string-unproved`, `sync-arc-object-counts-unproved`. (`library/std/BUILD.bazel:12`)</details>
-- It uses the contracts of 4 function(s) of `examples/zlib/cli`, `examples/zlib/zip`, outside this project, each proved by the verdict build of its own crate: `read_input`, `write_output`, `compress_bound`, `compress`. [S4, S5, S8, S11]
-- No list of axioms was captured; the build writes one only when the crate's rule allows axioms. [S12, G3]
-- One build proves every function of its crate, or none. [G4]
+
+- It uses the contracts of 5 library function(s): `env::args`, `env::Args::next_bytes`, `slice::RefSlice::len`, `vec::zeroed::Vec::zeroed`, `vec::Vec::truncate`. Their crates `alloc`, `core`, `std` were built as part of this build; no separate verdict captured. [S12, S9, S6, S7, S8, S10, S13, S15, M4, M5, M6] <details><summary>More</summary>The `BUILD.bazel` of library crate `alloc` lists 3 module(s) as `unproved`: `alloc-unproved`, `object-unproved`, `vec-unproved`. (`library/alloc/BUILD.bazel:11`) The `BUILD.bazel` of library crate `core` lists 4 module(s) as `unproved`: `any-outline-unproved`, `mem-unproved`, `object-unproved`, `slice-disjoint-unproved`. (`library/core/BUILD.bazel:11`) The `BUILD.bazel` of library crate `std` lists 5 module(s) as `unproved`: `error-unproved`, `object-unproved`, `rc-object-counts-unproved`, `string-unproved`, `sync-arc-object-counts-unproved`. (`library/std/BUILD.bazel:12`)</details>
+- It uses the contracts of 4 function(s) of `examples/zlib/cli`, `examples/zlib/zip`, outside this project, each proved by the verdict build of its own crate: `read_input`, `write_output`, `compress_bound`, `compress`. [S4, S5, S11, S14, S17, S22, S18, S23]
+- No list of axioms was captured; the build writes one only when the crate's rule allows axioms. [S16, G3]
+- One build proves every function that its crate's rule covers, or none. [G4]
 
 #### What it does not tell you
+
 - Whether the contract asks for what you wanted: nothing checks that. [G5]
-- What happens in one run: its values, its time and its memory. [G6]
+- What happens in one run: its values, time and memory. [G6]
 - Anything about code outside this crate. [G7]
 
-Evidence: <details><summary>Show evidence</summary>Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/corpus/verdicts/bep.json //examples/chunks:chunks //examples/chunks/tests:tests //examples/exprc:exprc //examples/exprc/cli:cli //examples/ray_tracer/avx2/machine:machine //examples/ray_tracer/avx2/width:width //examples/ray_tracer/avx512/machine:machine //examples/ray_tracer/avx512/widt…`. Exit status: 1. Captured in: `verdicts/bep.json` (sha256 `c4fdfd732bda`). [S12]</details>
+<details>
+<summary>Show evidence</summary>
+
+Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/corpus/verdicts/bep.json //examples/chunks:chunks //examples/chunks/tests:tests //examples/exprc:exprc //examples/exprc/cli:cli //examples/ray_tracer/avx2/machine:machine //examples/ray_tracer/avx2/width:width //examples/ray_tracer/avx512/machine:machine //examples/ray_tracer/avx512/widt…`. Exit status: 1. Captured in: `verdicts/bep.json` (sha256 `c4fdfd732bda`). [S16]
+
+</details>
 
 ### What Rattle's authors say about its guarantees
+
 - "Rattle is not security audited, so it should not be used for deployment or verification of untrusted or malicious code." (`README.md:6`) [Q1]
 - "AnTT and Rattle both have known holes, and there may be more." (`README.md:72`) [Q2]
-- And: <details><summary>Show 4 more</summary>"Our proofs end at a model of x86 and Linux, whose match with the real ones is tested, not proved." (`README.md:74`) [Q3] "Its kernel and elaborator are new, and no person has read the kernel line by line." (`rattle/docs/THREAT_MODEL.md:21`) [Q4] "Proofs are about MIR, so a bug in lowering source to MIR or in reading a contract means that we verify the wrong program or statement." (`rattle/docs/THREAT_MODEL.md:22`) [Q5] "A verified program can still abort by running out of a resource, such as stack, heap or threads, and the backend's theorem allows a stack overflow at any call." (`rattle/docs/THREAT_MODEL.md:15`) [Q6]</details>
+
+<details>
+<summary>Show 4 more</summary>
+
+- "Our proofs end at a model of x86 and Linux, whose match with the real ones is tested, not proved." (`README.md:74`) [Q3]
+- "Its kernel and elaborator are new, and no person has read the kernel line by line." (`rattle/docs/THREAT_MODEL.md:21`) [Q4]
+- "Proofs are about MIR, so a bug in lowering source to MIR or in reading a contract means that we verify the wrong program or statement." (`rattle/docs/THREAT_MODEL.md:22`) [Q5]
+- "A verified program can still abort by running out of a resource, such as stack, heap or threads, and the backend's theorem allows a stack overflow at any call." (`rattle/docs/THREAT_MODEL.md:15`) [Q6]
+
+</details>
 
 ## 4. Where to look
 
-- Ambiguous call: `encode` calls `len`, which 98 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R11]
-- Ambiguous call: `encode` calls `truncate`, which 6 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R13]
-- Ambiguous call: `level` calls `next_bytes`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R18]
-- Ambiguous call: `level` calls `next_bytes`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R19]
+- rad2v raises no review prompt that is shown by default for this project. [R27]
 
 ## 5. How to read this
 
@@ -250,7 +270,7 @@ abbrev pub Own {κ} : (Claim : List Exchange → Type κ) → Log → Type κ
 Own Claim = OfLastStep (OwnStep Claim)
 ```
 
-Author's comment: "For `always io`: the last call went through no `File`, and the function's own calls now meet the claim. So on `main` the claim is of all the program's calls (`Lemmas/Claims`)." [A6, D2]
+Author's comment: "For `always io`: the last call went through no `File`, and the function's own calls now meet the claim. So on `main` the claim is of all the program's calls (`Lemmas/Claims`)." [A7, D2]
 
 #### `NoneFailed` (`examples/zlib/cli/specs/Filter.antt:30`)
 
@@ -259,7 +279,7 @@ abbrev pub NoneFailed : Type 0
   NoneFailed = all (λ it. elim it.result [ pos _ ↦ true | negsuc _ ↦ false ]) calls ≡ true
 ```
 
-Author's comment: "No call returned an error." [A7, D9]
+Author's comment: "No call returned an error." [A8, D9]
 
 In words: `all (λ it. elim it.result [ pos _ ↦ true | negsuc _ ↦ false ]) calls` is `true`. [D9]
 
@@ -271,7 +291,7 @@ abbrev pub ReadAll : Type 0
       foldl (λ ended it. cond (is_transfer "read" 0 it) (gave_zero it) ended) false calls ≡ true
 ```
 
-Author's comment: "The last read found the end of the input." [A8, D10]
+Author's comment: "The last read found the end of the input." [A9, D10]
 
 In words: `foldl (λ ended it. cond (is_transfer "read" 0 it) (gave_zero it) ended) false calls` is `true`. [D10]
 
@@ -285,7 +305,7 @@ pub record Moved (calls : List Exchange) (input output : List ℕ) : Type 0 wher
   pub wrote : bytes_out 1 calls ≡ output
 ```
 
-Author's comment: "For this crate's functions: all went well so far, and these bytes have moved." [A9, D11]
+Author's comment: "For this crate's functions: all went well so far, and these bytes have moved." [A10, D11]
 
 #### `bytes_in` (`library/std/specs/System/Io.antt:87`)
 
@@ -294,7 +314,7 @@ abbrev pub bytes_in : (file : ℕ) → List Exchange → List ℕ
 bytes_in file calls = joined (map (input_of file) calls)
 ```
 
-Author's comment: "This and `bytes_out` count only `read`, `readv`, `write` and `writev` on that number. They miss calls like `pwrite64`, and don't notice if the number is closed and opened again. So a claim should use `Transfers`, or else rule out every other call itself." [A10, D3]
+Author's comment: "This and `bytes_out` count only `read`, `readv`, `write` and `writev` on that number. They miss calls like `pwrite64`, and don't notice if the number is closed and opened again. So a claim should use `Transfers`, or else rule out every other call itself." [A11, D3]
 
 #### `Exits` (`examples/zlib/cli/specs/Filter.antt:49`)
 
@@ -307,7 +327,7 @@ abbrev pub Exits : (status : ℕ) → Type 0
 
 Author's comment: "At the end: it read all and the output is right, unless a call failed. Then the status is 1." [A3, D5]
 
-In words: if `NoneFailed calls` holds, then `ReadAll calls` holds, and `IsRight (bytes_in 0 calls) (bytes_out 1 calls)` holds, and if `¬ NoneFailed calls` holds, then `status` is `1`. [D5]
+In words: if `NoneFailed calls` holds, then `ReadAll calls` holds, and `IsRight (bytes_in 0 calls) (bytes_out 1 calls)` holds, and if it is not so that `NoneFailed calls` holds, then `status` is `1`. [D5]
 
 #### `AreBytes` (`examples/zlib/cli/specs/Filter.antt:21`)
 
@@ -316,7 +336,7 @@ abbrev pub AreBytes : List ℕ → Type 0
 AreBytes numbers = all (λ it. ltb it 256) numbers ≡ true
 ```
 
-Author's comment: "Each number is below 256. A twin is tied to its function only on such lists." [A11, D12]
+Author's comment: "Each number is below 256. A twin is tied to its function only on such lists." [A12, D12]
 
 In words: `all (λ it. ltb it 256) numbers` is `true`. [D12]
 
@@ -327,7 +347,7 @@ abbrev pub OnlyTransfers : Type 0
   OnlyTransfers = all (λ it. is_transfer "read" 0 it || is_transfer "write" 1 it) calls ≡ true
 ```
 
-Author's comment: "Each call reads standard input or writes standard output." [A12, D13]
+Author's comment: "Each call reads standard input or writes standard output." [A13, D13]
 
 In words: `all (λ it. is_transfer "read" 0 it || is_transfer "write" 1 it) calls` is `true`. [D13]
 
@@ -338,7 +358,7 @@ abbrev pub bytes_out : (file : ℕ) → List Exchange → List ℕ
 bytes_out file calls = joined (map (output_of file) calls)
 ```
 
-Author's comment: "It doesn't show an empty write, though on some sockets that sends a message." [A13, D14]
+Author's comment: "It doesn't show an empty write, though on some sockets that sends a message." [A14, D14]
 
 #### `gave_zero` (`examples/zlib/cli/specs/Filter.antt:17`)
 
@@ -347,7 +367,7 @@ abbrev pub gave_zero : Exchange → Bool
 gave_zero it = elim it.result [ pos count ↦ eqb count 0 | negsuc _ ↦ false ]
 ```
 
-Author's comment: "The call returned 0." [A14, D15]
+Author's comment: "The call returned 0." [A15, D15]
 
 In words: depending on `it.result`: when `pos count`, `eqb count 0` holds; when `negsuc _`, `false` holds. [D15]
 
@@ -360,7 +380,9 @@ is_transfer name file call =
     && elim call.request.arguments as (λ _. Bool) [ [ own, suc _ ] ↦ eqb own file | _ ↦ false ]
 ```
 
-Author's comment: "A transfer's arguments are its file and its size. An empty call isn't a transfer, since it gives 0 before the end of the file." [A15, D16]
+Author's comment: "A transfer's arguments are its file and its size. An empty call isn't a transfer, since it gives 0 before the end of the file." [A16, D16]
+
+In words: `is_named name call.request.name` holds, and depending on `call.request.arguments as (λ _. Bool)`: when `[ own, suc _ ]`, `eqb own file` holds; when `_`, `false` holds. [D16]
 
 #### `input_of` (`library/std/specs/System/Io.antt:74`)
 
@@ -411,7 +433,9 @@ is_vectored name file call =
     && elim call.request.arguments as (λ _. Bool) [ own ∷ _ ↦ eqb own file | [] ↦ false ]
 ```
 
-Author's comment: "The arguments of `readv` and `writev` are a file, a count of buffers and each one's size. Any of them may be 0." [A16, D22]
+Author's comment: "The arguments of `readv` and `writev` are a file, a count of buffers and each one's size. Any of them may be 0." [A17, D22]
+
+In words: `is_named name call.request.name` holds, and depending on `call.request.arguments as (λ _. Bool)`: when `own ∷ _`, `eqb own file` holds; when `[]`, `false` holds. [D22]
 
 #### `bytes_gathered` (`library/std/specs/System/Io.antt:71`)
 
@@ -434,7 +458,7 @@ abbrev pub count_of : Exchange → ℕ
 count_of call = elim call.result [ pos count ↦ count | _ ↦ 0 ]
 ```
 
-Author's comment: "How many bytes it moved. A negative result is an error." [A17, D25]
+Author's comment: "How many bytes it moved. A negative result is an error." [A18, D25]
 
 #### `Compresses` (`examples/zlib/compress/specs/Lib.antt:12`)
 
@@ -446,7 +470,7 @@ Compresses input stream =
     × (take 1 stream ≡ [ 0x78 ])
 ```
 
-Author's comment: "What `zip::compress` ensures of the bytes that it writes." [A18, D4]
+Author's comment: "What `zip::compress` ensures of the bytes that it writes." [A5, D4]
 
 In words: `twin.decode stream` is `some input`, and `length stream` is at most `twin.stored_size (length input)`, and `take 1 stream` is `[ 0x78 ]`. [D4]
 
@@ -464,7 +488,7 @@ abbrev pub stored_size : ℕ → ℕ
 stored_size n = 6 + n + 5 * (n / 65535 + 1)
 ```
 
-Author's comment: "The size of a stream that stores n bytes: 6 more for itself, and 5 for each block of up to 65535. It allows an empty block after a full one." [A5, D8]
+Author's comment: "The size of a stream that stores n bytes: 6 more for itself, and 5 for each block of up to 65535. It allows an empty block after a full one." [A6, D8]
 
 #### `all_of` (`examples/zlib/format/specs/Parser.antt:67`)
 
@@ -537,6 +561,8 @@ is_header cmf flg =
 ```
 
 Author's comment: "CM is 8, CINFO is at most 7, FCHECK holds, and FDICT is clear." [A21, D33]
+
+In words: `cmf % 16` equals `8`, and `cmf / 16 ≤? 7` holds, and `(cmf * 256 + flg) % 31` equals `0`, and `flg / 32 % 2` equals `0`. [D33]
 
 #### `next` (`examples/zlib/format/specs/Parser.antt:70`)
 
@@ -630,20 +656,20 @@ abbrev pub fail : Parser A
 | A2 | comment | `comment.definition` | `examples/zlib/cli/specs/Filter.antt:39` |
 | A3 | comment | `comment.definition` | `examples/zlib/cli/specs/Filter.antt:48` |
 | A4 | comment | `comment.item` | `examples/zlib/compress/src/main.rt:34` |
-| A5 | comment | `comment.definition` | `examples/zlib/format/specs/Zlib.antt:35` |
-| A6 | comment | `comment.definition` | `library/std/specs/System/Io.antt:29` |
-| A7 | comment | `comment.definition` | `examples/zlib/cli/specs/Filter.antt:29` |
-| A8 | comment | `comment.definition` | `examples/zlib/cli/specs/Filter.antt:33` |
-| A9 | comment | `comment.definition` | `examples/zlib/cli/specs/Lib.antt:11` |
-| A10 | comment | `comment.definition` | `library/std/specs/System/Io.antt:84` |
-| A11 | comment | `comment.definition` | `examples/zlib/cli/specs/Filter.antt:20` |
-| A12 | comment | `comment.definition` | `examples/zlib/cli/specs/Filter.antt:25` |
-| A13 | comment | `comment.definition` | `library/std/specs/System/Io.antt:90` |
-| A14 | comment | `comment.definition` | `examples/zlib/cli/specs/Filter.antt:16` |
-| A15 | comment | `comment.definition` | `library/std/specs/System/Io.antt:34` |
-| A16 | comment | `comment.definition` | `library/std/specs/System/Io.antt:51` |
-| A17 | comment | `comment.definition` | `library/std/specs/System/Io.antt:41` |
-| A18 | comment | `comment.definition` | `examples/zlib/compress/specs/Lib.antt:11` |
+| A5 | comment | `comment.definition` | `examples/zlib/compress/specs/Lib.antt:11` |
+| A6 | comment | `comment.definition` | `examples/zlib/format/specs/Zlib.antt:35` |
+| A7 | comment | `comment.definition` | `library/std/specs/System/Io.antt:29` |
+| A8 | comment | `comment.definition` | `examples/zlib/cli/specs/Filter.antt:29` |
+| A9 | comment | `comment.definition` | `examples/zlib/cli/specs/Filter.antt:33` |
+| A10 | comment | `comment.definition` | `examples/zlib/cli/specs/Lib.antt:11` |
+| A11 | comment | `comment.definition` | `library/std/specs/System/Io.antt:84` |
+| A12 | comment | `comment.definition` | `examples/zlib/cli/specs/Filter.antt:20` |
+| A13 | comment | `comment.definition` | `examples/zlib/cli/specs/Filter.antt:25` |
+| A14 | comment | `comment.definition` | `library/std/specs/System/Io.antt:90` |
+| A15 | comment | `comment.definition` | `examples/zlib/cli/specs/Filter.antt:16` |
+| A16 | comment | `comment.definition` | `library/std/specs/System/Io.antt:34` |
+| A17 | comment | `comment.definition` | `library/std/specs/System/Io.antt:51` |
+| A18 | comment | `comment.definition` | `library/std/specs/System/Io.antt:41` |
 | A19 | comment | `comment.definition` | `examples/zlib/format/specs/Parser.antt:66` |
 | A20 | comment | `comment.definition` | `examples/zlib/format/specs/Parser.antt:30` |
 | A21 | comment | `comment.definition` | `examples/zlib/format/specs/Zlib.antt:15` |
@@ -658,7 +684,8 @@ abbrev pub fail : Parser A
 | M2 | contract | `mark.total` | `examples/zlib/compress/src/main.rt:24` |
 | M3 | contract | `contract.nothing` | `examples/zlib/compress/src/main.rt:35` |
 | M4 | contract | `library.unproved` | `library/alloc/BUILD.bazel:11` |
-| M5 | contract | `library.unproved` | `library/std/BUILD.bazel:12` |
+| M5 | contract | `library.unproved` | `library/core/BUILD.bazel:11` |
+| M6 | contract | `library.unproved` | `library/std/BUILD.bazel:12` |
 | D1 | contract | `definition` | `examples/zlib/cli/specs/Filter.antt:40` |
 | D2 | contract | `definition` | `library/std/specs/System/Io.antt:31` |
 | D3 | contract | `definition` | `library/std/specs/System/Io.antt:87` |
@@ -710,11 +737,22 @@ abbrev pub fail : Parser A
 | S5 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
 | S6 | status | `crate_status.library-built` | `verdicts/bep.json` line 1102, sha256 `c4fdfd732bda` |
 | S7 | status | `status.library-built` |  |
-| S8 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S9 | status | `crate_status.library-built` | `verdicts/bep.json` line 1094, sha256 `c4fdfd732bda` |
+| S8 | status | `status.library-built` |  |
+| S9 | status | `crate_status.library-built` | `verdicts/bep.json` line 385, sha256 `c4fdfd732bda` |
 | S10 | status | `status.library-built` |  |
 | S11 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S12 | status | `crate_status.success` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
+| S12 | status | `crate_status.library-built` | `verdicts/bep.json` line 1094, sha256 `c4fdfd732bda` |
+| S13 | status | `status.library-built` |  |
+| S14 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
+| S15 | status | `status.library-built` |  |
+| S16 | status | `crate_status.success` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
+| S17 | status | `crate_status.success` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
+| S18 | status | `crate_status.success` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
+| S19 | status | `outside.crate` |  |
+| S20 | status | `outside.crate` |  |
+| S21 | status | `outside.crate` |  |
+| S22 | status | `outside.crate` |  |
+| S23 | status | `outside.crate` |  |
 | F1 | derived | `function.where` | `examples/zlib/compress/src/main.rt:14` |
 | F2 | derived | `function.where` | `examples/zlib/compress/src/main.rt:24` |
 | F3 | derived | `function.where` | `examples/zlib/compress/src/main.rt:35` |
@@ -728,15 +766,15 @@ abbrev pub fail : Parser A
 | R8 | derived | `io.confined` |  |
 | R9 | derived | `call.resolved` | `examples/zlib/compress/src/main.rt:28` |
 | R10 | derived | `call.resolved` | `examples/zlib/compress/src/main.rt:28` |
-| R11 | derived | `call.ambiguous` | `examples/zlib/compress/src/main.rt:28` |
+| R11 | derived | `call.resolved` | `examples/zlib/compress/src/main.rt:28` |
 | R12 | derived | `call.resolved` | `examples/zlib/compress/src/main.rt:29` |
-| R13 | derived | `call.ambiguous` | `examples/zlib/compress/src/main.rt:30` |
+| R13 | derived | `call.resolved` | `examples/zlib/compress/src/main.rt:30` |
 | R14 | derived | `claim.functional` |  |
 | R15 | derived | `behavior.total` |  |
 | R16 | derived | `io.confined` |  |
 | R17 | derived | `call.resolved` | `examples/zlib/compress/src/main.rt:36` |
-| R18 | derived | `call.ambiguous.one` | `examples/zlib/compress/src/main.rt:37` |
-| R19 | derived | `call.ambiguous.one` | `examples/zlib/compress/src/main.rt:38` |
+| R18 | derived | `call.resolved` | `examples/zlib/compress/src/main.rt:37` |
+| R19 | derived | `call.resolved` | `examples/zlib/compress/src/main.rt:38` |
 | R20 | derived | `call.other` | `examples/zlib/compress/src/main.rt:39` |
 | R21 | derived | `call.other` | `examples/zlib/compress/src/main.rt:40` |
 | R22 | derived | `claim.safe` |  |
@@ -744,6 +782,7 @@ abbrev pub fail : Parser A
 | R24 | derived | `io.confined` |  |
 | R25 | derived | `topdown.processes` |  |
 | R26 | derived | `entry.main` |  |
+| R27 | derived | `prompt.none` |  |
 | X1 | derived | `control.call` | `examples/zlib/compress/src/main.rt:18` |
 | X2 | derived | `control.call` | `examples/zlib/compress/src/main.rt:21` |
 | X3 | derived | `control.call` | `examples/zlib/compress/src/main.rt:21` |

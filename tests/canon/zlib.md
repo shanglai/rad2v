@@ -40,3 +40,26 @@ numbers are in `examples/stories/zlib/STORY.md`. [V: lines read from the committ
 | S10 | R940, R964 | **yes** "It may never end." for both programs; the reason (a read or a write may block) is not said | :123, :167 |
 | S11 | none | **no** the first README paragraph is quoted, not its limits | **no** |
 | S12 | A46 | **yes** :26 | |
+
+## P8a (filled after the build; evidence only, steering and the owner judge)
+
+Same legend. Line numbers are in the `STORY.md` that `README.md`'s command writes from the committed `zlib.rad2v` (P8a took
+that file out of git); the page's Story tab shows the same sentences in the same order. [V: lines read from that file]
+
+One correction to P7's table: S3 said "its 5 choices". The build file lists 3 (`BUILD.bazel:27`); rad2v had said five.
+The sentence now says 3.
+
+| # | Facts | First view | P7's first view |
+|---|---|---|---|
+| S1 | A54 (README) | **yes** :7 | yes |
+| S2 | R2337, C641 to C649, D9, D29, D149 | **yes, as a fact about the contracts** :14 "These 3 crates state the same contract": the same clauses, word for word, over the same definitions, which it names. The authors' phrase "the same theorem" is not used | partial |
+| S3 | R2336, K7, K8, K9 | **yes** :13 the name, the build file's line, its 3 choices, the default `variants/faster`, "and that is the one in this story" | partial |
+| S4 | A37 | **yes** :29 "defined by a slow decoder, `decode`" | yes |
+| S5 | C653 to C656 | **partial** :51 to :61 the contracts of `compress` and `decompress` in `zip`, with what `twin.decode` is; :9 the README's heading "The Top-Level Theorem" with its line; no sentence calls these contracts the theorem | partial |
+| S6 | C653, D97, F261, C514 | **yes** :51, :52 `twin.decode (take result out.new)` is `Some data.now`, and `twin.decode` is what `zlib::decode` returns (partly in symbols) | yes |
+| S7 | R2308, R2309, R2319, R2320 | **yes** :56, :61 "ends on every run, and never panics" | no |
+| S8 | A22 | **yes** :19 | yes |
+| S9 | A23 | **yes** :20 | yes |
+| S10 | R940, R964 | **yes** :40, :41 "It may never end." for both programs; the reason is not said | yes |
+| S11 | R2333 | **partial** :9 only the heading "What is Trusted", with its line in the README; what it says is not repeated | no |
+| S12 | A46 | **yes** :30 | yes |

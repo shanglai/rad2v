@@ -77,8 +77,13 @@ def check(folder):
     facts = {it["id"]: it for it in data["signals"]["facts"]}
     ids = set(facts)
     result = {"folder": folder.replace("\\", "/")}
-    with open(os.path.join(folder, "STORY.md"), encoding="utf-8") as handle:
-        story = handle.read()
+    path = os.path.join(folder, "STORY.md")
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as handle:
+            story = handle.read()
+    else:  # Over 1 MB, so not committed: what the viz file gives.
+        from rad2v import markdown
+        story = markdown.render(data)
     result["STORY.md"] = check_markdown(story, ids)
     for path in sorted(glob.glob(os.path.join(folder, "STORY.llm.*.md"))):
         with open(path, encoding="utf-8") as handle:

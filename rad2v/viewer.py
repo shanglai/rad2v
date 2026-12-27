@@ -21,7 +21,10 @@ selected process's story and its map together. Light and dark themes.
 """
 
 import base64
+import gzip
+import hashlib
 import json
+import re
 import struct
 import zlib
 
@@ -853,13 +856,36 @@ def gzip_bytes(raw):
     return b"\x1f\x8b\x08\0\0\0\0\0\x02\xff" + body + struct.pack("<II", zlib.crc32(raw), len(raw) & 0xFFFFFFFF)
 
 
+def data_text(data):
+    """A viz file's data as one text: what is the same on every machine, whatever compressed it."""
+    return json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def digest(data):
+    """The SHA-256 of a viz file's data. A page carries it, and no compressor changes it."""
+    return hashlib.sha256(data_text(data).encode("utf-8")).hexdigest()
+
+
+def unpack(text):
+    """(the page around its data block, the data) of a page that `page` wrote: what is the same on every machine,
+    where the block's compressed bytes depend on the platform's zlib."""
+    found = re.search(r'(<script type="application/json" id="data")(?: data-sha256="[0-9a-f]{64}")?( data-encoding="gzip-base64")?>(.*?)</script>', text, re.S)
+    if not found:
+        raise ValueError("not a page of rad2v's viewer")
+    body = found.group(3)
+    body = gzip.decompress(base64.b64decode(body)).decode("utf-8") if found.group(2) else body
+    return text[:found.start()] + text[found.end():], json.loads(body) if body.strip() else None
+
+
 def page(data):
     """The viewer with a viz file embedded, as text; `data` None gives the empty viewer that opens
-    a file. The same data gives the same bytes."""
-    embedded, encoding = "", ""
+    a file. The same data gives the same page around the same data; the compressed block's bytes also
+    depend on the platform's zlib."""
+    embedded, encoding, digested = "", "", ""
     title = "viewer"
     if data is not None:
-        embedded = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        embedded = data_text(data)
+        digested = f' data-sha256="{digest(data)}"'
         # Inside <script>, `</` could end the element; `<!--` could start a comment.
         plain = embedded.replace("</", "<\\/").replace("<!--", "<\\!--")
         packed = base64.b64encode(gzip_bytes(embedded.encode("utf-8"))).decode("ascii")
@@ -885,7 +911,7 @@ def page(data):
         "<span id=\"where\"></span><button id=\"next\" type=\"button\" title=\"Next (→)\">Next ▶</button></span></h2>"
         "<div class=\"canvas\" id=\"map\"></div><div id=\"fact\" role=\"dialog\" aria-label=\"fact\"></div></div></section></main>\n"
         "<div id=\"drop\">Drop a .rad2v file to open it</div>\n"
-        f"<script type=\"application/json\" id=\"data\"{encoding}>{embedded}</script>\n"
+        f"<script type=\"application/json\" id=\"data\"{digested}{encoding}>{embedded}</script>\n"
         f"<script>{SCRIPT}{iso.SCRIPT}\nsetup().catch(e => {{ $('doc').textContent = 'rad2v could not open its viz file: ' + e.message; throw e; }});</script>\n</body>\n</html>\n"
     )
 

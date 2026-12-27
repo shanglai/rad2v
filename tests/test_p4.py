@@ -5,6 +5,7 @@ The browser checks (Q1 counts, Q3 linking, Q4 positions) need a local Chrome and
 """
 
 import hashlib
+import gzip
 import json
 import os
 import re
@@ -100,7 +101,7 @@ class SourceNames(unittest.TestCase):
 
     def test_vec_story_uses_source_names_and_keeps_ids(self):
         data = pack.read_pack(os.path.join(STORIES, EXAMPLES["vec"]))
-        self.assertEqual(data["format"], "rad2v/0.4")
+        self.assertEqual(data["format"], pack.FORMAT)
         push = next(f for f in data["signals"]["functions"] if f["item"] == "vec|impl-Vec-T-push")
         self.assertEqual(push["name"], "Vec::push")
         with open(os.path.join(STORIES, "vec", "STORY.md"), encoding="utf-8") as handle:
@@ -207,7 +208,9 @@ class Page(unittest.TestCase):
         self.assertIn("id=\"isosvg\"", html)
         self.assertLess(len(html.encode("utf-8")), 1_500_000)
 
-    def test_page_bytes_do_not_depend_on_the_hash_seed(self):
+    def test_page_does_not_depend_on_the_hash_seed_or_the_compressor(self):
+        """Two rebuilds on one machine are byte-equal. The committed page may come from another machine, whose zlib
+        writes other bytes for the same data, so the page around the block and the data in it are compared."""
         path = os.path.join(STORIES, EXAMPLES["vec"])
         out = []
         for seed in ("1", "2"):
@@ -218,8 +221,16 @@ class Page(unittest.TestCase):
                 with open(target, "rb") as handle:
                     out.append(handle.read())
         self.assertEqual(out[0], out[1])
-        with open(os.path.join(STORIES, "vec", "index.html"), "rb") as handle:
-            self.assertEqual(handle.read(), out[0])
+        with open(os.path.join(STORIES, "vec", "index.html"), encoding="utf-8", newline="") as handle:
+            committed = handle.read()
+        self.assertEqual(viewer.unpack(committed), viewer.unpack(out[0].decode("utf-8")))
+        digest = viewer.digest(pack.read_pack(path))
+        self.assertIn(f'data-sha256="{digest}"', committed)
+        # Another compressor's bytes for the same data: the comparison doesn't see them.
+        with mock.patch.object(viewer, "gzip_bytes", lambda raw: gzip.compress(raw, 1, mtime=0)):
+            other = viewer.page(pack.read_pack(path))
+        self.assertNotEqual(other, committed)
+        self.assertEqual(viewer.unpack(other), viewer.unpack(committed))
 
 
 @unittest.skipUnless(browser.available(), "needs a local Chrome and websocket-client")

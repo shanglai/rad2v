@@ -135,6 +135,10 @@ verdict.
 
 **unit** (rad2v). One rendered sentence or table row in the viz file, with its fact ids and the map steps and diagram nodes it lights up.
 
+**outside crate** (rad2v). A crate that isn't part of the project and that its functions call: another folder's crate, such as
+`third_party/adler2/checksum`, or one of Rattle's library. The proof line names each one for which no verdict was captured, and
+the map draws it as a block beside the parts floor.
+
 **verdict** (status). The function's crate's verdict build succeeded, and the function is not in
 an `unproved` module. The only status shown as "proved", and only at the grain of the crate.
 
@@ -144,4 +148,4 @@ every function of the crate against its contract.
 **workspace** (rad2v). A project of several crates in one viz file. Its story starts at the crates and the programs, and each
 crate's processes are folded under it.
 
-**viz file** (rad2v). `<project>.rad2v`, the product of the Pack stage: one compact JSON file (format `rad2v/0.4`, [FORMAT.md](FORMAT.md)) from which every rendering is made.
+**viz file** (rad2v). `<project>.rad2v`, the product of the Pack stage: one compact JSON file (format `rad2v/0.5`, [FORMAT.md](FORMAT.md)) from which every rendering is made.

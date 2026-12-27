@@ -62,12 +62,12 @@ makes, among others, these facts (all in `signals.facts` of
 | D6 | contract | `definition` | `Exits`, verbatim, at `specs/Lib.antt:50` |
 | X18 | derived | `control.call` | `main` calls `copy()` once, unguarded, as the scrutinee of `match copy()` |
 | X19, X20 | derived | `control.end` | `main` ends with `0` on arm `Ok(())`, and with `1` on arm `Err(_)` (`src/main.rt:47`, `:48`) |
-| X21 | derived | `control.only_ends` | `main` has no other end |
+| X21 | derived | `control.only_ends` | `main` has no other end; a call in it may still panic or never return |
 | X4 | derived | `control.loop` | `write_all` repeats `while bytes.len() > 0`; it leaves the loop when the condition is false, or by one `?` |
 | X2 | derived | `control.call` | `write_all` calls `io::write(OUTPUT, bytes)` in each iteration; `?` ends it with the error |
 | V3, V4 | derived | `flow.result`, `flow.assign` | `written` is the result of `io::write`, used in `bytes.split_at(written).1`, which is assigned to `bytes`, the variable of the loop's condition |
 | A2 | comment | `comment.item` | the author's "A write may take only some of the bytes." |
-| S3, S4 | status | `status.verdict`, `crate_status.success` | the crate's verdict build succeeded, with its evidence line |
+| S3, S10 | status | `status.verdict`, `crate_status.success` | the crate's verdict build succeeded, with its evidence line |
 
 The X and V facts come from the **control skeleton** ([rad2v/control.py](../rad2v/control.py)),
 a syntactic reading of each body. Conditions and values are quoted as they are in the source:
@@ -114,16 +114,16 @@ while some are left.
 
 `STORY.md`, section 3:
 
-> Evidence: `verdict/bep.json`, sha256 `6aaa3392c875`, from `bazel build … //:cat`, exit 0.
+> Command: `bazel build … //:cat`. Exit status: 0. Captured in: `verdict/bep.json` (sha256 `6aaa3392c875`). [S10]
 
 This is where "proved" comes from: the verdict build of crate `.` (the whole of `cat`) succeeded,
 in a captured run whose build event file has that SHA-256. So `main` is proved against C10 at
-the grain of its crate (S3, S4). rad2v does not decide this; it reads it.
+the grain of its crate (S3, S10). rad2v does not decide this; it reads it.
 
 ## 6. A sentence the guards would throw out
 
 No feature of `cat` needed a model: every one is worded by a template or by the author. Where a
-model is used (five clauses of `vec`), each of its sentences must cite ids that exist and pass the
+model is used, each of its sentences must cite ids that exist and pass the
 contradiction lint. The lint's regression test is a sentence a model really wrote in P1, about
 Rattle's `examples/zlib/sized` `main`, whose contract is only `always io { ⊤ }` and whose behavior
 is `may-panic-may-not-end`:

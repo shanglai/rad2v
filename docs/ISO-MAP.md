@@ -33,16 +33,19 @@ compares it, at each zoom level, with what the page drew.
 | The same marks with calls and loop circuits, from middle zoom | `miniature` | the function | the same, plus each step's `calls` | functions with a skeleton |
 | Far zoom of a workspace with more than 40 functions: a block per crate | `block` | `block:<crate>` | the crate's functions and its crate status; it stands for their rooms | crates with functions |
 | Line between two crate blocks | `crossing` | `crossing:<from>><to>` | distinct crate pairs of `tree.processes[].edges` | as said |
+| Box or drum beside the parts floor | `outside` | `outside:<crate>` | `project.outside`: a crate outside the project that its functions call; box = another folder's crate, drum = a crate of Rattle's library | as said, in a workspace drawn as blocks |
+| Dashed line to such a crate | `outpipe` | `outpipe:<from crate>><crate>` | the crates of `project.outside[].callers` | as said |
+| Line from a room of the open crate to another crate's block | `way` | `way:<F>><crate>`, `way:<crate>><F>` | the edges that cross the open crate's wall | only at middle zoom |
 | Leader notes at the right margin | `note` | the feature id | the selected function's `insights.features` | (overlay, not counted) |
 
 Counts on the committed examples (drawn = derived, gate Q1):
 
 | | slab | floor | pillar | room | cube | crate | module | process | shaft | pipe | promise | machine | libpipe | ghost | silhouette | miniature |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| cat | 1 | 4 | 3 | 3 | 0 | 1 | 1 | 1 | 1 | 2 | 2 | 2 | 2 | 3 | 3 | 3 |
-| vec | 1 | 4 | 12 | 8 | 4 | 2 | 2 | 7 | 7 | 2 | 9 | 3 | 3 | 28 | 12 | 12 |
-| zlib compress | 1 | 4 | 3 | 3 | 0 | 1 | 1 | 1 | 1 | 2 | 2 | 6 | 6 | 4 | 3 | 3 |
-| stress (`ray_tracer/scenes`) | 1 | 4 | 216 | 198 | 18 | 1 | 34 | 126 | 126 | 718 | 126 | 2 | 6 | 642 | 216 | 216 |
+| cat | 1 | 4 | 3 | 3 | 0 | 1 | 1 | 1 | 1 | 2 | 2 | 4 | 5 | 0 | 3 | 3 |
+| vec | 1 | 4 | 12 | 9 | 3 | 2 | 2 | 7 | 7 | 7 | 9 | 6 | 10 | 15 | 12 | 12 |
+| zlib compress | 1 | 4 | 3 | 3 | 0 | 1 | 1 | 1 | 1 | 2 | 2 | 9 | 9 | 0 | 3 | 3 |
+| stress (`ray_tracer/scenes`) | 1 | 4 | 216 | 202 | 14 | 1 | 34 | 126 | 126 | 771 | 126 | 30 | 137 | 295 | 216 | 216 |
 
 Modules, pipes, ghosts, libpipes and miniatures are in the document from middle zoom on, steps at
 near zoom only; at far zoom they are absent, and the counts above hold once their level is shown.
@@ -87,9 +90,16 @@ zooming in adds to the same drawing. The line through them is the belt: steps in
 
 Each crate is a zone, as before. In a workspace with more than 40 functions, far zoom draws one block per
 crate, with its status as its outline, in place of its rooms, and lines between the blocks that calls join.
-Selecting a process lights the blocks and lines that it goes through, across crates. From middle zoom on the
-rooms are drawn, and at that size most names show only on zooming in or selecting. A project of one crate always
-shows its rooms.
+Selecting a process lights the blocks and lines that it goes through, across crates. Beside the floor stand the
+crates outside the workspace that its functions call, each with its status as its outline: the same facts as the story's
+proof line.
+
+From middle zoom on, **one crate is open**: its rooms stand in place of its block, and the others stay blocks. Selecting a
+block, a room, a process or a sentence opens the crate that it belongs to, so a process that crosses crates shows its
+path through the blocks and opens the crate of the selected step. A project of one crate always shows its rooms.
+
+A pipe of dashes and dots is a call that comes after an ambiguous one in the same function: the earlier call may lead
+somewhere the map doesn't show. The story marks the same steps in words.
 
 The level follows the scale `k` against the fit scale (`k_fit`); the toolbar shows it.
 
@@ -198,4 +208,5 @@ floor that is hidden or off screen catches up when it comes back.
 | Stress: load until the map is drawn | 962 ms | 409 ms |
 | Stress: pan / zoom step / selection | 48.6 / 70.3 / 148.3 ms | 13.9 / 27.7 / 42.3 ms |
 
-Both columns were measured on the same machine on the same day.
+Both columns were measured on the same machine on the same day. In P8a the stress page is 1,492,635 bytes; without Chrome's frame limit its
+medians are 22.8 / 21.5 / 24.7 ms at far zoom and 24.7 / 24.4 / 31.4 ms at middle zoom (pan / zoom step / selection).

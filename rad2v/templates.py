@@ -425,8 +425,8 @@ template("control.loop.no_exit", DERIVED, "A loop with no exit",
          {"name": "serve", "head": "loop"},
          "`serve` repeats `loop`, which has no condition, `break`, `return` or `?`: it leaves only by a panic or never.")
 template("control.only_ends", DERIVED, "The ends of a function are all listed",
-         "`{name}` has no other end: {count} in all, each listed above.", {"name": "copy", "count": 3},
-         "`copy` has no other end: 3 in all, each listed above.")
+         "The body of `{name}` has no other end: {count} in all, each listed above; a call in it may still panic or never return.", {"name": "copy", "count": 3},
+         "The body of `copy` has no other end: 3 in all, each listed above; a call in it may still panic or never return.")
 template("control.opaque", DERIVED, "A statement rad2v could not read soundly",
          "rad2v could not read this statement of `{name}` soundly ({why}), so it is kept as text: `{text}`.",
          {"name": "f", "why": "expected `;`, found `$`", "text": "let a = linux::$set(s);"},
@@ -486,17 +486,29 @@ template("finding.author_only", DERIVED, "A feature that only the author's comme
          "Stated by the author, not backed by a contract: `{target}` has no clause and no code fact beside this comment.",
          {"target": "level"}, "Stated by the author, not backed by a contract: `level` has no clause and no code fact beside this comment.")
 template('workspace.size', DERIVED, 'Counts of a workspace of several crates',
-         '`{title}` is a workspace of {crates} crates: {programs} program(s) and {libraries} library crate(s), with {functions} functions in all.', {'title': 'zlib', 'crates': 21, 'programs': 6, 'libraries': 15, 'functions': 300},
-         '`zlib` is a workspace of 21 crates: 6 program(s) and 15 library crate(s), with 300 functions in all.')
+         '`{title}` is a workspace of {crates} crates: {programs} program(s) and {libraries} library crate(s), with {functions} functions, not counting closures and what macros expand to.', {'title': 'zlib', 'crates': 21, 'programs': 6, 'libraries': 15, 'functions': 300},
+         '`zlib` is a workspace of 21 crates: 6 program(s) and 15 library crate(s), with 300 functions, not counting closures and what macros expand to.')
 template('workspace.crate', DERIVED, 'A crate of the workspace, and which others it uses, from its `BUILD.bazel`',
          'Crate `{crate}` is a {kind}; it uses {uses}.', {'crate': 'compress', 'kind': 'program', 'uses': '`cli`, `zip`'},
          'Crate `compress` is a program; it uses `cli`, `zip`.')
 template('workspace.no_words', DERIVED, 'A crate whose authors say nothing at the top of its root file',
          'Its root file has no comment on what it is for.', {},
          'Its root file has no comment on what it is for.')
-template('workspace.proof', STATUS, "How many of a workspace's crates are proved",
-         'Proof: {proved} of {total} crates proved{rest}.', {'proved': 9, 'total': 11, 'rest': '; 2 not run (`a`, `b`)'},
-         'Proof: 9 of 11 crates proved; 2 not run (`a`, `b`).')
+template('workspace.proof', STATUS, "How many of a workspace's crates have a verdict, and what its functions call outside it that has none",
+         "Proof: of this workspace's {total} crates, {proved} {have} a verdict and {without}.{outside}",
+         {'total': 11, 'proved': 9, 'have': 'have', 'without': '2 do not (2 not run: `a`, `b`)', 'outside': ''},
+         "Proof: of this workspace's 11 crates, 9 have a verdict and 2 do not (2 not run: `a`, `b`).")
+template('workspace.proof.outside', STATUS, 'Crates outside the project that its functions call, with no verdict captured, each with the count of its callers',
+         ' By the calls that rad2v resolved, {who} also use code outside this project with no verdict captured: {crates}.', {'who': 'its functions', 'crates': "crate `adler2` (from 1 function); Rattle's library crate `std` (from 4 functions), built as part of this build"},
+         " By the calls that rad2v resolved, its functions also use code outside this project with no verdict captured: crate `adler2` (from 1 function); Rattle's library crate `std` (from 4 functions), built as part of this build.")
+template('outside.crate', STATUS, 'A crate outside the project that functions of the project call, and its status there',
+         "{count} function(s) of this project call {names} in {where} `{crate}`, outside it. {status}",
+         {'count': 1, 'names': '`adler32`', 'where': 'crate', 'crate': 'adler2', 'status': 'Not run: no verdict build was captured for crate `adler2`.'},
+         '1 function(s) of this project call `adler32` in crate `adler2`, outside it. Not run: no verdict build was captured for crate `adler2`.')
+template('outside.library.library-built', STATUS, "Headline: library crates that the project's build built on the way", ', built as part of this build', {}, ', built as part of this build')
+template('outside.library.library-failed', STATUS, 'Headline: library crates whose own target gave no verdict', ', a target of this build that gave none', {}, ', a target of this build that gave none')
+template('outside.library.library-no-record', STATUS, "Headline: library crates that the build's record doesn't mention", ", which the build's record does not mention", {}, ", which the build's record does not mention")
+template('outside.library.library-no-build', STATUS, 'Headline: library crates, with no evidence of a build', ', with no build captured', {}, ', with no build captured')
 template('workspace.proof.proved', STATUS, "One crate's line at the top of a workspace's Proof section",
          'proved; the verdict build covers {covered} of its {total} functions.', {'covered': 3, 'total': 3},
          'proved; the verdict build covers 3 of its 3 functions.')
@@ -504,11 +516,11 @@ template('workspace.proof.other', STATUS, "One crate's line at the top of a work
          'not proved: the outcome of its build is `{outcome}`.', {'outcome': 'not-run'},
          'not proved: the outcome of its build is `not-run`.')
 template('workspace.calls', DERIVED, "Where the calls of a workspace's own functions lead",
-         "rad2v read {count} calls in the workspace's own functions: {split}.", {'count': 10, 'split': "7 inside one crate; 3 to Rattle's library"},
-         "rad2v read 10 calls in the workspace's own functions: 7 inside one crate; 3 to Rattle's library.")
+         "rad2v read {count} calls in the workspace's own functions, besides {macros} macro(s) and {built} value(s) built by a constructor: {split}.", {'count': 10, 'macros': 2, 'built': 3, 'split': "7 inside one crate; 3 to Rattle's library"},
+         "rad2v read 10 calls in the workspace's own functions, besides 2 macro(s) and 3 value(s) built by a constructor: 7 inside one crate; 3 to Rattle's library.")
 template('workspace.main', DERIVED, 'A program of the workspace, and the crates that its process goes through',
-         'Program `{crate}`: its process goes through {count} function(s) in crates {path}. {ends}.', {'crate': 'compress', 'count': 12, 'path': '`compress` → `cli`', 'ends': 'It may never end'},
-         'Program `compress`: its process goes through 12 function(s) in crates `compress` → `cli`. It may never end.')
+         'Program `{crate}`: its process goes through {count} function(s) in crates {path}{more}. {ends}.', {'crate': 'compress', 'count': 12, 'path': '`compress` → `cli`', 'more': '; 7 of their calls lead to nothing that rad2v resolved, so there may be more', 'ends': 'It may never end'},
+         'Program `compress`: its process goes through 12 function(s) in crates `compress` → `cli`; 7 of their calls lead to nothing that rad2v resolved, so there may be more. It may never end.')
 template('workspace.public', DERIVED, "The public functions of a workspace's library crates",
          'Other code can start at {count} public function(s) of the library crates {crates}; each is a process of its own.', {'count': 30, 'crates': '`zip`, `format`'},
          'Other code can start at 30 public function(s) of the library crates `zip`, `format`; each is a process of its own.')
@@ -524,12 +536,45 @@ template("workspace.no_promise", DERIVED, "Functions that a program calls in ano
 template('workspace.empty', DERIVED, 'A crate with no function to tell',
          '`{crate}`: it has no function outside its tests and proofs.', {'crate': 'lemmas'},
          '`lemmas`: it has no function outside its tests and proofs.')
+template('workspace.sections', DERIVED, "The section headings of the project's README, in order",
+         "Its README (`{file}`) has these sections: {sections}.", {'file': 'README.md', 'sections': '"What is Trusted" (`README.md:280`)'},
+         'Its README (`README.md`) has these sections: "What is Trusted" (`README.md:280`).')
+template('workspace.variant', DERIVED, 'Which of several crates the programs use, chosen in a build file',
+         "{users} use{s} `{alias}`, a name in the build file (`{place}`) for one of {count} crates: {choices}. Its default is `{chosen}`, and that is the one in this story.",
+         {'users': 'Crate `zip`', 's': 's', 'alias': '//examples/zlib:codec', 'place': 'BUILD.bazel:27', 'count': 2, 'choices': '`variants/assembly`, `variants/faster`', 'chosen': 'variants/faster'},
+         "Crate `zip` uses `//examples/zlib:codec`, a name in the build file (`BUILD.bazel:27`) for one of 2 crates: `variants/assembly`, `variants/faster`. "
+         "Its default is `variants/faster`, and that is the one in this story.")
+template('workspace.same_contract', DERIVED, 'Crates that a build chooses between, whose public functions have the same clauses on the same definitions',
+         'These {count} crates state the same contract: in each, {functions} {have} the same clauses, word for word, and the clauses use the same definitions ({definitions}).',
+         {'count': 2, 'functions': '`deflate`', 'have': 'has', 'definitions': '`Deflated`'},
+         'These 2 crates state the same contract: in each, `deflate` has the same clauses, word for word, and the clauses use the same definitions (`Deflated`).')
+template('workspace.other_contract', DERIVED, 'Crates that a build chooses between, whose contracts differ',
+         'These {count} crates do not state the same contract: {differences}.',
+         {'count': 2, 'differences': "`fast`'s `inflate` differs from `slow`'s"}, "These 2 crates do not state the same contract: `fast`'s `inflate` differs from `slow`'s.")
+template('workspace.contract_differs', DERIVED, "One difference between two crates' contracts", "`{crate}`'s `{name}` differs from `{chosen}`'s",
+         {'crate': 'fast', 'name': 'inflate', 'chosen': 'slow'}, "`fast`'s `inflate` differs from `slow`'s")
+template('workspace.runs', CONTRACT, 'Whether a promising function ends and panics, in the first view', '`{name}` of `{crate}` {ends}, and {panics}.{made}',
+         {'name': 'compile', 'crate': 'exprc', 'ends': 'ends on every run', 'panics': 'never panics', 'made': ' It is made of `link`.'},
+         '`compile` of `exprc` ends on every run, and never panics. It is made of `link`.')
+template('workspace.runs.made', CONTRACT, 'The project functions that a promising function calls', ' It is made of {parts}.', {'parts': '`link`'}, ' It is made of `link`.')
+template('theorem.given', CONTRACT, "What a promise's definition is applied to", 'Here {given}.',
+         {'given': '`executable` is `result`, and `text` is `twin.interpret expr`'}, 'Here `executable` is `result`, and `text` is `twin.interpret expr`.')
+template('theorem.returns', CONTRACT, 'A value in a promise, which another function returns by its own contract',
+         '`{name}` is what the function `{function}` returns{through}, by its contract{comment}.',
+         {'name': 'twin.interpret', 'function': 'interpret', 'through': '', 'comment': ' ("What a compiled program should print.", author\'s words)'},
+         '`twin.interpret` is what the function `interpret` returns, by its contract ("What a compiled program should print.", author\'s words).')
+template('theorem.defined', CONTRACT, 'How a value in a promise is defined, by its one equation',
+         'By definition, `{value}` is `{body}`{comments}.', {'value': 'interpret e', 'body': 'line (eval e)', 'comments': ', where `line` is "The number, and a line feed." (author\'s words)'},
+         'By definition, `interpret e` is `line (eval e)`, where `line` is "The number, and a line feed." (author\'s words).')
 template('workspace.alias', DERIVED, 'A build alias that stands for one of several crates',
          "`{alias}` is an alias for one of {count} crates, chosen when building; rad2v follows the build file's default, `{chosen}`.", {'alias': '//examples/zlib:codec', 'count': 3, 'chosen': 'variants/faster'},
          "`//examples/zlib:codec` is an alias for one of 3 crates, chosen when building; rad2v follows the build file's default, `variants/faster`.")
 template("topdown.processes", DERIVED, "The processes of the system",
          "To do that it has {count} process(es): {list}.", {"count": 1, "list": "`main`"},
          "To do that it has 1 process(es): `main`.")
+template("topdown.after_unsure", DERIVED, "After a step that follows an ambiguous call in the same function",
+         "(This step comes after an ambiguous call, which may lead somewhere this story doesn't show.)", {},
+         "(This step comes after an ambiguous call, which may lead somewhere this story doesn't show.)")
 template("topdown.made_of", DERIVED, "The project functions a part calls directly",
          "`{name}` is made of {parts}.", {"name": "copy", "parts": "`write_all`"}, "`copy` is made of `write_all`.")
 template("part.summary", DERIVED, "A part without a comment: its top-level calls and the values it ends with",
@@ -546,9 +591,9 @@ template("topdown.called_by", DERIVED, "Who calls a part, and when",
 # P6: the Proof tab in plain English
 
 template("proof.checked", STATUS, "Block 1: a crate whose verdict build succeeded",
-         "Rattle's compiler checked the functions of crate `{crate}` against their contracts, and accepted the proof: {count} of {total} are proved.",
+         "Rattle's compiler checked crate `{crate}`'s functions against their contracts and accepted the proof: {count} of {total} are proved.",
          {"crate": ".", "count": 3, "total": 3},
-         "Rattle's compiler checked the functions of crate `.` against their contracts, and accepted the proof: 3 of 3 are proved.")
+         "Rattle's compiler checked crate `.`'s functions against their contracts and accepted the proof: 3 of 3 are proved.")
 template("proof.unproved_crate", STATUS, "Block 1: a crate that built but whose rule turns proofs off",
          "Crate `{crate}` was built without checking its contracts (`proved = False` in its build rule), so nothing in it is proved.",
          {"crate": "demo"}, "Crate `demo` was built without checking its contracts (`proved = False` in its build rule), so nothing in it is proved.")
@@ -622,6 +667,19 @@ template("proof.note.none", CONTRACT, "A value's definition with neither a templ
          "`sum`: no plain wording yet")
 template("proof.note.author", COMMENT, "A value's definition, by the author's comment on it", "`{name}`: \"{text}\", author's words",
          {"name": "decode", "text": "Reads a stream."}, "`decode`: \"Reads a stream.\", author's words")
+template("proof.note.twin", CONTRACT, "A value that a function's contract says it returns", "`{name}`: what the function `{function}` returns{through}, by its contract",
+         {"name": "decode", "function": "zlib::decode", "through": ""}, "`decode`: what the function `zlib::decode` returns, by its contract")
+template("proof.note.twin.through", CONTRACT, "How a contract reads the returned value", ", read as `{value} result`", {"value": "word"}, ", read as `word result`")
+template("proof.note.twin.author", COMMENT, "The author's comment on that function", ", of which its author says \"{text}\"", {"text": "What a compiled program should print."},
+         ", of which its author says \"What a compiled program should print.\"")
+template("proof.note.twin.self", CONTRACT, "A value that this function's own contract says it returns", "`{name}`: the name that contracts use for what this function returns",
+         {"name": "decode"}, "`decode`: the name that contracts use for what this function returns")
+template("proof.note.truth", CONTRACT, "A truth value's definition, by its body", "`{application}` is true when {words}",
+         {"application": "is_complete ls", "words": "`used ls` equals `2 ^ 15`"}, "`is_complete ls` is true when `used ls` equals `2 ^ 15`")
+template("proof.note.long", CONTRACT, "A definition whose words are too long for the sentence", "`{text}` says: {words}.",
+         {"text": "Reads input b 64", "words": "all of these hold: (`few`) `b.count` is less than `64`"}, "`Reads input b 64` says: all of these hold: (`few`) `b.count` is less than `64`.")
+template("proof.unfolded.below", CONTRACT, "In the sentence, for a definition whose words follow under the row", "`{text}` holds (words below)",
+         {"text": "Reads input b 64"}, "`Reads input b 64` holds (words below)")
 template("proof.note.words", CONTRACT, "A definition that another one is applied to, by its body", "`{name}` says: {words}.",
          {"name": "Compresses", "words": "`take 1 stream` is `[ 0x78 ]`"}, "`Compresses` says: `take 1 stream` is `[ 0x78 ]`.")
 template("proof.missing_item", STATUS, "Block 1: the item that a failed build's error names, and the steps whose names hold a word of it, side by side",
@@ -650,23 +708,23 @@ template("proof.gap.nothing", DERIVED, "Not claimed: claim axis `none`", "anythi
 template("proof.gap.result", DERIVED, "Not claimed: claim axis `safe`", "anything about its result", {}, "anything about its result")
 template("proof.gap.io", DERIVED, "Not claimed: IO unconfined", "what IO it does (it may exit and do any IO)", {}, "what IO it does (it may exit and do any IO)")
 template("proof.authors_words", DERIVED, "Block 2: author's words in the table",
-         "Of the author's words quoted here, the compiler checked the definitions, not the words.", {},
-         "Of the author's words quoted here, the compiler checked the definitions, not the words.")
+         "The compiler checked the definitions, not the author's words quoted here.", {},
+         "The compiler checked the definitions, not the author's words quoted here.")
 template("proof.evidence", STATUS, "The evidence of a crate, once",
          "Command: `{command}`. Exit status: {exit}. Captured in: {files}.",
          {"command": "bazel build //:cat", "exit": 0, "files": "`verdict/bep.json` (sha256 `6aaa3392c875`)"},
          "Command: `bazel build //:cat`. Exit status: 0. Captured in: `verdict/bep.json` (sha256 `6aaa3392c875`).")
 template("proof.library", STATUS, "Block 3: the library functions that the crate calls",
-         "It uses the contracts of {count} library function(s): {names}. {status}",
-         {"count": 2, "names": "`io::read`, `io::write`", "status": "Their crate `std` was built as part of this build; no separate verdict captured."},
-         "It uses the contracts of 2 library function(s): `io::read`, `io::write`. Their crate `std` was built as part of this build; no separate verdict captured.")
+         "It uses the contracts of {least}{count} library function(s): {names}. {status}",
+         {"least": "at least ", "count": 2, "names": "`io::read`, `io::write`", "status": "Their crate `std` was built as part of this build; no separate verdict captured."},
+         "It uses the contracts of at least 2 library function(s): `io::read`, `io::write`. Their crate `std` was built as part of this build; no separate verdict captured.")
 template("proof.dependency.verdict", STATUS, "Block 3: functions of crates outside the project, whose own verdict build succeeded",
-         "It uses the contracts of {count} function(s) of {crates}, outside this project, each proved by the verdict build of its own crate: {names}.",
-         {"count": 2, "crates": "`zip`", "names": "`compress`, `compress_bound`"},
+         "It uses the contracts of {least}{count} function(s) of {crates}, outside this project, each proved by the verdict build of its own crate: {names}.",
+         {"least": "", "count": 2, "crates": "`zip`", "names": "`compress`, `compress_bound`"},
          "It uses the contracts of 2 function(s) of `zip`, outside this project, each proved by the verdict build of its own crate: `compress`, `compress_bound`.")
 template("proof.dependency.other", STATUS, "Block 3: functions of crates outside the project, with no verdict captured",
-         "It uses the contracts of {count} function(s) of {crates}, outside this project, for which no successful verdict build was captured: {names}.",
-         {"count": 1, "crates": "`adler2`", "names": "`adler32`"},
+         "It uses the contracts of {least}{count} function(s) of {crates}, outside this project, for which no successful verdict build was captured: {names}.",
+         {"least": "", "count": 1, "crates": "`adler2`", "names": "`adler32`"},
          "It uses the contracts of 1 function(s) of `adler2`, outside this project, for which no successful verdict build was captured: `adler32`.")
 template("proof.library.library-built", STATUS, "Block 3: library crates that this build proved on the way", "Their {crates} built as part of this build; no separate verdict captured.",
          {"crates": "crate `std` was"}, "Their crate `std` was built as part of this build; no separate verdict captured.")
@@ -692,16 +750,16 @@ template("proof.no_axioms", DERIVED, "Block 3: no list of axioms in the evidence
          "No list of axioms was captured; the build writes one only when the crate's rule allows axioms.", {},
          "No list of axioms was captured; the build writes one only when the crate's rule allows axioms.")
 template("proof.grain", DERIVED, "Block 3: the grain of a verdict",
-         "One build proves every function of its crate, or none.", {},
-         "One build proves every function of its crate, or none.")
+         "One build proves every function that its crate's rule covers, or none.", {},
+         "One build proves every function that its crate's rule covers, or none.")
 template("toolchain.quote", TOOLCHAIN, "A sentence of Rattle's own documents about what a proof trusts",
          'Rattle\'s authors say: "{text}"', {"text": "Tested, not proved."}, 'Rattle\'s authors say: "Tested, not proved."')
 template("proof.open.contract", DERIVED, "Block 4: the contract itself",
          "Whether the contract asks for what you wanted: nothing checks that.", {},
          "Whether the contract asks for what you wanted: nothing checks that.")
 template("proof.open.runtime", DERIVED, "Block 4: run-time values",
-         "What happens in one run: its values, its time and its memory.", {},
-         "What happens in one run: its values, its time and its memory.")
+         "What happens in one run: its values, time and memory.", {},
+         "What happens in one run: its values, time and memory.")
 template("proof.open.uncovered", STATUS, "Block 4: the functions that are not proved",
          "Anything about the functions here that are not proved: {names}.", {"names": "`main`"},
          "Anything about the functions here that are not proved: `main`.")

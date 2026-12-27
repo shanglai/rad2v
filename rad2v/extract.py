@@ -14,6 +14,7 @@ from concurrent.futures import ProcessPoolExecutor
 from . import __version__, antt, bazel, metrics, store
 from .contracts import IO_KINDS, effective_mark, squeeze
 from .lexer import antt_names
+from .macros import Expander
 from .parser import MARKS, FileParser, Scope, inner_dialect
 from .workspace import Names, Workspace, find_rattle, find_workspace, inside, use_tree
 
@@ -89,6 +90,25 @@ def describe_crate(workspace, package, name, rules, is_shared):
         "optimize_too": any(rule["attributes"].get("optimize_too") is True for rule in rules),
         "foreign_deps": merged("cc_deps") + merged("rust_deps"),
     }
+
+
+class Written:
+    """The places of a macro's written text, as `Source` gives a file's: each where its text was first written."""
+
+    def __init__(self, text):
+        self.whole, self.text = text, text.text
+
+    def line(self, position):
+        (_, source), offset = self.whole.place(position)
+        return source.line(offset)
+
+    def byte(self, position):
+        (_, source), offset = self.whole.place(position)
+        return source.byte(offset)
+
+
+# The values of a `select`'s cases, not their keys: `{':lean_zip': '//variants/lean_zip:codec'}`.
+SELECTED = re.compile(r"': '([^']+)'")
 
 
 def label_package(label, package, workspace=None):
@@ -273,6 +293,9 @@ class Extraction:
         for rule in rules:
             self.facts["rules"].append(rule)
         self.names, self.uses, self._not_default = {}, {}, None
+        # For `rad2v.receivers`: each item as parsed, and each crate's structs, enums, constants and `type` names.
+        self.parsed_items, self.structs, self.enums, self.constants, self.aliases = {}, {}, {}, {}, {}
+        self.unread_macros = []
         self.facts["meta"] = [
             {"key": "folders", "value": " ".join(self.folders)},
             {"key": "library", "value": " ".join(self.library_folders)},
@@ -339,14 +362,14 @@ class Extraction:
             if (rule["kind"], rule["package"], rule["name"]) == ("alias", package, target):
                 actual = rule["attributes"].get("actual")
                 if isinstance(actual, dict):
-                    actual = re.findall(r"[:,] '([^']+)'", actual["unresolved"])
+                    actual = SELECTED.findall(actual["unresolved"])
                 else:
                     actual = [actual] if actual else []
                 return [found for it in actual for found in self.real_targets(*label_package(it, package, self.workspace))]
         return [(package, target)]
 
     def not_default(self):
-        """The crates that only an alias's `select` names, and not as its default: {crate id: (alias, default's id, count)}.
+        """The crates that only an alias's `select` names, and not as its default: {crate id: (alias, default's id, all its choices)}.
 
         A build picks one of them. rad2v follows `//conditions:default`, which is what a build with no flag gets, so a
         call through the alias leads to one crate and not to the first by name.
@@ -358,7 +381,7 @@ class Extraction:
                 if not isinstance(actual, dict):
                     continue
                 default = re.search(r"'//conditions:default': '([^']+)'", actual["unresolved"])
-                labels = re.findall(r"[:,] '([^']+)'", actual["unresolved"])
+                labels = SELECTED.findall(actual["unresolved"])
                 if not default or len(labels) < 2:
                     continue
                 found = {}
@@ -370,11 +393,11 @@ class Extraction:
                 chosen = found.get(default.group(1))
                 if chosen:
                     alias = f"//{rule['package']}:{rule['name']}"
-                    self._not_default.update({it: (alias, chosen, len(labels)) for it in found.values() if it != chosen})
+                    self._not_default.update({it: (alias, chosen, tuple(found[label] for label in labels if label in found), rule["file"], rule["line"]) for it in found.values() if it != chosen})
         return self._not_default
 
     def alias_choices(self, crates):
-        """[(alias, the crate it stands for by default, how many it could stand for)] among `crates`."""
+        """[(alias, the crate it stands for by default, every crate it could stand for, file, line)] among `crates`."""
         return sorted({it for crate, it in self.not_default().items() if crate in crates and it[1] in crates})
 
     def crates_below(self, crate):
@@ -420,6 +443,10 @@ class Extraction:
         seen = {}
         for file in files:
             self.read_file(crate, file, marks, unconfined, seen)
+            for it in file["parser"].aliases:
+                self.aliases.setdefault(crate["id"], {}).setdefault(it["name"], []).append(it["text"])
+        if crate["origin"] == "library":
+            self.read_written_by_macros(crate, files, marks, unconfined, seen)
         answers, proof_files, tactics = read_proofs(self.workspace, crate)
         crate["default_tactics"] = [it["name"] for it in tactics]
         self.facts["proof_answers"] += answers
@@ -429,6 +456,24 @@ class Extraction:
             it["crate"] == crate["id"] and it["foreign"] for it in self.facts["items"]
         ) or bool(crate["foreign_deps"])
         self.facts["crates"].append(crate)
+
+    def read_written_by_macros(self, crate, files, marks, unconfined, seen):
+        """The functions that a library crate writes by macro, each at the place of its `fn` in the macro (P8a)."""
+        expander = Expander(files, lambda text, scope: FileParser(text, scope).run())
+        for file in files:
+            imports = None
+            for parser, text in expander.expansions(file):
+                if imports is None:
+                    imports = self.read_imports(crate, file)
+                source = Written(text)
+                ids = {}
+                for it in sorted(parser.items, key=lambda it: (it["start"], -it["end"])):
+                    name = "-".join(it["path"])
+                    count = seen[name] = seen.get(name, 0) + 1
+                    own = ids[tuple(it["path"])] = f"{crate['id']}|{name}" + (f"#{count}" if count > 1 else "")
+                    (path, _), _ = text.place(it["start"])
+                    self.add_item(crate, {**file, "path": path, "parser": parser, "source": source}, it, own, name, marks, unconfined, imports, ids)
+        self.unread_macros += [(crate["id"],) + it for it in expander.unread]
 
     def read_limits(self, crate):
         """The modules that `specs/Allows.antt` limits."""
@@ -487,7 +532,7 @@ class Extraction:
         return found
 
     def add_item(self, crate, file, it, own, name, marks, unconfined, imports, ids):
-        source, path = file["parser"].source, file["path"]
+        source, path = file.get("source") or file["parser"].source, file["path"]
         container = it["container"] or {}
         words = [re.match(r"[\w:]*", text).group() for text in it["attributes"]]
         own_marks = [word for word in words if word in MARKS]
@@ -521,6 +566,10 @@ class Extraction:
             "closures": it["closures"],
         }
         self.facts["items"].append(row)
+        self.parsed_items[own] = (file["parser"], it)
+        table = {"struct": self.structs, "enum": self.enums, "const": self.constants, "static": self.constants}.get(it["kind"])
+        if table is not None:
+            table.setdefault((crate["id"], name if table is self.constants else it["name"]), []).append(row)
         for number, clause in enumerate(clauses):
             line = source.line(clause["start"])
             self.facts["clauses"].append({

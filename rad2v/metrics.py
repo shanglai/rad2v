@@ -8,6 +8,7 @@ is a question for a reader, never a verdict on the program.
 import re
 
 from .contracts import IO_KINDS, effective_mark, is_functional, names_limit
+from .receivers import Receivers
 
 FUNCTIONS = ("fn", "async fn", "asm fn", "closure", "async block")
 
@@ -204,16 +205,17 @@ class Metrics:
 
     def resolve_calls(self):
         """`resolved` is by path or by `self`'s type; `by type` by the declared type of the receiver
-        (a typed parameter or an annotated `let`), or by a trait bound that the signature writes on
-        it. `by name` means that no other function that the crate can see, nor any of Rattle's
+        (a typed parameter, an annotated `let`, or what `rad2v.receivers` reads from fields, casts and
+        the results of known functions), or by a trait bound that the signature writes on it. `by name` means that no other function that the crate can see, nor any of Rattle's
         library, has the method's name. An argument count only drops candidates that cannot take
-        it. No types are inferred: whatever stays unsure is `ambiguous`, with its candidates.
+        it. Nothing is guessed: whatever stays unsure is `ambiguous`, with its candidates.
         """
         library = self.extraction.workspace.library_names()
         self.type_names = {}
         for it in self.facts["items"]:
             if it["kind"] in ("struct", "enum", "trait", "type", "union"):
                 self.type_names.setdefault(it["crate"], set()).add(it["name"])
+        types, receivers = Receivers(self), {}
         for call in self.facts["calls"]:
             call["approximate"], call["target"], call["candidates"], call["options"] = True, None, 0, []
             caller, name = self.by_id[call["caller"]], call["name"]
@@ -233,6 +235,14 @@ class Metrics:
                 found = self.by_type(caller, call["receiver_type"], name)
                 if found:
                     by_name, how = False, "by type"
+            if len(found) != 1 and call["kind"] == "method":
+                # The type of any receiver that the source says the type of, however long its expression (P8a).
+                if caller["id"] not in receivers:
+                    receivers[caller["id"]] = types.of(caller)
+                given = receivers[caller["id"]].get(call["start"])
+                meant = types.method(caller, given, name)[0] if given else []
+                if len(meant) == 1:
+                    found, by_name, how = meant, False, "by type"
             found = found or self.callees(caller, call["kind"], name)
             if len(found) > 1 and call.get("arity") is not None:
                 fitting = [it for it in found if self.takes(it, call)]

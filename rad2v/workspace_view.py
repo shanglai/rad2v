@@ -8,6 +8,7 @@ function's inside is told once, in its own crate; a process that leaves its crat
 A project of one crate keeps the plain story of `rad2v.pack`. Everything here is a template over facts.
 """
 
+from . import meaning
 from . import templates as tpl
 
 MOST_LISTED, MOST_PROMISES = 8, 14
@@ -63,18 +64,75 @@ class WorkspaceView:
         root = self.crates[crate]["root"]
         return [self.comment_fact(it) for it in self.comments if it["scope"] == "module" and it["file"] == root]
 
+    # Crates outside the project that its functions call (P8a, Part A). For every project, of one crate or of several.
+
+    def read_outside(self):
+        """{crate outside the project: {"origin", "calls": {called item: [calling items]}}}, from every call that rad2v
+        resolved in the body of any of the project's functions, whether a process reaches the function or not."""
+        self.outside = {}
+        for item in self.part_items:
+            for call in (self.control.get(item) or {"calls": []})["calls"]:
+                target = self.call_target(item, call)
+                if not target or target not in self.items or self.origin(target) == "project" or self.is_constructor(item, call):
+                    continue
+                row = self.outside.setdefault(self.items[target]["crate"], {"origin": self.origin(target), "calls": {}})
+                callers = row["calls"].setdefault(target, [])
+                if item not in callers:
+                    callers.append(item)
+
+    def has_verdict(self, crate):
+        if self.crates[crate]["origin"] == "library":
+            return self.value_of(self.library_fact(crate), "value") == "library-verdict"
+        return self.value_of(self.crate_status_fact(crate), "value") == "success" and bool((self.crate_status.get(crate) or {}).get("proved"))
+
+    def outside_fact(self, crate):
+        """The status of a crate outside the project, with the functions called there and how many call them."""
+        row = self.outside[crate]
+        library = row["origin"] == "library"
+        sid = self.library_fact(crate) if library else self.crate_status_fact(crate)
+        callers = sorted({it for found in row["calls"].values() for it in found})
+        reading = tpl.render("outside.crate", count=len(callers), names=listed(self.name(it) for it in row["calls"]), where="Rattle's library crate" if library else "crate",
+                             crate=self.crates[crate]["name"] if library else crate, status=self.reading(sid))
+        return self.fact("status", f"outside:{crate}", tpl.STATUS, "outside.crate", reading, subject=crate, origin=row["origin"], basis=[sid],
+                         value=self.value_of(sid, "value"), evidence=self.value_of(sid, "evidence"), rule="workspace_view.read_outside")
+
+    def outside_words(self, who="its functions", callers=None):
+        """(sentence, fact ids): the crates outside the project, with no verdict captured, that `callers` (all of the project's
+        functions by default) call, each with the count of calling functions. Empty when there is none."""
+        others, library, ids = [], {}, []
+        for crate, row in sorted(self.outside.items(), key=lambda it: (it[1]["origin"] == "library", it[0])):
+            calling = {it for found in row["calls"].values() for it in found if callers is None or it in callers}
+            if not calling or self.has_verdict(crate):
+                continue
+            ids.append(self.outside_fact(crate))
+            if row["origin"] == "library":
+                library.setdefault(self.value_of(ids[-1], "value"), []).append((self.crates[crate]["name"], calling))
+            else:
+                others.append(f"`{crate}` ({len(calling)} function{'' if len(calling) == 1 else 's'})")
+        said = [("crate " if len(others) == 1 else "crates ") + ", ".join(others)] if others else []
+        for value, found in sorted(library.items()):
+            calling = set().union(*(it for _, it in found))
+            said.append(f"Rattle's library crate{'' if len(found) == 1 else 's'} {', '.join(f'`{name}`' for name, _ in found)} ({len(calling)} function{'' if len(calling) == 1 else 's'})"
+                        + tpl.render(f"outside.library.{value}"))
+        return (tpl.render("workspace.proof.outside", who=who, crates="; ".join(said)) if said else ""), ids
+
     def proof_summary(self):
-        """(sentence, ids): how many crates are proved, and how many are not, by outcome."""
+        """(sentence, ids): how many of the workspace's crates have a verdict, how many have none, by outcome, and which
+        crates outside it, with no verdict captured, its functions call."""
         ids = [self.crate_status_fact(it) for it in self.scope]
         by_state = {}
         for crate, ident in zip(self.scope, ids):
             value = self.value_of(ident, "value")
-            state = "proved" if value == "success" and (self.crate_status.get(crate) or {}).get("proved") else \
+            state = "proved" if self.has_verdict(crate) else \
                 "with proofs turned off" if value == "success" else "not run" if value in ("not-run", "unknown", "incompatible") else "failed"
             by_state.setdefault(state, []).append(crate)
-        rest = "; ".join(f"{len(by_state[state])} {state} ({listed(self.label(it) for it in by_state[state])})"
+        proved = len(by_state.get("proved", []))
+        left = len(self.scope) - proved
+        rest = "; ".join(f"{len(by_state[state])} {state}: {listed(self.label(it) for it in by_state[state])}"
                          for state in ("failed", "not run", "with proofs turned off") if state in by_state)
-        return tpl.render("workspace.proof", proved=len(by_state.get("proved", [])), total=len(self.scope), rest="; " + rest if rest else ""), ids
+        outside, more = self.outside_words()
+        return tpl.render("workspace.proof", proved=proved, total=len(self.scope), have="has" if proved == 1 else "have",
+                          without=f"{left} {'does not' if left == 1 else 'do not'} ({rest})" if left else "0 do not", outside=outside), ids + more
 
     def call_split(self):
         """Every call in the workspace's own functions, by where it leads: {kind: count}."""
@@ -90,15 +148,22 @@ class WorkspaceView:
                     counts[kind] += 1
         return counts
 
+    def other_calls(self, resolution):
+        return sum(call["resolution"] == resolution for item in self.part_items for call in self.calls.get(item, []))
+
     def split_fact(self):
         counts = self.call_split()
         said = "; ".join(f"{counts[kind]} {words}" for kind, words in RESOLUTIONS if counts[kind])
-        reading = tpl.render("workspace.calls", count=sum(counts.values()), split=said)
+        reading = tpl.render("workspace.calls", count=sum(counts.values()), split=said, macros=self.other_calls("macro"), built=self.other_calls("constructor"))
         return self.fact("derived", "workspace.calls", tpl.DERIVED, "workspace.calls", reading, value=counts, rule="metrics.resolve_calls")
 
     def crates_through(self, process):
         """The workspace's crates that a process goes through, in the order it reaches them."""
         return list(dict.fromkeys(self.items[self.item_of(fn)]["crate"] for fn in process["parts"]))
+
+    def may_be_more(self, process):
+        open_calls = self.unresolved_calls([self.item_of(fn) for fn in process["parts"]])
+        return f"; {open_calls} of their calls lead to nothing that rad2v resolved, so there may be more" if open_calls else ""
 
     def first_steps(self, process):
         """The call by which the process first enters each other crate, as fact ids."""
@@ -120,6 +185,7 @@ class WorkspaceView:
         about = readme[:1] or self.system_description[:1]
         if about:
             self.p(f"**`{title}`**: \"{self.value_of(about[0], 'original')}\" (author's words)", about, nodes=["SYS"], source="author")
+        self.sections_line()
         kfacts = {it: self.crate_fact(it) for it in self.crate_order}
         size = tpl.render("workspace.size", title=title, crates=len(self.scope), programs=len(self.programs),
                           libraries=len(self.scope) - len(self.programs), functions=len(self.part_items))
@@ -131,6 +197,7 @@ class WorkspaceView:
             files = [it.partition(":")[2] for it in self.loose]
             reading = tpl.render("workspace.loose", count=len(files), files=listed(files))
             self.li(reading, [self.fact("derived", "loose", tpl.DERIVED, "workspace.loose", reading, value=files, rule="extract.read_loose_files")], nodes=["SYS"])
+        self.variants(kfacts)
         self.h("The crates, and what each is for", 3, node="SYS", anchor="crates")
         for crate in self.crate_order:
             words = self.purpose(crate)
@@ -145,7 +212,7 @@ class WorkspaceView:
             through = self.crates_through(process)
             ends, io = self.rows[item]["ends"], self.axis_facts(item)
             path = " → ".join(f"`{self.label(it)}`" for it in through)
-            self.li(tpl.render("workspace.main", crate=self.label(process["crate"]), path=path, count=len(process["parts"]),
+            self.li(tpl.render("workspace.main", crate=self.label(process["crate"]), path=path, count=len(process["parts"]), more=self.may_be_more(process),
                                ends={"always": "It ends on every run", "may": "It may never end"}.get(ends, "It ends on the runs its contract names")),
                     [process["entry"], io[1]] + self.first_steps(process),
                     nodes=[f"process:{process['id']}"] + [f"crate:{it}" for it in through])
@@ -182,6 +249,7 @@ class WorkspaceView:
         if not found and not rest:
             return
         self.h("What the programs call in other crates, and what that promises", 3, node="SYS", anchor="crossings")
+        linked = set()
         for fn in found:
             name, crate = self.name(self.item_of(fn)), self.crate_of(fn)
             for feature in [f for f in self.features if f["part"] == fn and f["group"] == "promises" and f["how"].startswith("`ensures")]:
@@ -189,9 +257,96 @@ class WorkspaceView:
                     break
                 room -= 1
                 text = feature["text"]
+                links = self.theorem(self.clause_of(feature)) if self.clause_of(feature) else []
+                first = [it for it in links if it[2] == "author" and it[1][0] == feature["basis"][0]]
+                for said, ids, source in first:  # The author's words before the template's.
+                    if feature["source"] != "author":
+                        self.li(f"`{name}` of `{self.label(crate)}`: When it returns: {said}", ids + [fn], nodes=[fn, f"crate:{crate}"], source=source)
                 self.li(f"`{name}` of `{self.label(crate)}`: {text}", feature["basis"] + [fn], nodes=[fn, f"crate:{crate}"], source=feature["source"], label=feature["id"])
+                for said, ids, source in links:
+                    if (said, ids, source) not in first and said not in linked:
+                        linked.add(said)
+                        self.li(said, ids, nodes=[fn], source=source)
+            self.how_made(self.item_of(fn))
         if rest:
             self.li(tpl.render("workspace.no_promise", names=listed(f"{self.label(self.crate_of(it))}: {self.name(self.item_of(it))}" for it in rest)), rest, nodes=rest)
+
+    def clause_of(self, feature):
+        """The clause that a promise words: its first fact."""
+        wanted = feature["basis"][0]
+        item = self.item_of(feature["part"])
+        for clause in self.clauses.get(self.rows[item]["contract_item"] or item, []):
+            if self.clause_fact(clause) == wanted:
+                return clause
+        return None
+
+    def how_made(self, item):
+        """What a promising function is made of, and whether it may panic or never end: the theorem's other half."""
+        name, fn, row = self.name(item), self.fid(item), self.rows[item]
+        home, made = self.items[item]["crate"], self.made_of.get(item, [])
+        calls = [cid for target in made for caller, _, cid in self.called_by.get(target, []) if caller == item]
+        parts = ", ".join(f"`{self.name(it)}`" + ("" if self.items[it]["crate"] == home else f" of `{self.label(self.items[it]['crate'])}`") for it in made)
+        self.li(tpl.render("workspace.runs", name=name, crate=self.label(home),
+                           ends={"always": "ends on every run", "may": "may never end"}.get(row["ends"], "ends on the runs its contract names"),
+                           panics={"never": "never panics", "may": "may panic"}.get(row["panics"], "panics only in the cases its contract names"),
+                           made=tpl.render("workspace.runs.made", parts=parts) if made else ""),
+                self.axis_facts(item)[:2] + calls, nodes=[fn] + [self.fid(it) for it in made])
+
+    def sections_line(self):
+        """The README's own section headings, in order, each with its line: where its authors say the rest."""
+        if not self.readme:
+            return
+        found = meaning.readme_sections(self.workspace, self.readme["file"])
+        if not found:
+            return
+        reading = tpl.render("workspace.sections", file=self.readme["file"], sections="; ".join(f"\"{it}\" (`README.md:{line}`)" for it, line in found))
+        ident = self.fact("derived", "readme:sections", tpl.DERIVED, "workspace.sections", reading, rule="meaning.readme_sections",
+                          value=[{"heading": it, "line": line} for it, line in found], source={"file": self.readme["file"], "line": found[0][1]})
+        self.li(reading, [ident], nodes=["SYS"])
+
+    def variants(self, kfacts):
+        """Which of several crates the programs use, by the build file, and whether those crates state one contract."""
+        for alias, chosen, choices, file, line in self.extraction.alias_choices(self.scope):
+            users = [it for it in self.crate_order if chosen in self.uses[it] and it not in choices]
+            reading = tpl.render("workspace.variant", users=("Crate " if len(users) == 1 else "Crates ") + listed(self.label(it) for it in users),
+                                 s="s" if len(users) == 1 else "", alias=alias, place=f"{file}:{line}", count=len(choices),
+                                 choices=listed(self.label(it) for it in choices), chosen=self.label(chosen))
+            ident = self.fact("derived", f"variant:{alias}", tpl.DERIVED, "workspace.variant", reading, rule="extract.not_default",
+                              value=[self.label(it) for it in choices], source={"file": file, "line": line})
+            self.li(reading, [ident] + [kfacts[it] for it in choices if it in kfacts], nodes=[f"crate:{it}" for it in choices])
+            self.same_contract(chosen, choices, kfacts)
+
+    def contract_of(self, crate):
+        """{public function: (its clauses, the definitions they use)}, in the order written."""
+        out = {}
+        for item in self.part_items:
+            row = self.items[item]
+            if row["crate"] == crate and row["visibility"] == "pub":
+                clauses = self.clauses.get(self.rows[item]["contract_item"] or item, [])
+                out[self.name(item).rpartition("::")[2]] = (
+                    [(it["kind"], " ".join(it["text"].split())) for it in clauses],
+                    sorted({key for it in clauses for key in self.clause_definitions.get(it["id"], []) if not self.definitions[key]["logic"]}), clauses)
+        return out
+
+    def same_contract(self, chosen, choices, kfacts):
+        contracts = {it: self.contract_of(it) for it in choices}
+        first, differences, ids = contracts[chosen], [], [kfacts[it] for it in choices if it in kfacts]
+        for crate in choices:
+            for name in sorted(set(first) | set(contracts[crate])):
+                if first.get(name, ())[:2] != contracts[crate].get(name, ())[:2]:
+                    differences.append(tpl.render("workspace.contract_differs", crate=self.label(crate), name=name, chosen=self.label(chosen)))
+        clauses = [self.clause_fact(it) for crate in choices for _, _, own in contracts[crate].values() for it in own]
+        used = list(dict.fromkeys(key for _, keys, _ in first.values() for key in keys))
+        if differences:
+            reading, ident = tpl.render("workspace.other_contract", count=len(choices), differences="; ".join(differences)), "workspace.other_contract"
+        elif first and clauses:
+            names = ", ".join(f"`{self.definitions[it]['name']}`" for it in used)
+            reading, ident = tpl.render("workspace.same_contract", count=len(choices), functions=" and ".join(f"`{it}`" for it in first),
+                                        have="has" if len(first) == 1 else "have", definitions=names), "workspace.same_contract"
+        else:
+            return
+        fact = self.fact("derived", f"same-contract:{chosen}", tpl.DERIVED, ident, reading, rule="workspace_view.same_contract")
+        self.li(reading, [fact] + clauses + [self.definition_fact(it) for it in used], nodes=[f"crate:{it}" for it in choices])
 
     def crate_of(self, fn):
         return self.items[self.item_of(fn)]["crate"]
@@ -242,4 +397,5 @@ class WorkspaceView:
             outcome = self.value_of(cid, "value")
             proved = outcome == "success" and (self.crate_status.get(crate) or {}).get("proved")
             state = tpl.render("workspace.proof.proved", covered=covered, total=len(mine)) if proved else tpl.render("workspace.proof.other", outcome=outcome)
-            self.li(f"`{self.label(crate)}`: {state}", [cid], nodes=[f"crate:{crate}"])
+            outside, more = self.outside_words("its functions", set(mine))
+            self.li(f"`{self.label(crate)}`: {state}{outside}", [cid] + more, nodes=[f"crate:{crate}"])

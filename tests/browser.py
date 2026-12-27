@@ -45,7 +45,7 @@ def free_port():
 
 
 class Browser:
-    def __init__(self, width=1600, height=1000):
+    def __init__(self, width=1600, height=1000, options=()):
         import websocket
         self.profile = tempfile.mkdtemp(prefix="rad2v-chrome-")
         self.port = free_port()
@@ -53,7 +53,7 @@ class Browser:
             find_chrome(), "--headless=new", f"--remote-debugging-port={self.port}", f"--user-data-dir={self.profile}",
             f"--window-size={width},{height}", "--no-first-run", "--no-default-browser-check", "--disable-extensions",
             "--disable-background-networking", "--disable-sync", "--disable-component-update", "--hide-scrollbars",
-            "--force-device-scale-factor=1", "about:blank",
+            "--force-device-scale-factor=1", *options, "about:blank",
         ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         target = None
         for _ in range(100):

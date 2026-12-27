@@ -31,7 +31,7 @@ from .workspace_view import WorkspaceView
 from .story import Story, dependency_folders, short
 from .workspace import Workspace, find_rattle, find_workspace
 
-FORMAT = "rad2v/0.4"
+FORMAT = "rad2v/0.5"
 FUNCTION_KINDS = ("fn", "async fn", "asm fn")
 story_module.PREFIXES.update({"control": "X", "value": "V"})
 FACT_ORDER = "ACMDSFKRXVGQ"
@@ -194,6 +194,18 @@ class Pack(ProofView, WorkspaceView, Story):
         if row is not None:
             return row["resolution"] == "constructor"
         return call["callee"].split("::")[-1][:1].isupper() and not call["macro"]
+
+    def after_unsure(self, item):
+        """{call id: the fact of the first ambiguous call before it} in one function, in the order of its text: such a
+        step is reached only after a call that may lead somewhere rad2v doesn't show."""
+        found, first, ids = {}, None, self.control_facts(item)
+        for call in (self.control.get(item) or {"calls": []})["calls"]:
+            if first:
+                found[call["id"]] = first
+            row = self.call_row(item, call)
+            if row and row["resolution"] == "ambiguous" and not first:
+                first = ids.get(call["id"])
+        return found
 
     def call_target(self, item, call):
         row = self.call_row(item, call)
@@ -684,11 +696,12 @@ class Pack(ProofView, WorkspaceView, Story):
                     continue
                 order.append(item)
                 waiting = [it for it in self.made_of.get(item, []) if it not in order] + waiting
-            edges = []
+            edges, unsure = [], {it: self.after_unsure(it) for it in order}
             for item in order:
                 for caller, call, cid in self.called_by.get(item, []):
                     if caller in order:
-                        edges.append({"from": self.fid(caller), "to": self.fid(item), "fact": cid})
+                        edges.append({"from": self.fid(caller), "to": self.fid(item), "fact": cid,
+                                      **({"after": unsure[caller][call["id"]]} if call["id"] in unsure[caller] else {})})
             leaves = []
             for item in order:
                 sk = self.control.get(item) or {"calls": []}
@@ -722,6 +735,7 @@ class Pack(ProofView, WorkspaceView, Story):
         for item in self.part_items:
             self.function_features(item)
         self.build_tree()
+        self.read_outside()
         if self.is_workspace:
             self.read_workspace()
             self.workspace_topdown()
@@ -790,7 +804,8 @@ class Pack(ProofView, WorkspaceView, Story):
             self.li("; ".join(parts) + ".", marks + [i for _, i in behaviors], nodes=["SYS"])
         for crate in self.scope:
             cid = self.crate_status_fact(crate)
-            self.li(f"Proof: {self.reading(cid)}", [cid], nodes=["SYS", f"crate:{crate}"])
+            outside, more = self.outside_words()
+            self.li(f"Proof: {self.reading(cid)}{outside}", [cid] + more, nodes=["SYS", f"crate:{crate}"])
         listed = ", ".join(f"`{self.name(it)}`" for it in entries) or "none"
         reading = tpl.render("topdown.processes", count=len(entries), list=listed)
         pid = self.fact("derived", "processes", tpl.DERIVED, "topdown.processes", reading, rule="metrics.build_processes")
@@ -878,6 +893,7 @@ class Pack(ProofView, WorkspaceView, Story):
         for end in sk["ends"]:
             ends_by_step.setdefault(end["step"], []).append(end)
         loops_by_step = {loop["step"]: loop for loop in sk["loops"]}
+        unsure = self.after_unsure(item)
         for step in sk["steps"]:
             if step["kind"] == "opaque" and step["id"] in ids:
                 self.li(self.reading(ids[step["id"]]), [ids[step["id"]]], steps=[f"{fn}:{step['id']}"], nodes=[fn])
@@ -908,6 +924,9 @@ class Pack(ProofView, WorkspaceView, Story):
                 text = self.reading(fact)
                 if extra:
                     text = text[:-1] + " (" + "; ".join(self.reading(e).rstrip(".") for e in extra) + ")."
+                if call["id"] in unsure:
+                    text += " " + tpl.render("topdown.after_unsure")
+                    extra = extra + [unsure[call["id"]]]
                 self.li(text, [fact] + extra, steps=self.value_of(fact, "steps"), nodes=[fn] + ([self.fid(target)] if target in self.part_items else []))
                 meaning = self.callee_meaning(item, call) if target not in self.part_items else None
                 if meaning:
@@ -1099,8 +1118,8 @@ class Pack(ProofView, WorkspaceView, Story):
             self.current_doc.clear()
             sid = self.split_fact()
             self.li(self.reading(sid), [sid], nodes=["SYS"])
-            for alias, chosen, count in self.extraction.alias_choices(self.scope):
-                reading = tpl.render("workspace.alias", alias=alias, count=count, chosen=self.label(chosen))
+            for alias, chosen, choices, _, _ in self.extraction.alias_choices(self.scope):
+                reading = tpl.render("workspace.alias", alias=alias, count=len(choices), chosen=self.label(chosen))
                 self.li(reading, [self.fact("derived", f"alias:{alias}", tpl.DERIVED, "workspace.alias", reading, rule="extract.real_targets")], nodes=[f"crate:{chosen}"])
             for block in blocks:
                 text = self.units[block["u"]]["text"]
@@ -1233,7 +1252,10 @@ class Pack(ProofView, WorkspaceView, Story):
             "format": FORMAT,
             "generator": {"name": "rad2v", "version": __version__},
             "project": {"title": self.title(), "path": self.project, "crates": self.scope,
-                        **({"uses": self.uses, "labels": {it: self.label(it) for it in self.scope}, "calls": self.call_split()} if self.is_workspace else {})},
+                        **({"uses": self.uses, "labels": {it: self.label(it) for it in self.scope}, "calls": self.call_split()} if self.is_workspace else {}),
+                        "outside": [{"crate": crate, "name": self.crates[crate]["name"], "origin": row["origin"], "status": self.outside_fact(crate),
+                                     "functions": [self.name(it) for it in row["calls"]], "callers": sorted({self.fid(it) for found in row["calls"].values() for it in found}, key=fact_order)}
+                                    for crate, row in sorted(self.outside.items())]},
             "files": sources,
             "runs": dict(sorted(runs.items())),
             "templates": dict(sorted(template_texts.items())),

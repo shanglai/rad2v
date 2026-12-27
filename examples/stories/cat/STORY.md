@@ -1,6 +1,6 @@
 # The story of `cat`
 
-Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no language model was used. Crates: `.`. Every line ends with the ids of the facts it words; the fact index at the end lists them. Quoted comments, README lines and definitions are the project authors' own text, under the license their files state.
+Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.5`), from facts alone: no language model was used. Crates: `.`. Every line ends with the ids of the facts it words; the fact index at the end lists them. Quoted comments, README lines and definitions are the project authors' own text, under the license their files state.
 
 ## 1. The story, top-down
 
@@ -9,15 +9,16 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 - It promises: after each system call: "The output is a prefix of the input, and at most one buffer behind." (author's words, on `Copying`). [C9, A3, D2, D3]
 - It promises: of its system calls, once it returns: either both the result is `0` and `IsDone (specs.all_calls io.log)` holds, or both the result is `1` and `HasFailed (specs.all_calls io.log)` holds (`Exits` unfolded once). [C10, D6, D7]
 - Crate `.` is marked `#![never_panics]`: by default its functions don't panic; rad2v reads `main`'s behavior as `may-not-end`: it never panics, but it may run forever (rule behavior.may-not-end). [M1, R19]
-- Proof: Proved (crate verdict): the verdict build of crate `.` succeeded, so every function in it that the build covers is proved against its contract. [S7]
+- Proof: Proved (crate verdict): the verdict build of crate `.` succeeded, so every function in it that the build covers is proved against its contract. By the calls that rad2v resolved, its functions also use code outside this project with no verdict captured: Rattle's library crates `core`, `std` (2 functions), which the build's record does not mention. [S10, S11, S12]
 - To do that it has 1 process(es): `main`. [R21, R22]
 
 ### Process `main`
+
 - `main` is made of `copy`. [X18]
 - `main` calls `copy()` once, unguarded, as the scrutinee of `match copy()`. [X18]
 - `main` ends with `0` on arm `Ok(())` of `match copy()`. [X19]
 - `main` ends with `1` on arm `Err(_)` of `match copy()`. [X20]
-- `main` has no other end: 2 in all, each listed above. [X21, X19, X20]
+- The body of `main` has no other end: 2 in all, each listed above; a call in it may still panic or never return. [X21, X19, X20]
 - `main` never panics, may not end, its IO is confined; status `verdict` (crate). [M1, M2, R18, R19, R20, S3]
 - `copy` is made of `write_all`. [X11]
 - `copy` is called by `main` once, unguarded. [X18]
@@ -28,7 +29,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 - `count` is the result of `io::read(INPUT, &mut buffer)?`, known only at run time; it is used in the condition `count == 0`, and in the argument `buffer.split_at(count).0` of `write_all`. [V8]
 - `copy` ends with `Ok(())` in each iteration of `loop`, when `count == 0`. [X14]
 - `copy` calls `write_all(buffer.split_at(count).0)` in each iteration of `loop`, when `count == 0` is false; `?` ends `copy` with its error. [X11]
-- `copy` has no other end: 3 in all, each listed above. [X16, X13, X14, X15]
+- The body of `copy` has no other end: 3 in all, each listed above; a call in it may still panic or never return. [X16, X13, X14, X15]
 - `copy` needs: before the call, of the system calls so far: `Lags io.old []` holds, and `all has_succeeded io.old` is `true` (`Behind` unfolded once). [C6, D1]
 - `copy` guarantees: after each system call: "The output is a prefix of the input, and at most one buffer behind." (author's words, on `Copying`). [C7, A3, D2, D3]
 - `copy` guarantees: of its system calls, once it returns: on success, `specs.IsDone io.new` holds; on failure, `specs.HasFailed io.new` holds. [C8, D4, D5]
@@ -41,7 +42,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 - `written` is the result of `io::write(OUTPUT, bytes)?`, known only at run time; it is used in `bytes.split_at(written).1`, which is assigned to `bytes`. [V3]
 - `bytes` is set to `bytes.split_at(written).1`, which reads `bytes` and `written`; `bytes` is in the condition of `while bytes.len() > 0`. [V4]
 - `write_all` ends with `Ok(())` after the loop `while bytes.len() > 0` ends. [X6]
-- `write_all` has no other end: 2 in all, each listed above. [X7, X5, X6]
+- The body of `write_all` has no other end: 2 in all, each listed above; a call in it may still panic or never return. [X7, X5, X6]
 - `write_all` needs: before the call, of the system calls so far: `specs.Behind io.old bytes.now` holds, and `length bytes.now` is at most `4096`. [C2, D1]
 - `write_all` guarantees: after each system call: "The output is a prefix of the input, and at most one buffer behind." (author's words, on `Copying`). [C3, A3, D2, D3]
 - `write_all` guarantees: of its system calls, once it returns: on success, `specs.Behind io.new []` holds; on failure, `specs.HasFailed io.new` holds. [C4, D1, D4]
@@ -50,6 +51,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 ## 2. Parts
 
 ### `main` (`src/main.rt:41`, crate `.`)
+
 `main` calls `copy`, and ends with `0` or `1`. [X18, X19, X20]
 
 **Features**
@@ -84,6 +86,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `1` | on arm `Err(_)` of `match copy()` | tail | X20 |
 
 ### `copy` (`src/main.rt:26`, crate `.`)
+
 `copy` calls `io::read`, `split_at`, `write_all`, and ends with `Ok(())`. [X9, X10, X11, X13, X14, X15]
 
 **Features**
@@ -111,7 +114,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | Call | When | Result | Resolution | Ids |
 |---|---|---|---|---|
 | `io::read(INPUT, &mut buffer)` | in each iteration of `loop` | `?` ends `copy` with its error | resolved (library) | X9, R8 |
-| `buffer.split_at(count)` | in each iteration of `loop`, when `count == 0` is false | in the argument `buffer.split_at(count).0` of `write_all` | ambiguous: 3 candidates, listed in the `.rad2v` | X10, R11 |
+| `buffer.split_at(count)` | in each iteration of `loop`, when `count == 0` is false | in the argument `buffer.split_at(count).0` of `write_all` | by type (library) | X10, R11 |
 | `write_all(buffer.split_at(count).0)` | in each iteration of `loop`, when `count == 0` is false | `?` ends `copy` with its error | resolved to `write_all` | X11, R10 |
 
 **Ends**
@@ -131,6 +134,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `INPUT` | `INPUT` is `0` (`src/main.rt:10`). | V6 |
 
 ### `write_all` (`src/main.rt:14`, crate `.`)
+
 "A write may take only some of the bytes." (author's words) [A2]
 
 **Features**
@@ -158,9 +162,9 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 
 | Call | When | Result | Resolution | Ids |
 |---|---|---|---|---|
-| `bytes.len()` | once, unguarded | in the condition `bytes.len() > 0` | ambiguous: 97 candidates, listed in the `.rad2v` | X1, R1 |
+| `bytes.len()` | once, unguarded | in the condition `bytes.len() > 0` | by type (library) | X1, R1 |
 | `io::write(OUTPUT, bytes)` | in each iteration of `while bytes.len() > 0` | `?` ends `write_all` with its error | resolved (library) | X2, R2 |
-| `bytes.split_at(written)` | in each iteration of `while bytes.len() > 0` | in the value assigned to `bytes` | ambiguous: 3 candidates, listed in the `.rad2v` | X3, R3 |
+| `bytes.split_at(written)` | in each iteration of `while bytes.len() > 0` | in the value assigned to `bytes` | by type (library) | X3, R3 |
 
 **Ends**
 
@@ -183,40 +187,57 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 ### Crate `.`
 
 #### What was checked
-Rattle's compiler checked the functions of crate `.` against their contracts, and accepted the proof: 3 of 3 are proved. [S7, S1, S2, S3]
 
-#### What that means, function by function
+Rattle's compiler checked crate `.`'s functions against their contracts and accepted the proof: 3 of 3 are proved. [S10, S1, S2, S3]
+
+#### Function by function
+
 - All 3 functions: After each system call: "The output is a prefix of the input, and at most one buffer behind." (author's words, on [`Copying`](#copying-specslibantt26)). It never panics. It does no IO beyond its contract. [C3, D2, A3, C7, C9, R6, R13, R19, R7, R14, R20, S1, S2, S3]
-- Of the author's words quoted here, the compiler checked the definitions, not the words. [G1]
+- The compiler checked the definitions, not the author's words quoted here. [G1]
 
-| Function | What is proved about it | What is not claimed | Ids |
+| Function | What is proved | Not claimed | Ids |
 |---|---|---|---|
-| `write_all` | Proved: When it returns: on success, "No call has failed either. After a failure, a read can give 0 before the input's end." (author's words, on [`Behind`](#behind-specslibantt33), with `waiting` = `[]`); on failure, `specs.HasFailed io.new` (no plain wording yet). It needs, before the call: the same of [`Behind`](#behind-specslibantt33), with `waiting` = `bytes.now`, and `length bytes.now` is at most `4096`. | That it ends. | F1, S1, C4, D1, A4, D4, C2, R5, R6, R7 |
-| `copy` | Proved: When it returns: on success, "The input has ended, and the output is all of it." (author's words, on [`IsDone`](#isdone-specslibantt45)); on failure, `specs.HasFailed io.new` (no plain wording yet). It needs, before the call: "No call has failed either. After a failure, a read can give 0 before the input's end." (author's words, on [`Behind`](#behind-specslibantt33), with `waiting` = `[]`). | That it ends. | F2, S2, C8, D5, A5, D4, C6, D1, A4, R12, R13, R14 |
-| `main` | Proved: When it returns: either both the result is `0` and "The input has ended, and the output is all of it." (author's words, on [`IsDone`](#isdone-specslibantt45)), or both the result is `1` and `HasFailed (specs.all_calls io.log)` (no plain wording yet) (from [`Exits`](#exits-specslibantt50)). | That it ends. | F3, S3, C10, D6, D5, A5, D4, R18, R19, R20 |
+| `write_all` | Proved: When it returns: on success, "No call has failed either. After a failure, a read can give 0 before the input's end." (author's words, on [`Behind`](#behind-specslibantt33), with `waiting` = `[]`); on failure, `specs.HasFailed io.new` holds (words below). It needs, before the call: the same of [`Behind`](#behind-specslibantt33), with `waiting` = `bytes.now`, and `length bytes.now` is at most `4096`. <details><summary>More</summary>`specs.HasFailed io.new` says: for some `earlier` of `List Exchange`, for some `last` of `Exchange`, `earlier ++ [ last ]` is `io.new`, and `is_copying last` is `true`, and for some `error` of `ℕ`, `last.result` is `negsuc error` (`is_copying call` is true when either `is_transfer "read" 0 call` holds, or `is_transfer "write" 1 call` holds).</details> | That it ends. | F1, S1, C4, D1, A4, D4, D8, D9, C2, R5, R6, R7 |
+| `copy` | Proved: When it returns: on success, "The input has ended, and the output is all of it." (author's words, on [`IsDone`](#isdone-specslibantt45)); on failure, `specs.HasFailed io.new` holds (words below). It needs, before the call: "No call has failed either. After a failure, a read can give 0 before the input's end." (author's words, on [`Behind`](#behind-specslibantt33), with `waiting` = `[]`). <details><summary>More</summary>`specs.HasFailed io.new` says: for some `earlier` of `List Exchange`, for some `last` of `Exchange`, `earlier ++ [ last ]` is `io.new`, and `is_copying last` is `true`, and for some `error` of `ℕ`, `last.result` is `negsuc error` (`is_copying call` is true when either `is_transfer "read" 0 call` holds, or `is_transfer "write" 1 call` holds).</details> | That it ends. | F2, S2, C8, D5, A5, D4, D8, D9, C6, D1, A4, R12, R13, R14 |
+| `main` | Proved: When it returns: either both the result is `0` and "The input has ended, and the output is all of it." (author's words, on [`IsDone`](#isdone-specslibantt45)), or both the result is `1` and `HasFailed (specs.all_calls io.log)` holds (words below) (from [`Exits`](#exits-specslibantt50)). <details><summary>More</summary>`HasFailed (specs.all_calls io.log)` says: for some `earlier` of `List Exchange`, for some `last` of `Exchange`, `earlier ++ [ last ]` is `(specs.all_calls io.log)`, and `is_copying last` is `true`, and for some `error` of `ℕ`, `last.result` is `negsuc error` (`is_copying call` is true when either `is_transfer "read" 0 call` holds, or `is_transfer "write" 1 call` holds).</details> | That it ends. | F3, S3, C10, D6, D5, A5, D4, D8, D9, R18, R19, R20 |
 
 #### What the proof rests on
-- It uses the contracts of 2 library function(s): `io::read`, `io::write`. The captured build record does not mention their crate `std`, so nothing captured says whether they are proved. [S4, S5, S6, M3] <details><summary>More</summary>The `BUILD.bazel` of library crate `std` lists 5 module(s) as `unproved`: `error-unproved`, `object-unproved`, `rc-object-counts-unproved`, `string-unproved`, `sync-arc-object-counts-unproved`. (`@rattle/rattle/library/std/BUILD.bazel:12`)</details>
-- No list of axioms was captured; the build writes one only when the crate's rule allows axioms. [S7, G2]
-- One build proves every function of its crate, or none. [G3]
+
+- It uses the contracts of 4 library function(s): `io::read`, `slice::RefSlice::split_at (slice.rt:93)`, `slice::RefSlice::len`, `io::write`. The captured build record does not mention their crates `core`, `std`, so nothing captured says whether they are proved. [S6, S4, S5, S7, S8, S9, M3, M4] <details><summary>More</summary>The `BUILD.bazel` of library crate `core` lists 4 module(s) as `unproved`: `any-outline-unproved`, `mem-unproved`, `object-unproved`, `slice-disjoint-unproved`. (`@rattle/rattle/library/core/BUILD.bazel:11`) The `BUILD.bazel` of library crate `std` lists 5 module(s) as `unproved`: `error-unproved`, `object-unproved`, `rc-object-counts-unproved`, `string-unproved`, `sync-arc-object-counts-unproved`. (`@rattle/rattle/library/std/BUILD.bazel:12`)</details>
+- No list of axioms was captured; the build writes one only when the crate's rule allows axioms. [S10, G2]
+- One build proves every function that its crate's rule covers, or none. [G3]
 
 #### What it does not tell you
+
 - Whether the contract asks for what you wanted: nothing checks that. [G4]
-- What happens in one run: its values, its time and its memory. [G5]
+- What happens in one run: its values, time and memory. [G5]
 - Anything about code outside this crate. [G6]
 
-Evidence: <details><summary>Show evidence</summary>Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-cat/verdict/bep.json //:cat`. Exit status: 0. Captured in: `verdict/bep.json` (sha256 `6aaa3392c875`). [S7]</details>
+<details>
+<summary>Show evidence</summary>
+
+Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-cat/verdict/bep.json //:cat`. Exit status: 0. Captured in: `verdict/bep.json` (sha256 `6aaa3392c875`). [S10]
+
+</details>
 
 ### What Rattle's authors say about its guarantees
+
 - "Rattle is not security audited, so it should not be used for deployment or verification of untrusted or malicious code." (`README.md:6`) [Q1]
 - "AnTT and Rattle both have known holes, and there may be more." (`README.md:72`) [Q2]
-- And: <details><summary>Show 4 more</summary>"Our proofs end at a model of x86 and Linux, whose match with the real ones is tested, not proved." (`README.md:74`) [Q3] "Its kernel and elaborator are new, and no person has read the kernel line by line." (`rattle/docs/THREAT_MODEL.md:21`) [Q4] "Proofs are about MIR, so a bug in lowering source to MIR or in reading a contract means that we verify the wrong program or statement." (`rattle/docs/THREAT_MODEL.md:22`) [Q5] "A verified program can still abort by running out of a resource, such as stack, heap or threads, and the backend's theorem allows a stack overflow at any call." (`rattle/docs/THREAT_MODEL.md:15`) [Q6]</details>
+
+<details>
+<summary>Show 4 more</summary>
+
+- "Our proofs end at a model of x86 and Linux, whose match with the real ones is tested, not proved." (`README.md:74`) [Q3]
+- "Its kernel and elaborator are new, and no person has read the kernel line by line." (`rattle/docs/THREAT_MODEL.md:21`) [Q4]
+- "Proofs are about MIR, so a bug in lowering source to MIR or in reading a contract means that we verify the wrong program or statement." (`rattle/docs/THREAT_MODEL.md:22`) [Q5]
+- "A verified program can still abort by running out of a resource, such as stack, heap or threads, and the backend's theorem allows a stack overflow at any call." (`rattle/docs/THREAT_MODEL.md:15`) [Q6]
+
+</details>
 
 ## 4. Where to look
 
-- Ambiguous call: `write_all` calls `len`, which 97 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R1]
-- Ambiguous call: `write_all` calls `split_at`, which 3 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R3]
-- Ambiguous call: `copy` calls `split_at`, which 3 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R11]
+- rad2v raises no review prompt that is shown by default for this project. [R23]
 
 ## 5. How to read this
 
@@ -298,9 +319,9 @@ Lags calls waiting =
     (all is_copying calls ≡ true) × (bytes_out 1 calls ++ waiting ≡ bytes_in 0 calls)
 ```
 
-Author's comment: "It has written all that it has read but `waiting`, and has done nothing else." [A7, D8]
+Author's comment: "It has written all that it has read but `waiting`, and has done nothing else." [A7, D10]
 
-In words: `all is_copying calls` is `true`, and `bytes_out 1 calls ++ waiting` is `bytes_in 0 calls`. [D8]
+In words: `all is_copying calls` is `true`, and `bytes_out 1 calls ++ waiting` is `bytes_in 0 calls`. [D10]
 
 #### `has_succeeded` (`specs/Lib.antt:29`)
 
@@ -309,7 +330,7 @@ abbrev pub has_succeeded : Exchange → Bool
 has_succeeded call = elim call.result [ pos _ ↦ true | negsuc _ ↦ false ]
 ```
 
-In words: depending on `call.result`: when `pos _`, `true` holds; when `negsuc _`, `false` holds. [D9]
+In words: depending on `call.result`: when `pos _`, `true` holds; when `negsuc _`, `false` holds. [D11]
 
 #### `EndsWith` (`specs/Lib.antt:36`)
 
@@ -319,7 +340,7 @@ EndsWith calls Holds =
     (earlier : List Exchange) × (last : Exchange) × (earlier ++ [ last ] ≡ calls) × Holds last
 ```
 
-In words: for some `earlier` of `List Exchange`, for some `last` of `Exchange`, `earlier ++ [ last ]` is `calls`, and `Holds last` holds. [D10]
+In words: for some `earlier` of `List Exchange`, for some `last` of `Exchange`, `earlier ++ [ last ]` is `calls`, and `Holds last` holds. [D8]
 
 #### `is_copying` (`specs/Lib.antt:17`)
 
@@ -327,6 +348,8 @@ In words: for some `earlier` of `List Exchange`, for some `last` of `Exchange`, 
 abbrev pub is_copying : Exchange → Bool
 is_copying call = is_transfer "read" 0 call || is_transfer "write" 1 call
 ```
+
+In words: either `is_transfer "read" 0 call` holds, or `is_transfer "write" 1 call` holds. [D9]
 
 #### `is_transfer` (`@rattle/rattle/library/std/specs/System/Io.antt:36`)
 
@@ -338,6 +361,8 @@ is_transfer name file call =
 ```
 
 Author's comment: "A transfer's arguments are its file and its size. An empty call isn't a transfer, since it gives 0 before the end of the file." [A8, D12]
+
+In words: `is_named name call.request.name` holds, and depending on `call.request.arguments as (λ _. Bool)`: when `[ own, suc _ ]`, `eqb own file` holds; when `_`, `false` holds. [D12]
 
 #### `bytes_in` (`@rattle/rattle/library/std/specs/System/Io.antt:87`)
 
@@ -409,7 +434,8 @@ output_of file call =
 | C10 | contract | `clause.ensures io` | `src/main.rt:44` |
 | M1 | contract | `crate_mark.never_panics` | `src/main.rt` |
 | M2 | contract | `mark.never_panics` | `src/main.rt:41` |
-| M3 | contract | `library.unproved` | `@rattle/rattle/library/std/BUILD.bazel:12` |
+| M3 | contract | `library.unproved` | `@rattle/rattle/library/core/BUILD.bazel:11` |
+| M4 | contract | `library.unproved` | `@rattle/rattle/library/std/BUILD.bazel:12` |
 | D1 | contract | `definition` | `specs/Lib.antt:33` |
 | D2 | contract | `definition` | `specs/Lib.antt:26` |
 | D3 | contract | `definition` | `@rattle/rattle/library/std/specs/System/Io.antt:31` |
@@ -417,10 +443,10 @@ output_of file call =
 | D5 | contract | `definition` | `specs/Lib.antt:45` |
 | D6 | contract | `definition` | `specs/Lib.antt:50` |
 | D7 | contract | `definition.logic` | `@rattle/rattle/logic/descriptions/src/Io/Sessions.antt:41` |
-| D8 | contract | `definition` | `specs/Lib.antt:21` |
-| D9 | contract | `definition` | `specs/Lib.antt:29` |
-| D10 | contract | `definition` | `specs/Lib.antt:36` |
-| D11 | contract | `definition` | `specs/Lib.antt:17` |
+| D8 | contract | `definition` | `specs/Lib.antt:36` |
+| D9 | contract | `definition` | `specs/Lib.antt:17` |
+| D10 | contract | `definition` | `specs/Lib.antt:21` |
+| D11 | contract | `definition` | `specs/Lib.antt:29` |
 | D12 | contract | `definition` | `@rattle/rattle/library/std/specs/System/Io.antt:36` |
 | D13 | contract | `definition` | `@rattle/rattle/library/std/specs/System/Io.antt:87` |
 | D14 | contract | `definition` | `@rattle/rattle/library/std/specs/System/Io.antt:91` |
@@ -432,14 +458,19 @@ output_of file call =
 | S3 | status | `status.verdict` | `verdict/bep.json`, sha256 `6aaa3392c875` |
 | S4 | status | `crate_status.library-no-record` | `verdict/bep.json`, sha256 `6aaa3392c875` |
 | S5 | status | `status.library-no-record` |  |
-| S6 | status | `status.library-no-record` |  |
-| S7 | status | `crate_status.success` | `verdict/bep.json`, sha256 `6aaa3392c875` |
+| S6 | status | `crate_status.library-no-record` | `verdict/bep.json`, sha256 `6aaa3392c875` |
+| S7 | status | `status.library-no-record` |  |
+| S8 | status | `status.library-no-record` |  |
+| S9 | status | `status.library-no-record` |  |
+| S10 | status | `crate_status.success` | `verdict/bep.json`, sha256 `6aaa3392c875` |
+| S11 | status | `outside.crate` |  |
+| S12 | status | `outside.crate` |  |
 | F1 | derived | `function.where` | `src/main.rt:14` |
 | F2 | derived | `function.where` | `src/main.rt:26` |
 | F3 | derived | `function.where` | `src/main.rt:41` |
-| R1 | derived | `call.ambiguous` | `src/main.rt:19` |
+| R1 | derived | `call.resolved` | `src/main.rt:19` |
 | R2 | derived | `call.resolved` | `src/main.rt:20` |
-| R3 | derived | `call.ambiguous` | `src/main.rt:21` |
+| R3 | derived | `call.resolved` | `src/main.rt:21` |
 | R4 | derived | `call.other` | `src/main.rt:23` |
 | R5 | derived | `claim.functional+effects` |  |
 | R6 | derived | `behavior.may-not-end` |  |
@@ -447,7 +478,7 @@ output_of file call =
 | R8 | derived | `call.resolved` | `src/main.rt:33` |
 | R9 | derived | `call.other` | `src/main.rt:35` |
 | R10 | derived | `call.resolved` | `src/main.rt:37` |
-| R11 | derived | `call.ambiguous` | `src/main.rt:37` |
+| R11 | derived | `call.resolved` | `src/main.rt:37` |
 | R12 | derived | `claim.functional+effects` |  |
 | R13 | derived | `behavior.may-not-end` |  |
 | R14 | derived | `io.confined` |  |
@@ -459,6 +490,7 @@ output_of file call =
 | R20 | derived | `io.confined` |  |
 | R21 | derived | `topdown.processes` |  |
 | R22 | derived | `entry.main` |  |
+| R23 | derived | `prompt.none` |  |
 | X1 | derived | `control.call` | `src/main.rt:19` |
 | X2 | derived | `control.call` | `src/main.rt:20` |
 | X3 | derived | `control.call` | `src/main.rt:21` |

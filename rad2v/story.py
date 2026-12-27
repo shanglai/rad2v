@@ -32,13 +32,17 @@ def base_type(subject):
 
 
 def source_names(items):
-    """Each function item's source name: module path, then the impl's type or the trait, then its name."""
+    """Each function item's source name: module path, then the impl's type or the trait, then its name; two functions of
+    one crate with the same name so far get their trait, or else their file and line."""
     names, alternatives = {}, {}
     for ident, it in items.items():
         if it["kind"] != "fn" or it.get("owner"):
             continue
         module = [part for part in (it.get("module") or "").split("::") if part]
         kind, subject = it.get("container_kind"), base_type(it.get("subject") or "")
+        if kind == "impl" and not subject and it.get("subject"):  # A slice's or an array's own methods.
+            subject = " ".join(it["subject"].split())
+            subject = subject if it.get("trait") else f"<{subject}>"
         if kind == "impl" and subject:
             own = module + [subject, it["name"]]
             trait = base_type(it.get("trait") or "")
@@ -59,8 +63,10 @@ def source_names(items):
             break
         for ids in clashes:
             for ident in ids:
-                better = alternatives.pop(ident, None)
-                names[ident] = better if better else items[ident]["path"]
+                better, it = alternatives.pop(ident, None), items[ident]
+                # Rattle's library has some functions twice, one for each dialect: the line tells them apart.
+                where = f" ({it['file'].rsplit('/', 1)[-1]}:{it['line']})" if it.get("file") and it.get("line") else None
+                names[ident] = better or (names[ident] + where if where and where not in names[ident] else it["path"])
     return names
 
 

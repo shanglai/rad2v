@@ -19,7 +19,7 @@ from .test_p3 import EVIDENCE, RATTLE, ROOT, SCHEMA, STORIES
 
 FIXTURE = os.path.join(ROOT, "tests", "fixtures", "p6", "cat-broken")
 FILES = {"cat": "cat/cat.rad2v", "vec": "vec/vec.rad2v", "zlib-compress": "zlib-compress/compress.rad2v", "cat-broken": "cat-broken/cat-broken.rad2v"}
-BLOCKS = ("What was checked", "What that means, function by function", ("What the proof rests on", "What a proof would rest on"), "What it does not tell you")
+BLOCKS = ("What was checked", "Function by function", ("What the proof rests on", "What a proof would rest on"), "What it does not tell you")
 # What each provider's recorded run gets wrong: named here, so that a change shows.
 MISSED = {"anthropic": ["cat06", "vec01", "vec02"], "google": ["cat06", "vec01", "vec02"]}
 

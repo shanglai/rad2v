@@ -1,9 +1,9 @@
-# The rad2v viz file, format `rad2v/0.4`
+# The rad2v viz file, format `rad2v/0.5`
 
 A `.rad2v` file is the product of rad2v's **Pack** stage: one compact file with everything a
 viewer shows about one Rattle project, of one crate or a workspace of several. Every rendering (the interactive viewer, the self-contained
 `index.html`, `STORY.md`) is made from this file alone: no source tree, no evidence folder and no
-network are needed to read it. The JSON Schema is [`schema/rad2v-v0.4.schema.json`](../schema/rad2v-v0.4.schema.json) (0.1's to 0.3's are kept beside it).
+network are needed to read it. The JSON Schema is [`schema/rad2v-v0.5.schema.json`](../schema/rad2v-v0.5.schema.json) (0.1's to 0.4's are kept beside it).
 
 ```
 rad2v build <project> --evidence <folder> --out cat.rad2v [--gzip] [--readme <path>] [--llm anthropic,google|vertex [--yes]]
@@ -14,12 +14,23 @@ rad2v story cat.rad2v --out STORY.md [--provider anthropic]
 
 ## Encoding
 
-- UTF-8 JSON, keys sorted, no spaces (`separators=(",", ":")`), no trailing newline. The same
-  input gives the same bytes: no timestamps, no absolute paths, no hash-ordered collections.
-- `--gzip` wraps the same bytes in gzip with `mtime=0`, so the gzip file is byte-identical too.
-  Readers detect gzip by its magic bytes `1f 8b`.
-- `format` is `"rad2v/0.4"`. A reader refuses a file whose `format` does not start with `rad2v/`,
+- UTF-8 JSON, keys sorted, no spaces (`separators=(",", ":")`), one trailing newline. The same
+  input gives the same bytes, on every machine: no timestamps, no absolute paths, no hash-ordered collections.
+- `--gzip` wraps the same bytes in gzip with `mtime=0`. Readers detect gzip by its magic bytes `1f 8b`.
+- `format` is `"rad2v/0.5"`. A reader refuses a file whose `format` does not start with `rad2v/`,
   and should refuse a major version it does not know.
+
+## What is the same on every machine
+
+- **Guaranteed:** the data. The same project, evidence and rad2v version give the same JSON text, whatever the operating
+  system, the Python version (3.11 or later) or `PYTHONHASHSEED`. A plain `.rad2v` and a `STORY.md` are that text or are written
+  from it, so their bytes are the same too. So is everything in `index.html` outside its data block.
+- **Not guaranteed:** compressed bytes. `index.html` embeds its data as gzip, and `--gzip` writes gzip. Python uses the zlib
+  library it was built with, and two zlib builds may compress the same data into different bytes. On one machine, two
+  builds give equal bytes.
+- **How to compare:** by the data. `index.html` carries the SHA-256 of its uncompressed data in the data block's
+  `data-sha256`. It is the hash of the JSON text above without its trailing newline. `python -m tests.examples digest`
+  writes each committed example again on your machine, compares the data, and prints that hash.
 
 ## Ids
 
@@ -110,6 +121,17 @@ their parts, edges and leaves, unreached parts), `insights.features` and `insigh
 fixed order with no randomness.
 
 ## Changes
+
+### 0.5 (P8a)
+
+- `project.outside`: new. Each crate outside the project that its functions call: `crate`, `name`, `origin`, `status` (its
+  status fact), `functions` (those called there) and `callers` (the project's functions that call them).
+- `insights.tree.processes[].edges[].after`: new, optional. The fact of the first ambiguous call before this one in the same
+  function: that earlier call may lead somewhere the tree doesn't show.
+- Call facts: `value` `by type` now also covers a receiver whose type rad2v reads from a parameter, a `let`, a field, a cast or
+  a known function's result, and a method that Rattle's library writes by macro. The fact cites the file and line of the
+  function that the macro's text defines.
+- `index.html`: `data-sha256` on the data block.
 
 ### 0.4 (P7)
 

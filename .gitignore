@@ -50,3 +50,6 @@ user.bazelrc
 
 # Local agent settings
 .claude/settings.local.json
+
+# A story of over 1 MB (P8a): `README.md` gives the command that writes it from the viz file
+examples/stories/zlib/STORY.md

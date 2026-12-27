@@ -56,8 +56,13 @@ def as_html(text):
 
 
 def folded_line(lead, summary, lines):
-    """A fold on one line. It starts with text: a line that starts with a tag isn't read as Markdown."""
+    """A fold on one line, for a table's cell, which can't hold more than one."""
     return f"{lead}<details><summary>{as_html(summary)}</summary>{' '.join(lines)}</details>"
+
+
+def fold(summary, lines):
+    """A fold on lines of its own. Markdown is read inside it because of the blank lines around what it holds."""
+    return ["<details>", f"<summary>{as_html(summary)}</summary>", ""] + lines + ["", "</details>", ""]
 
 
 def more_text(unit, anchors):
@@ -135,10 +140,11 @@ class Renderer:
             if kind == "h":
                 if out and out[-1] != "":
                     out.append("")
-                out.append("#" * block["level"] + " " + block["text"])
+                out += ["#" * block["level"] + " " + block["text"], ""]
             elif kind == "fold" and (lines := self.only_items(blocks, number)):
-                # A fold of plain list items is one more item, on one line.
-                out.append("- " + folded_line("And: ", block["text"], lines))
+                if out and out[-1] != "":
+                    out.append("")
+                out += fold(block["text"], ["- " + it for it in lines])
                 skip = len(lines) + 1
             elif kind == "fold":
                 if out and out[-1] != "":
@@ -149,12 +155,14 @@ class Renderer:
                     out.append("")
                 out += ["</details>", ""]
             elif kind == "li":
+                if len(out) > 1 and out[-1] == "" and out[-2].startswith("- "):
+                    out.pop()
                 out.append("- " + self.line(block["u"]))
             elif kind == "p":
                 if out and out[-1].startswith("- "):
                     out.append("")
                 if block.get("fold"):
-                    out += [folded_line("Evidence: ", block["fold"], [self.line(block["u"])]), ""]
+                    out += fold(block["fold"], [self.line(block["u"])])
                 else:
                     out += [self.line(block["u"]), ""]
             elif kind == "code":

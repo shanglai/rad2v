@@ -2,7 +2,7 @@
 
 1. What was checked: who checked what, against what, and the result; on a failure, each error by its
    kind (the diagnostic catalog's code), then the compiler's own line.
-2. What that means, function by function: what several functions share, once; then a short row for each,
+2. Function by function: what several functions share, once; then a short row for each,
    with what is its own and what isn't claimed. `rad2v.proof_words` words the definitions.
 3. What the proof rests on: the library's contracts, what is assumed, and the grain.
 4. What it doesn't tell you.
@@ -76,7 +76,7 @@ class ProofView(ProofWords):
                 self.fold("Show what was checked, function by function")
             self.h("What was checked", 4, anchor=f"checked-{crate}")
             self.what_was_checked(crate, cid, items)
-            self.h("What that means, function by function", 4, anchor=f"means-{crate}")
+            self.h("Function by function", 4, anchor=f"means-{crate}")
             self.function_by_function(crate, items)
             proved = self.value_of(cid, "value") == "success"
             self.h("What the proof rests on" if proved else "What a proof would rest on", 4, anchor=f"rests-{crate}")
@@ -258,7 +258,7 @@ class ProofView(ProofWords):
         if any(i[0] == "A" for i in used) or any("author's words" in row["cells"][1] for row in rows):
             text = tpl.render("proof.authors_words")
             self.li(text, [self.rule_fact("proof.authors_words", text, "docs/HOW-RAD2V-WORKS.md")], nodes=[f"crate:{crate}"])
-        self.table(["Function", "What is proved about it", "What is not claimed"], rows)
+        self.table(["Function", "What is proved", "Not claimed"], rows)
 
     def who(self, found, items):
         """(the functions a shared line is about, in a few words; the names that go under it)"""
@@ -333,6 +333,13 @@ class ProofView(ProofWords):
 
     # Block 3
 
+    def at_least(self, items):
+        """`at least ` when some call of these functions leads to nothing that rad2v resolved: it may be one more."""
+        return "at least " if self.unresolved_calls(items) else ""
+
+    def unresolved_calls(self, items):
+        return sum(call["resolution"] in ("ambiguous", "external") for it in items for call in self.calls.get(it, []))
+
     def what_it_rests_on(self, crate, cid, items):
         node = [f"crate:{crate}"]
         mine, outside, beside = {self.fid(it) for it in items}, {}, {}
@@ -345,11 +352,11 @@ class ProofView(ProofWords):
                     state = "verdict" if self.value_of(self.status_fact(target), "value") == "verdict" else "other"
                     beside.setdefault(state, {}).setdefault(target, leaf["name"])
         if outside:
-            self.library_line(outside, node)
+            self.library_line(outside, node, self.at_least(items))
         for state, found in sorted(beside.items()):
             crates = sorted({self.items[it]["crate"] for it in found})
-            self.li(tpl.render(f"proof.dependency.{state}", count=len(found), names=", ".join(f"`{it}`" for it in found.values()), crates=", ".join(f"`{it}`" for it in crates)),
-                    [self.status_fact(it) for it in found], nodes=node)
+            self.li(tpl.render(f"proof.dependency.{state}", least=self.at_least(items), count=len(found), names=", ".join(f"`{it}`" for it in found.values()), crates=", ".join(f"`{it}`" for it in crates)),
+                    [self.status_fact(it) for it in found] + [i for it in crates if it in self.outside for i in (self.crate_status_fact(it), self.outside_fact(it))], nodes=node)
         assumed = [it for it in self.part_items if self.value_of(self.status_fact(it), "value") == "assumed" and self.items[it]["crate"] == crate]
         listed = (self.crate_status.get(crate) or {}).get("axioms")
         if listed:
@@ -376,7 +383,7 @@ class ProofView(ProofWords):
         if len(quotes) > SHOWN_CAVEATS:
             self.fold_end()
 
-    def library_line(self, outside, node):
+    def library_line(self, outside, node, least):
         """The library functions the crate calls, and what the project's own build says of their crates."""
         names = [f"`{it}`" for it in list(outside)[:MOST_NAMES]] + ([f"{len(outside) - MOST_NAMES} more"] if len(outside) > MOST_NAMES else [])
         crates = sorted({self.items[it]["crate"] for it in outside.values()})
@@ -390,7 +397,7 @@ class ProofView(ProofWords):
         if left_out:
             said.append(tpl.render("proof.library.unproved_call", names=", ".join(f"`{it}`" for it in left_out)))
         declared = [it for it in (self.library_unproved_fact(crate) for crate in crates) if it]
-        self.li(tpl.render("proof.library", count=len(outside), names=", ".join(names), status=" ".join(said)),
+        self.li(tpl.render("proof.library", least=least, count=len(outside), names=", ".join(names), status=" ".join(said)),
                 list(facts.values()) + [self.status_fact(it) for it in outside.values()][:40] + declared, nodes=node,
                 more=[f"{self.reading(it)} (`{self.value_of(it, 'source')['file']}:{self.value_of(it, 'source')['line']}`)" for it in declared])
 

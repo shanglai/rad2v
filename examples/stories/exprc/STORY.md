@@ -1,24 +1,31 @@
 # The story of `exprc`
 
-Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no language model was used. Crates: `examples/exprc`, `examples/exprc/cli`. Every line ends with the ids of the facts it words; the fact index at the end lists them. Quoted comments, README lines and definitions are the project authors' own text, under the license their files state.
+Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.5`), from facts alone: no language model was used. Crates: `examples/exprc`, `examples/exprc/cli`. Every line ends with the ids of the facts it words; the fact index at the end lists them. Quoted comments, README lines and definitions are the project authors' own text, under the license their files state.
 
 ## 1. The story, top-down
 
 **`exprc`**: "This example is a compiler from a small expression language to x86 Linux executables, written in Rattle and proven correct against our formal model of x86 processors. …" (author's words) [A9]
 
-- `exprc` is a workspace of 2 crates: 1 program(s) and 1 library crate(s), with 41 functions in all. [R396]
-- Proof: 2 of 2 crates proved. [S51, S52]
+- Its README (`examples/exprc/README.md`) has these sections: "The Top-Level Theorem" (`README.md:11`); "Connecting Rattle to AnTT" (`README.md:45`); "Connecting to the x86 Model" (`README.md:82`); "Structure of the Proof" (`README.md:104`); "What is Trusted" (`README.md:132`). [R396]
+- `exprc` is a workspace of 2 crates: 1 program(s) and 1 library crate(s), with 41 functions, not counting closures and what macros expand to. [R397]
+- Proof: of this workspace's 2 crates, 2 have a verdict and 0 do not. By the calls that rad2v resolved, its functions also use code outside this project with no verdict captured: Rattle's library crates `alloc`, `core`, `std` (25 functions), built as part of this build. [S64, S65, S66, S67, S68]
 
 ### The crates, and what each is for
+
 - `cli` (program): "Reads an expression, and writes an executable. This crate is proved safe, and has no contracts." (author's words) It uses `exprc`. [A1, K1]
 - `exprc` (library): "A compiler from expressions to Linux programs for x86. The theorem is the contract of `compile`. A contract can't call a function `f`, so it names `twin.f`, which the contract of `f` ties to what `f` returns." (author's words) [A7, K2]
 
 ### Where it starts
-- Program `cli`: its process goes through 37 function(s) in crates `cli` → `exprc`. It may never end. [F32, R315, X274]
-- Other code can start at 10 public function(s) of the library crates `exprc`; each is a process of its own. [R397, K2]
+
+- Program `cli`: its process goes through 37 function(s) in crates `cli` → `exprc`; 5 of their calls lead to nothing that rad2v resolved, so there may be more. It may never end. [F32, R315, X274]
+- Other code can start at 10 public function(s) of the library crates `exprc`; each is a process of its own. [R398, K2]
 
 ### What the programs call in other crates, and what that promises
-- `compile` of `exprc`: When it returns: "If writes succeed, every fair run prints the text, does nothing else and exits with zero." (author's words, on `Prints`). [C24, A18, D24, D23, F21]
+
+- `compile` of `exprc`: When it returns: "If writes succeed, every fair run prints the text, does nothing else and exits with zero." (author's words, on `Prints`). Here `executable` is `result` and `text` is `twin.interpret expr`. [C24, D24, A23, F21]
+- `compile` of `exprc`: When it returns: for every `host` of `Host`, every `launch` of `Launch`, if `Ready host launch` holds, then `Correct x86Isa host Allocator.any Scope-alone writes_succeed (file result) launch λ _ trace status. Wrote (twin.interpret expr) trace × (status ≡ exited 0)` holds (`Prints` unfolded once). [C24, D24, D23, F21]
+- `twin.interpret` is what the function `interpret` returns, by its contract ("What a compiled program should print.", author's words). By definition, `interpret e` is `line (eval e)`, where `line` is "The number, and a line feed." (author's words), and `eval` is what the function `expr::Expr::eval` returns, read as `word result`, by its contract. [D23, F20, C23, A17, D26, A24, D13, F18, C22]
+- `compile` of `exprc` ends on every run, and never panics. It is made of `evaluate::evaluate`, `link::link`. [R207, R208, X174, X175]
 - Without an `ensures` clause: `exprc: expr::free`. [F19]
 
 ### Each process, crate by crate
@@ -27,6 +34,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 <summary><code>cli</code>: 1 process (<code>main</code>), 10 functions</summary>
 
 #### Process `main`
+
 - `main` is made of `read_input`, `parse::parse`, `write_all`, `compile`. [X237, X238, X239, X240, X242, X241]
 - `main` calls `read_input()` once, unguarded, and binds its result to `Ok(text)`. [X237]
 - `main` ends with `IO_FAILED` when `read_input()` does not match `Ok(text)`. [X243]
@@ -38,7 +46,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 - `main` calls `write_all(OUTPUT, &compile(expr))` when `read_input()` matches `Ok(text)`, when `parse(&text)` matches `Some(expr)`, as the scrutinee of `match write_all(OUTPUT, &compile(expr))` (`OUTPUT` is `1` (`examples/exprc/cli/src/main.rt:13`)). [X242, V122]
 - `main` ends with `COMPILED` when `read_input()` matches `Ok(text)`, when `parse(&text)` matches `Some(expr)`, on arm `Ok(())` of `match write_all(OUTPUT, &compile(expr))`. [X245]
 - `main` ends with `IO_FAILED` when `read_input()` matches `Ok(text)`, when `parse(&text)` matches `Some(expr)`, on arm `Err(_)` of `match write_all(OUTPUT, &compile(expr))`. [X246]
-- `main` has no other end: 4 in all, each listed above. [X247, X243, X244, X245, X246]
+- The body of `main` has no other end: 4 in all, each listed above; a call in it may still panic or never return. [X247, X243, X244, X245, X246]
 - `main` may panic, may not end, its IO is unconfined; status `verdict` (crate). [M3, R314, R315, R316, S32]
 - `read_input` is called by `main` once, unguarded. [X237]
 - `read_input` calls the library's `Vec::new()` once, unguarded, and binds its result to `mut text`. [X248]
@@ -48,8 +56,8 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 - The contract of the library's `io::read` says, after each system call: `specs.io.Own (specs.io.Reads file (length buffer.old) io.old) io.log`, with `file` = `INPUT` = `0` (`STANDARD_INPUT` in the callee's file). [X255, C54, V130]
 - `count` is the result of `io::read(INPUT, &mut buffer)?`, known only at run time; it is used in the condition `count == 0`, and in the argument `&buffer[..count]` of `extend_from_slice`. [V129]
 - `read_input` ends with `Ok(text)` in each iteration of `loop`, when `count == 0`. [X253]
-- `read_input` calls `text.extend_from_slice(&buffer[..count])` (ambiguous: 1 candidate) in each iteration of `loop`, when `count == 0` is false, and does not use its result. [X250]
-- `read_input` has no other end: 2 in all, each listed above. [X254, X252, X253]
+- `read_input` calls the library's `text.extend_from_slice(&buffer[..count])` in each iteration of `loop`, when `count == 0` is false, and does not use its result. [X250]
+- The body of `read_input` has no other end: 2 in all, each listed above; a call in it may still panic or never return. [X254, X252, X253]
 - `read_input` may panic, may not end, its IO is unconfined; status `verdict` (crate). [M4, R321, R322, R323, S33]
 - `parse::parse` is made of `parse::is_space`, `parse::read_word`, `expr::free`. [X265, X268, X270, X274]
 - `parse::parse` is called by `main` when `read_input()` matches `Ok(text)`. [X238]
@@ -62,52 +70,52 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 - `byte` is bound to `text` through the pattern `[byte, rest @ ..]`; it is used in the condition `!is_space(*byte)`, in the argument `*byte` of `push`, in the condition `word.len() > 0 && (is_space(*byte) || rest.len() == 0)`. [V139]
 - `rest` is bound to `text` through the pattern `[byte, rest @ ..]`; it is used in the condition `word.len() > 0 && (is_space(*byte) || rest.len() == 0)`, and in `rest`, which is assigned to `text`. [V140]
 - `parse::parse` calls `is_space(*byte)` in each iteration of `while let [byte, rest @ ..] = text`, in the condition `!is_space(*byte)`. [X265]
-- `parse::parse` calls `word.push(*byte)` (ambiguous: 11 candidates) in each iteration of `while let [byte, rest @ ..] = text`, when `!is_space(*byte)`, and does not use its result. [X266]
+- `parse::parse` calls the library's `word.push(*byte)` in each iteration of `while let [byte, rest @ ..] = text`, when `!is_space(*byte)`, and does not use its result. [X266]
 - `parse::parse` calls `is_space(*byte)` in each iteration of `while let [byte, rest @ ..] = text`, when `word.len() > 0`, in the condition `word.len() > 0 && (is_space(*byte) || rest.len() == 0)`. [X268]
-- `parse::parse` calls `read_word(&mut stack, &word)` in each iteration of `while let [byte, rest @ ..] = text`, when `word.len() > 0 && (is_space(*byte) || rest.len() == 0)`, when `fine`, as an operand of `fine && read_word(&mut stack, &word)`. [X270]
+- `parse::parse` calls `read_word(&mut stack, &word)` in each iteration of `while let [byte, rest @ ..] = text`, when `word.len() > 0 && (is_space(*byte) || rest.len() == 0)`, when `fine`, as an operand of `fine && read_word(&mut stack, &word)`. (This step comes after an ambiguous call, which may lead somewhere this story doesn't show.) [X270, X269]
 - `text` is set to `rest`, which reads `rest`; `text` is in the condition of `while let [byte, rest @ ..] = text`. [V143]
-- `parse::parse` calls `stack.pop()` (ambiguous: 5 candidates) after the loop `while let [byte, rest @ ..] = text` ends, when `fine && stack.len() == 1`, and binds its result to `whole`. [X273]
-- `parse::parse` calls `free(stack)` after the loop `while let [byte, rest @ ..] = text` ends, and does not use its result. [X274]
+- `parse::parse` calls the library's `stack.pop()` after the loop `while let [byte, rest @ ..] = text` ends, when `fine && stack.len() == 1`, and binds its result to `whole`. (This step comes after an ambiguous call, which may lead somewhere this story doesn't show.) [X273, X269]
+- `parse::parse` calls `free(stack)` after the loop `while let [byte, rest @ ..] = text` ends, and does not use its result. (This step comes after an ambiguous call, which may lead somewhere this story doesn't show.) [X274, X269]
 - `parse::parse` ends with `whole` after the loop `while let [byte, rest @ ..] = text` ends. [X276]
-- `parse::parse` has no other end: 1 in all, each listed above. [X277, X276]
+- The body of `parse::parse` has no other end: 1 in all, each listed above; a call in it may still panic or never return. [X277, X276]
 - `parse::parse` guarantees: `parse::parse` has no clause and no mark of its own: Rattle's default promise (no undefined behavior, no IO of its own) and its crate's marks apply. [M6]
 - `parse::parse` may panic, may not end, its IO is confined; status `verdict` (crate). [R342, R343, R344, S35]
 - `parse::is_space` is called by `parse::parse` at 2 call sites: in each iteration of `while let [byte, rest @ ..] = text`; in each iteration of `while let [byte, rest @ ..] = text`, when `word.len() > 0`. [X265, X268]
 - `parse::is_space` calls the macro `matches!(byte, b' ' | b'\t' | b'\n' | b'\r')` once, unguarded, and returns its result. [X318]
 - `parse::is_space` ends with `matches!(byte, b' ' | b'\t' | b'\n' | b'\r')` always. [X319]
-- `parse::is_space` has no other end: 1 in all, each listed above. [X320, X319]
+- The body of `parse::is_space` has no other end: 1 in all, each listed above; a call in it may still panic or never return. [X320, X319]
 - `parse::is_space` guarantees: `parse::is_space` has no clause and no mark of its own: Rattle's default promise (no undefined behavior, no IO of its own) and its crate's marks apply. [M12]
 - `parse::is_space` may panic, may not end, its IO is confined; status `verdict` (crate). [R393, R394, R395, S41]
 - `parse::read_word` is made of `parse::unary_op`, `parse::pop`, `parse::binary_op`, `parse::number`. [X278, X280, X284, X285, X282, X287]
 - `parse::read_word` is called by `parse::parse` in each iteration of `while let [byte, rest @ ..] = text`, when `word.len() > 0 && (is_space(*byte) || rest.len() == 0)`, when `fine`. [X270]
-- Of `parse::read_word`, its author says: "Returns false if the word is unknown or lacks operands." (author's words) [A24]
+- Of `parse::read_word`, its author says: "Returns false if the word is unknown or lacks operands." (author's words) [A22]
 - `parse::read_word` calls `unary_op(word)` once, unguarded, in the condition `let Some(op) = unary_op(word)`. [X278]
 - `parse::read_word` ends with `false` when `let Some(op) = unary_op(word)`, when `stack.len() < 1`. [X289]
 - `parse::read_word` calls `pop(stack)` when `let Some(op) = unary_op(word)`, when `stack.len() < 1` is false, and binds its result to `operand`. [X280]
-- `parse::read_word` calls `stack.push(Expr::Un(op, operand))` (ambiguous: 11 candidates) when `let Some(op) = unary_op(word)`, when `stack.len() < 1` is false, and does not use its result. [X281]
+- `parse::read_word` calls the library's `stack.push(Expr::Un(op, operand))` when `let Some(op) = unary_op(word)`, when `stack.len() < 1` is false, and does not use its result. [X281]
 - `parse::read_word` calls `binary_op(word)` when `let Some(op) = unary_op(word)` is false, in the condition `let Some(op) = binary_op(word)`. [X282]
 - `parse::read_word` ends with `false` when `let Some(op) = unary_op(word)` is false, when `let Some(op) = binary_op(word)`, when `stack.len() < 2`. [X290]
 - `parse::read_word` calls `pop(stack)` when `let Some(op) = unary_op(word)` is false, when `let Some(op) = binary_op(word)`, when `stack.len() < 2` is false, and binds its result to `right`. [X284]
 - `parse::read_word` calls `pop(stack)` when `let Some(op) = unary_op(word)` is false, when `let Some(op) = binary_op(word)`, when `stack.len() < 2` is false, and binds its result to `left`. [X285]
-- `parse::read_word` calls `stack.push(Expr::Bin(op, left, right))` (ambiguous: 11 candidates) when `let Some(op) = unary_op(word)` is false, when `let Some(op) = binary_op(word)`, when `stack.len() < 2` is false, and does not use its result. [X286]
+- `parse::read_word` calls the library's `stack.push(Expr::Bin(op, left, right))` when `let Some(op) = unary_op(word)` is false, when `let Some(op) = binary_op(word)`, when `stack.len() < 2` is false, and does not use its result. [X286]
 - `parse::read_word` calls `number(word)` when `let Some(op) = unary_op(word)` is false, when `let Some(op) = binary_op(word)` is false, in the condition `let Some(n) = number(word)`. [X287]
-- `parse::read_word` calls `stack.push(Expr::Const(n))` (ambiguous: 11 candidates) when `let Some(op) = unary_op(word)` is false, when `let Some(op) = binary_op(word)` is false, when `let Some(n) = number(word)`, and does not use its result. [X288]
+- `parse::read_word` calls the library's `stack.push(Expr::Const(n))` when `let Some(op) = unary_op(word)` is false, when `let Some(op) = binary_op(word)` is false, when `let Some(n) = number(word)`, and does not use its result. [X288]
 - `parse::read_word` ends with `false` when `let Some(op) = unary_op(word)` is false, when `let Some(op) = binary_op(word)` is false, when `let Some(n) = number(word)` is false. [X291]
 - `parse::read_word` ends with `true` always. [X292]
-- `parse::read_word` has no other end: 4 in all, each listed above. [X293, X289, X290, X291, X292]
+- The body of `parse::read_word` has no other end: 4 in all, each listed above; a call in it may still panic or never return. [X293, X289, X290, X291, X292]
 - `parse::read_word` guarantees: `parse::read_word` has no clause and no mark of its own: Rattle's default promise (no undefined behavior, no IO of its own) and its crate's marks apply. [M7]
 - `parse::read_word` may panic, may not end, its IO is confined; status `verdict` (crate). [R362, R363, R364, S36]
 - `parse::unary_op` is called by `parse::read_word` once, unguarded. [X278]
 - `parse::unary_op` ends with `Some(UnOp::Neg)` on arm `b"neg"` of `match word`. [X299]
 - `parse::unary_op` ends with `Some(UnOp::Not)` on arm `b"not"` of `match word`. [X300]
 - `parse::unary_op` ends with `None` on arm `_` of `match word`. [X301]
-- `parse::unary_op` has no other end: 3 in all, each listed above. [X302, X299, X300, X301]
+- The body of `parse::unary_op` has no other end: 3 in all, each listed above; a call in it may still panic or never return. [X302, X299, X300, X301]
 - `parse::unary_op` guarantees: `parse::unary_op` has no clause and no mark of its own: Rattle's default promise (no undefined behavior, no IO of its own) and its crate's marks apply. [M9]
 - `parse::unary_op` may panic, may not end, its IO is confined; status `verdict` (crate). [R373, R374, R375, S38]
 - `parse::pop` is called by `parse::read_word` at 3 call sites: when `let Some(op) = unary_op(word)`, when `stack.len() < 1` is false; when `let Some(op) = unary_op(word)` is false, when `let Some(op) = binary_op(word)`, when `stack.len() < 2` is false. [X280, X284, X285]
 - `parse::pop` calls the library's `Box::new(stack.pop().unwrap())` once, unguarded, and returns its result. [X296]
 - `parse::pop` ends with `Box::new(stack.pop().unwrap())` always. [X297]
-- `parse::pop` has no other end: 1 in all, each listed above. [X298, X297]
+- The body of `parse::pop` has no other end: 1 in all, each listed above; a call in it may still panic or never return. [X298, X297]
 - `parse::pop` guarantees: `parse::pop` has no clause and no mark of its own: Rattle's default promise (no undefined behavior, no IO of its own) and its crate's marks apply. [M8]
 - `parse::pop` may panic, may not end, its IO is confined; status `verdict` (crate). [R368, R369, R370, S37]
 - `parse::binary_op` is called by `parse::read_word` when `let Some(op) = unary_op(word)` is false. [X282]
@@ -118,24 +126,24 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 - `parse::binary_op` ends with `Some(BinOp::Or)` on arm `b"or"` of `match word`. [X307]
 - `parse::binary_op` ends with `Some(BinOp::Xor)` on arm `b"xor"` of `match word`. [X308]
 - `parse::binary_op` ends with `None` on arm `_` of `match word`. [X309]
-- `parse::binary_op` has no other end: 7 in all, each listed above. [X310, X303, X304, X305, X306, X307, X308, X309]
+- The body of `parse::binary_op` has no other end: 7 in all, each listed above; a call in it may still panic or never return. [X310, X303, X304, X305, X306, X307, X308, X309]
 - `parse::binary_op` guarantees: `parse::binary_op` has no clause and no mark of its own: Rattle's default promise (no undefined behavior, no IO of its own) and its crate's marks apply. [M10]
 - `parse::binary_op` may panic, may not end, its IO is confined; status `verdict` (crate). [R382, R383, R384, S39]
 - `parse::number` is called by `parse::read_word` when `let Some(op) = unary_op(word)` is false, when `let Some(op) = binary_op(word)` is false. [X287]
-- `parse::number` calls `str::from_utf8(word).ok()?.parse::<i64>().ok()` (ambiguous: 1 candidate) once, unguarded, and returns its result. [X314]
+- `parse::number` calls `str::from_utf8(word).ok()?.parse::<i64>().ok()` (ambiguous: 1 candidate) once, unguarded, and returns its result. (This step comes after an ambiguous call, which may lead somewhere this story doesn't show.) [X314, X312]
 - `parse::number` ends with `str::from_utf8(word).ok()?.parse::<i64>().ok()` always. [X316]
-- `parse::number` has no other end: 2 in all, each listed above. [X317, X315, X316]
+- The body of `parse::number` has no other end: 2 in all, each listed above; a call in it may still panic or never return. [X317, X315, X316]
 - `parse::number` guarantees: `parse::number` has no clause and no mark of its own: Rattle's default promise (no undefined behavior, no IO of its own) and its crate's marks apply. [M11]
 - `parse::number` may panic, may not end, its IO is confined; status `verdict` (crate). [R389, R390, R391, S40]
 - `write_all` is called by `main` at 3 call sites: when `read_input()` matches `Ok(text)`, when `parse(&text)` does not match `Some(expr)`; when `read_input()` matches `Ok(text)`, when `parse(&text)` matches `Some(expr)`. [X239, X240, X242]
-- Of `write_all`, its author says: "A write may take only some of the bytes." (author's words) [A23]
+- Of `write_all`, its author says: "A write may take only some of the bytes." (author's words) [A21]
 - `write_all` repeats `while bytes.len() > 0`; it leaves the loop when `bytes.len() > 0` is false, or by 1 `?`. [X258]
 - `write_all` calls the library's `io::write(file, bytes)` in each iteration of `while bytes.len() > 0`; `?` ends `write_all` with its error. [X257]
 - The contract of the library's `io::write` says, after each system call: `specs.io.Own (specs.io.Writes file bytes.now io.old) io.log`, with `file` = `file`. [X262, C55]
 - `written` is the result of `io::write(file, bytes)?`, known only at run time; it is used in `&bytes[written..]`, which is assigned to `bytes`. [V133]
 - `bytes` is set to `&bytes[written..]`, which reads `bytes` and `written`; `bytes` is in the condition of `while bytes.len() > 0`. [V134]
 - `write_all` ends with `Ok(())` after the loop `while bytes.len() > 0` ends. [X260]
-- `write_all` has no other end: 2 in all, each listed above. [X261, X259, X260]
+- The body of `write_all` has no other end: 2 in all, each listed above; a call in it may still panic or never return. [X261, X259, X260]
 - `write_all` may panic, may not end, its IO is unconfined; status `verdict` (crate). [M5, R327, R328, R329, S34]
 - From `main` the process goes on in crate `exprc`, at `expr::free`, `compile`; that crate's part tells the inside. [X274, X241]
 
@@ -145,6 +153,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 <summary><code>exprc</code>: 10 processes (<code>assembler::assemble</code>, <code>assembler::encode</code>, <code>assembler::little_endian</code>, <code>compile</code>, 6 more), 31 functions</summary>
 
 #### Process `assembler::assemble`
+
 - `assembler::assemble` promises: when it returns: `model.EncodesAll result instrs.now` (original). [C1, D1]
 - `assembler::assemble` is made of `assembler::encode`. [X2]
 - `assembler::assemble` calls the library's `Vec::new()` once, unguarded, and binds its result to `mut code`. [X1]
@@ -154,7 +163,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 - `assembler::assemble` calls `encode(&mut code, *first)` in each iteration of `while let [first, rest @ ..] = instrs`, and does not use its result. [X2]
 - `instrs` is set to `rest`, which reads `rest`; `instrs` is in the condition of `while let [first, rest @ ..] = instrs`. [V5]
 - `assembler::assemble` ends with `code` after the loop `while let [first, rest @ ..] = instrs` ends. [X4]
-- `assembler::assemble` has no other end: 1 in all, each listed above. [X5, X4]
+- The body of `assembler::assemble` has no other end: 1 in all, each listed above; a call in it may still panic or never return. [X5, X4]
 - `assembler::assemble` guarantees: when it returns: `model.EncodesAll result instrs.now` (original). [C1, D1]
 - `assembler::assemble` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R3, R4, R5, S1]
 - `assembler::encode` is made of `assembler::number`, `assembler::mod_rm`, `assembler::encode_mov_imm`, `assembler::encode_alu`, `assembler::encode_jump`. [X6, X7, X11, X14, X18, X19, X22, X25, X26, X29, X31, X8, X12, X15, X20, X23, X27, X10, X17, X33]
@@ -162,52 +171,52 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 - `assembler::encode` calls `number(src)` on arm `Instr::Mov(dst, src)` of `match instr`, in the argument `&[ REX_W, 0x89, mod_rm(number(src), number(dst)), ]` of `extend_from_slice`. [X6]
 - `assembler::encode` calls `number(dst)` on arm `Instr::Mov(dst, src)` of `match instr`, in the argument `&[ REX_W, 0x89, mod_rm(number(src), number(dst)), ]` of `extend_from_slice`. [X7]
 - `assembler::encode` calls `mod_rm(number(src), number(dst))` on arm `Instr::Mov(dst, src)` of `match instr`, in the argument `&[ REX_W, 0x89, mod_rm(number(src), number(dst)), ]` of `extend_from_slice`. [X8]
-- `assembler::encode` calls `code.extend_from_slice(&[ REX_W, 0x89, mod_rm(number(src), number(dst)), ])` (ambiguous: 1 candidate) on arm `Instr::Mov(dst, src)` of `match instr`, and returns its result (`REX_W` is `0x48` (`examples/exprc/src/assembler.rt:98`)). [X9, V6]
+- `assembler::encode` calls the library's `code.extend_from_slice(&[ REX_W, 0x89, mod_rm(number(src), number(dst)), ])` on arm `Instr::Mov(dst, src)` of `match instr`, and returns its result (`REX_W` is `0x48` (`examples/exprc/src/assembler.rt:98`)). [X9, V6]
 - `assembler::encode` ends with `code.extend_from_slice(&[ REX_W, 0x89, mod_rm(number(src), number(dst)), ])` on arm `Instr::Mov(dst, src)` of `match instr`. [X35]
 - `assembler::encode` calls `encode_mov_imm(code, dst, bits)` on arm `Instr::MovImm(dst, bits)` of `match instr`, and returns its result. [X10]
 - `assembler::encode` ends with `encode_mov_imm(code, dst, bits)` on arm `Instr::MovImm(dst, bits)` of `match instr`. [X36]
 - `assembler::encode` calls `number(r)` on arm `Instr::Neg(r)` of `match instr`, in the argument `&[REX_W, 0xF7, mod_rm(3, number(r))]` of `extend_from_slice`. [X11]
 - `assembler::encode` calls `mod_rm(3, number(r))` on arm `Instr::Neg(r)` of `match instr`, in the argument `&[REX_W, 0xF7, mod_rm(3, number(r))]` of `extend_from_slice`. [X12]
-- `assembler::encode` calls `code.extend_from_slice(&[REX_W, 0xF7, mod_rm(3, number(r))])` (ambiguous: 1 candidate) on arm `Instr::Neg(r)` of `match instr`, and returns its result. [X13]
+- `assembler::encode` calls the library's `code.extend_from_slice(&[REX_W, 0xF7, mod_rm(3, number(r))])` on arm `Instr::Neg(r)` of `match instr`, and returns its result. [X13]
 - `assembler::encode` ends with `code.extend_from_slice(&[REX_W, 0xF7, mod_rm(3, number(r))])` on arm `Instr::Neg(r)` of `match instr`. [X37]
 - `assembler::encode` calls `number(r)` on arm `Instr::Not(r)` of `match instr`, in the argument `&[REX_W, 0xF7, mod_rm(2, number(r))]` of `extend_from_slice`. [X14]
 - `assembler::encode` calls `mod_rm(2, number(r))` on arm `Instr::Not(r)` of `match instr`, in the argument `&[REX_W, 0xF7, mod_rm(2, number(r))]` of `extend_from_slice`. [X15]
-- `assembler::encode` calls `code.extend_from_slice(&[REX_W, 0xF7, mod_rm(2, number(r))])` (ambiguous: 1 candidate) on arm `Instr::Not(r)` of `match instr`, and returns its result. [X16]
+- `assembler::encode` calls the library's `code.extend_from_slice(&[REX_W, 0xF7, mod_rm(2, number(r))])` on arm `Instr::Not(r)` of `match instr`, and returns its result. [X16]
 - `assembler::encode` ends with `code.extend_from_slice(&[REX_W, 0xF7, mod_rm(2, number(r))])` on arm `Instr::Not(r)` of `match instr`. [X38]
 - `assembler::encode` calls `encode_alu(code, op, dst, src)` on arm `Instr::Alu(op, dst, src)` of `match instr`, and returns its result. [X17]
 - `assembler::encode` ends with `encode_alu(code, op, dst, src)` on arm `Instr::Alu(op, dst, src)` of `match instr`. [X39]
 - `assembler::encode` calls `number(dst)` on arm `Instr::Imul(dst, src)` of `match instr`, in the argument `&[ REX_W, 0x0F, 0xAF, mod_rm(number(dst), number(src)), ]` of `extend_from_slice`. [X18]
 - `assembler::encode` calls `number(src)` on arm `Instr::Imul(dst, src)` of `match instr`, in the argument `&[ REX_W, 0x0F, 0xAF, mod_rm(number(dst), number(src)), ]` of `extend_from_slice`. [X19]
 - `assembler::encode` calls `mod_rm(number(dst), number(src))` on arm `Instr::Imul(dst, src)` of `match instr`, in the argument `&[ REX_W, 0x0F, 0xAF, mod_rm(number(dst), number(src)), ]` of `extend_from_slice`. [X20]
-- `assembler::encode` calls `code.extend_from_slice(&[ REX_W, 0x0F, 0xAF, mod_rm(number(dst), number(src)), ])` (ambiguous: 1 candidate) on arm `Instr::Imul(dst, src)` of `match instr`, and returns its result. [X21]
+- `assembler::encode` calls the library's `code.extend_from_slice(&[ REX_W, 0x0F, 0xAF, mod_rm(number(dst), number(src)), ])` on arm `Instr::Imul(dst, src)` of `match instr`, and returns its result. [X21]
 - `assembler::encode` ends with `code.extend_from_slice(&[ REX_W, 0x0F, 0xAF, mod_rm(number(dst), number(src)), ])` on arm `Instr::Imul(dst, src)` of `match instr`. [X40]
 - `assembler::encode` calls `number(r)` on arm `Instr::Div(r)` of `match instr`, in the argument `&[REX_W, 0xF7, mod_rm(6, number(r))]` of `extend_from_slice`. [X22]
 - `assembler::encode` calls `mod_rm(6, number(r))` on arm `Instr::Div(r)` of `match instr`, in the argument `&[REX_W, 0xF7, mod_rm(6, number(r))]` of `extend_from_slice`. [X23]
-- `assembler::encode` calls `code.extend_from_slice(&[REX_W, 0xF7, mod_rm(6, number(r))])` (ambiguous: 1 candidate) on arm `Instr::Div(r)` of `match instr`, and returns its result. [X24]
+- `assembler::encode` calls the library's `code.extend_from_slice(&[REX_W, 0xF7, mod_rm(6, number(r))])` on arm `Instr::Div(r)` of `match instr`, and returns its result. [X24]
 - `assembler::encode` ends with `code.extend_from_slice(&[REX_W, 0xF7, mod_rm(6, number(r))])` on arm `Instr::Div(r)` of `match instr`. [X41]
 - `assembler::encode` calls `number(r)` on arm `Instr::Test(r)` of `match instr`, in the argument `&[REX_W, 0x85, mod_rm(number(r), number(r))]` of `extend_from_slice`. [X25]
 - `assembler::encode` calls `number(r)` on arm `Instr::Test(r)` of `match instr`, in the argument `&[REX_W, 0x85, mod_rm(number(r), number(r))]` of `extend_from_slice`. [X26]
 - `assembler::encode` calls `mod_rm(number(r), number(r))` on arm `Instr::Test(r)` of `match instr`, in the argument `&[REX_W, 0x85, mod_rm(number(r), number(r))]` of `extend_from_slice`. [X27]
-- `assembler::encode` calls `code.extend_from_slice(&[REX_W, 0x85, mod_rm(number(r), number(r))])` (ambiguous: 1 candidate) on arm `Instr::Test(r)` of `match instr`, and returns its result. [X28]
+- `assembler::encode` calls the library's `code.extend_from_slice(&[REX_W, 0x85, mod_rm(number(r), number(r))])` on arm `Instr::Test(r)` of `match instr`, and returns its result. [X28]
 - `assembler::encode` ends with `code.extend_from_slice(&[REX_W, 0x85, mod_rm(number(r), number(r))])` on arm `Instr::Test(r)` of `match instr`. [X42]
 - `assembler::encode` calls `number(r)` on arm `Instr::Push(r)` of `match instr`, in the argument `0x50 + number(r)` of `push`. [X29]
-- `assembler::encode` calls `code.push(0x50 + number(r))` (ambiguous: 11 candidates) on arm `Instr::Push(r)` of `match instr`, and returns its result. [X30]
+- `assembler::encode` calls the library's `code.push(0x50 + number(r))` on arm `Instr::Push(r)` of `match instr`, and returns its result. [X30]
 - `assembler::encode` ends with `code.push(0x50 + number(r))` on arm `Instr::Push(r)` of `match instr`. [X43]
 - `assembler::encode` calls `number(r)` on arm `Instr::Pop(r)` of `match instr`, in the argument `0x58 + number(r)` of `push`. [X31]
-- `assembler::encode` calls `code.push(0x58 + number(r))` (ambiguous: 11 candidates) on arm `Instr::Pop(r)` of `match instr`, and returns its result. [X32]
+- `assembler::encode` calls the library's `code.push(0x58 + number(r))` on arm `Instr::Pop(r)` of `match instr`, and returns its result. [X32]
 - `assembler::encode` ends with `code.push(0x58 + number(r))` on arm `Instr::Pop(r)` of `match instr`. [X44]
 - `assembler::encode` calls `encode_jump(code, cond, offset)` on arm `Instr::JumpIf(cond, offset)` of `match instr`, and returns its result. [X33]
 - `assembler::encode` ends with `encode_jump(code, cond, offset)` on arm `Instr::JumpIf(cond, offset)` of `match instr`. [X45]
-- `assembler::encode` calls `code.extend_from_slice(&[0x0F, 0x05])` (ambiguous: 1 candidate) on arm `Instr::Syscall` of `match instr`, and returns its result. [X34]
+- `assembler::encode` calls the library's `code.extend_from_slice(&[0x0F, 0x05])` on arm `Instr::Syscall` of `match instr`, and returns its result. [X34]
 - `assembler::encode` ends with `code.extend_from_slice(&[0x0F, 0x05])` on arm `Instr::Syscall` of `match instr`. [X46]
-- `assembler::encode` has no other end: 12 in all, each listed above. [X47, X35, X36, X37, X38, X39, X40, X41, X42, X43, X44, X45, X46]
+- The body of `assembler::encode` has no other end: 12 in all, each listed above; a call in it may still panic or never return. [X47, X35, X36, X37, X38, X39, X40, X41, X42, X43, X44, X45, X46]
 - `assembler::encode` guarantees: when it returns: for some `bytes` of `List ℕ`, `code.new` is `code.old ++ bytes`, and `model.Encodes bytes instr` holds. [C2, D2]
 - `assembler::encode` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R46, R47, R48, S2]
 - `assembler::number` is called by `assembler::encode` at 11 call sites: on arm `Instr::Mov(dst, src)` of `match instr`; on arm `Instr::Neg(r)` of `match instr`; on arm `Instr::Not(r)` of `match instr`; on arm `Instr::Imul(dst, src)` of `match instr`; on arm `Instr::Div(r)` of `match instr`; on arm `Instr::Test(r)` of `match instr`; on arm `Instr::Push(r)` of `match instr`; on arm `Instr::Pop(r)` of `match instr`. [X6, X7, X11, X14, X18, X19, X22, X25, X26, X29, X31]
 - `assembler::number` is called by `assembler::encode_mov_imm` at 2 call sites: when `bits < 0x8000_0000 || 0xFFFF_FFFF_8000_0000 <= bits`; when `bits < 0x8000_0000 || 0xFFFF_FFFF_8000_0000 <= bits` is false. [X48, X52]
 - `assembler::number` is called by `assembler::encode_alu` at 2 call sites, each unguarded. [X58, X59]
 - `assembler::number` ends with `r as u8` always. [X72]
-- `assembler::number` has no other end: 1 in all, each listed above. [X73, X72]
+- The body of `assembler::number` has no other end: 1 in all, each listed above; a call in it may still panic or never return. [X73, X72]
 - `assembler::number` guarantees: when it returns: the result is `model.Gpr-number r`, and `result` is less than `8`. [C8, D6]
 - `assembler::number` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R76, R77, R78, S7]
 - `assembler::mod_rm` is called by `assembler::encode` at 6 call sites: on arm `Instr::Mov(dst, src)` of `match instr`; on arm `Instr::Neg(r)` of `match instr`; on arm `Instr::Not(r)` of `match instr`; on arm `Instr::Imul(dst, src)` of `match instr`; on arm `Instr::Div(r)` of `match instr`; on arm `Instr::Test(r)` of `match instr`. [X8, X12, X15, X20, X23, X27]
@@ -215,7 +224,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 - `assembler::mod_rm` is called by `assembler::encode_alu` once, unguarded. [X60]
 - Of `assembler::mod_rm`, its author says: "The byte that names a register, and either another register or more of the opcode." (author's words) [A11]
 - `assembler::mod_rm` ends with `0xC0 + 8 * reg + rm` always. [X70]
-- `assembler::mod_rm` has no other end: 1 in all, each listed above. [X71, X70]
+- The body of `assembler::mod_rm` has no other end: 1 in all, each listed above; a call in it may still panic or never return. [X71, X70]
 - `assembler::mod_rm` needs: it needs: `reg` is less than `8`, and `rm` is less than `8`. [C6]
 - `assembler::mod_rm` guarantees: when it returns: the result is `0xC0 + 8 * reg + rm`. [C7]
 - `assembler::mod_rm` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R73, R74, R75, S6]
@@ -224,23 +233,23 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 - Of `assembler::encode_mov_imm`, its author says: "Uses the four-byte form if the number fits in an `i32`." (author's words) [A10]
 - `assembler::encode_mov_imm` calls `number(dst)` when `bits < 0x8000_0000 || 0xFFFF_FFFF_8000_0000 <= bits`, in the argument `&[REX_W, 0xC7, mod_rm(0, number(dst))]` of `extend_from_slice`. [X48]
 - `assembler::encode_mov_imm` calls `mod_rm(0, number(dst))` when `bits < 0x8000_0000 || 0xFFFF_FFFF_8000_0000 <= bits`, in the argument `&[REX_W, 0xC7, mod_rm(0, number(dst))]` of `extend_from_slice`. [X49]
-- `assembler::encode_mov_imm` calls `code.extend_from_slice(&[REX_W, 0xC7, mod_rm(0, number(dst))])` (ambiguous: 1 candidate) when `bits < 0x8000_0000 || 0xFFFF_FFFF_8000_0000 <= bits`, and does not use its result (`REX_W` is `0x48` (`examples/exprc/src/assembler.rt:98`)). [X50, V6]
+- `assembler::encode_mov_imm` calls the library's `code.extend_from_slice(&[REX_W, 0xC7, mod_rm(0, number(dst))])` when `bits < 0x8000_0000 || 0xFFFF_FFFF_8000_0000 <= bits`, and does not use its result (`REX_W` is `0x48` (`examples/exprc/src/assembler.rt:98`)). [X50, V6]
 - `assembler::encode_mov_imm` calls `little_endian(code, 4, bits)` when `bits < 0x8000_0000 || 0xFFFF_FFFF_8000_0000 <= bits`, and does not use its result. [X51]
 - `assembler::encode_mov_imm` ends with `()` when `bits < 0x8000_0000 || 0xFFFF_FFFF_8000_0000 <= bits`. [X55]
 - `assembler::encode_mov_imm` calls `number(dst)` when `bits < 0x8000_0000 || 0xFFFF_FFFF_8000_0000 <= bits` is false, in the argument `&[REX_W, 0xB8 + number(dst)]` of `extend_from_slice`. [X52]
-- `assembler::encode_mov_imm` calls `code.extend_from_slice(&[REX_W, 0xB8 + number(dst)])` (ambiguous: 1 candidate) when `bits < 0x8000_0000 || 0xFFFF_FFFF_8000_0000 <= bits` is false, and does not use its result. [X53]
+- `assembler::encode_mov_imm` calls the library's `code.extend_from_slice(&[REX_W, 0xB8 + number(dst)])` when `bits < 0x8000_0000 || 0xFFFF_FFFF_8000_0000 <= bits` is false, and does not use its result. [X53]
 - `assembler::encode_mov_imm` calls `little_endian(code, 8, bits)` when `bits < 0x8000_0000 || 0xFFFF_FFFF_8000_0000 <= bits` is false, and does not use its result. [X54]
 - `assembler::encode_mov_imm` ends with `()` when `bits < 0x8000_0000 || 0xFFFF_FFFF_8000_0000 <= bits` is false. [X56]
-- `assembler::encode_mov_imm` has no other end: 2 in all, each listed above. [X57, X55, X56]
+- The body of `assembler::encode_mov_imm` has no other end: 2 in all, each listed above; a call in it may still panic or never return. [X57, X55, X56]
 - `assembler::encode_mov_imm` guarantees: when it returns: for some `bytes` of `List ℕ`, `code.new` is `code.old ++ bytes`, and `model.Encodes bytes (model.mov_imm dst bits)` holds. [C3, D2, D3]
 - `assembler::encode_mov_imm` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R56, R57, R58, S3]
 - `assembler::little_endian` is called by `assembler::encode_mov_imm` at 2 call sites: when `bits < 0x8000_0000 || 0xFFFF_FFFF_8000_0000 <= bits`; when `bits < 0x8000_0000 || 0xFFFF_FFFF_8000_0000 <= bits` is false. [X51, X54]
 - `assembler::little_endian` is called by `assembler::encode_jump` once, unguarded. [X67]
 - `assembler::little_endian` repeats `while width > 0`; it leaves the loop when `width > 0` is false. [X75]
-- `assembler::little_endian` calls `out.push((value % 256) as u8)` (ambiguous: 11 candidates) in each iteration of `while width > 0`, and does not use its result. [X74]
+- `assembler::little_endian` calls the library's `out.push((value % 256) as u8)` in each iteration of `while width > 0`, and does not use its result. [X74]
 - `width` is set to `width - 1`; `width` is in the condition of `while width > 0`. [V44]
 - `assembler::little_endian` ends with `()` after the loop `while width > 0` ends. [X76]
-- `assembler::little_endian` has no other end: 1 in all, each listed above. [X77, X76]
+- The body of `assembler::little_endian` has no other end: 1 in all, each listed above; a call in it may still panic or never return. [X77, X76]
 - `assembler::little_endian` guarantees: when it returns: for some `bytes` of `List ℕ`, `out.new` is `out.old ++ bytes`, and `as_bytes bytes` is `model.bytes_of width value`. [C9, D7, D8]
 - `assembler::little_endian` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R80, R81, R82, S8]
 - `assembler::encode_alu` is made of `assembler::number`, `assembler::mod_rm`. [X58, X59, X60]
@@ -248,33 +257,36 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 - `assembler::encode_alu` calls `number(src)` once, unguarded, in the argument `&[REX_W, opcode, mod_rm(number(src), number(dst))]` of `extend_from_slice`. [X58]
 - `assembler::encode_alu` calls `number(dst)` once, unguarded, in the argument `&[REX_W, opcode, mod_rm(number(src), number(dst))]` of `extend_from_slice`. [X59]
 - `assembler::encode_alu` calls `mod_rm(number(src), number(dst))` once, unguarded, in the argument `&[REX_W, opcode, mod_rm(number(src), number(dst))]` of `extend_from_slice`. [X60]
-- `assembler::encode_alu` calls `code.extend_from_slice(&[REX_W, opcode, mod_rm(number(src), number(dst))])` (ambiguous: 1 candidate) once, unguarded, and does not use its result (`REX_W` is `0x48` (`examples/exprc/src/assembler.rt:98`)). [X61, V6]
+- `assembler::encode_alu` calls the library's `code.extend_from_slice(&[REX_W, opcode, mod_rm(number(src), number(dst))])` once, unguarded, and does not use its result (`REX_W` is `0x48` (`examples/exprc/src/assembler.rt:98`)). [X61, V6]
 - `assembler::encode_alu` ends with `()` always. [X62]
-- `assembler::encode_alu` has no other end: 1 in all, each listed above. [X63, X62]
+- The body of `assembler::encode_alu` has no other end: 1 in all, each listed above; a call in it may still panic or never return. [X63, X62]
 - `assembler::encode_alu` guarantees: when it returns: for some `bytes` of `List ℕ`, `code.new` is `code.old ++ bytes`, and `model.Encodes bytes (model.alu op dst src)` holds. [C4, D2, D4]
 - `assembler::encode_alu` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R63, R64, R65, S4]
 - `assembler::encode_jump` is made of `assembler::little_endian`. [X67]
 - `assembler::encode_jump` is called by `assembler::encode` on arm `Instr::JumpIf(cond, offset)` of `match instr`. [X33]
 - `assembler::encode_jump` calls `little_endian(code, 1, (offset as i64).cast_unsigned())` once, unguarded, and does not use its result. [X67]
 - `assembler::encode_jump` ends with `()` always. [X68]
-- `assembler::encode_jump` has no other end: 1 in all, each listed above. [X69, X68]
+- The body of `assembler::encode_jump` has no other end: 1 in all, each listed above; a call in it may still panic or never return. [X69, X68]
 - `assembler::encode_jump` guarantees: when it returns: for some `bytes` of `List ℕ`, `code.new` is `code.old ++ bytes`, and `model.Encodes bytes (model.jump_if cond offset)` holds. [C5, D2, D5]
 - `assembler::encode_jump` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R70, R71, R72, S5]
 
 #### Process `assembler::encode`
+
 - `assembler::encode` promises: when it returns: for some `bytes` of `List ℕ`, `code.new` is `code.old ++ bytes`, and `model.Encodes bytes instr` holds. [C2, D2]
 
 #### Process `assembler::little_endian`
+
 - `assembler::little_endian` promises: when it returns: for some `bytes` of `List ℕ`, `out.new` is `out.old ++ bytes`, and `as_bytes bytes` is `model.bytes_of width value`. [C9, D7, D8]
 
 #### Process `compile`
-- `compile` promises: when it returns: "If writes succeed, every fair run prints the text, does nothing else and exits with zero." (author's words, on `Prints`). [C24, A18, D24, D23]
+
+- `compile` promises: when it returns: for every `host` of `Host`, every `launch` of `Launch`, if `Ready host launch` holds, then `Correct x86Isa host Allocator.any Scope-alone writes_succeed (file result) launch λ _ trace status. Wrote (twin.interpret expr) trace × (status ≡ exited 0)` holds (`Prints` unfolded once). [C24, D24, D23]
 - `compile` is made of `evaluate::evaluate`, `link::link`. [X174, X175]
 - `compile` calls `evaluate(expr)` once, unguarded, in the argument `&evaluate(expr)` of `link`. [X174]
 - `compile` calls `link(&evaluate(expr))` once, unguarded, and returns its result. [X175]
 - `compile` ends with `link(&evaluate(expr))` always. [X176]
-- `compile` has no other end: 1 in all, each listed above. [X177, X176]
-- `compile` guarantees: when it returns: "If writes succeed, every fair run prints the text, does nothing else and exits with zero." (author's words, on `Prints`). [C24, A18, D24, D23]
+- The body of `compile` has no other end: 1 in all, each listed above; a call in it may still panic or never return. [X177, X176]
+- `compile` guarantees: when it returns: for every `host` of `Host`, every `launch` of `Launch`, if `Ready host launch` holds, then `Correct x86Isa host Allocator.any Scope-alone writes_succeed (file result) launch λ _ trace status. Wrote (twin.interpret expr) trace × (status ≡ exited 0)` holds (`Prints` unfolded once). [C24, D24, D23]
 - `compile` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R207, R208, R209, S21]
 - `evaluate::evaluate` is made of `evaluate::visit`, `assembler::encode`. [X105, X106]
 - `evaluate::evaluate` is called by `compile` once, unguarded. [X174]
@@ -285,35 +297,35 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 - `evaluate::evaluate` repeats `while let Some(task) = tasks.pop()`; it leaves the loop when `tasks.pop()` does not match `Some(task)`. [X108]
 - `evaluate::evaluate` calls `visit(&mut tasks, part)` in each iteration of `while let Some(task) = tasks.pop()`, on arm `Task::Visit(part)` of `match task`. [X105]
 - `evaluate::evaluate` calls `encode(&mut code, instr)` in each iteration of `while let Some(task) = tasks.pop()`, on arm `Task::Emit(instr)` of `match task`. [X106]
-- `evaluate::evaluate` calls `tasks.destroy_empty()` (ambiguous: 8 candidates) after the loop `while let Some(task) = tasks.pop()` ends, and does not use its result. [X107]
+- `evaluate::evaluate` calls the library's `tasks.destroy_empty()` after the loop `while let Some(task) = tasks.pop()` ends, and does not use its result. [X107]
 - `evaluate::evaluate` ends with `code` after the loop `while let Some(task) = tasks.pop()` ends. [X109]
-- `evaluate::evaluate` has no other end: 1 in all, each listed above. [X110, X109]
+- The body of `evaluate::evaluate` has no other end: 1 in all, each listed above; a call in it may still panic or never return. [X110, X109]
 - `evaluate::evaluate` guarantees: when it returns: "It needs at most a word of stack for each of its bytes." (author's words, on `Computes`). [C15, A14, D12, D13]
 - `evaluate::evaluate` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R119, R120, R121, S12]
 - `evaluate::visit` is made of `evaluate::unary`, `evaluate::binary`. [X113, X116]
 - `evaluate::visit` is called by `evaluate::evaluate` in each iteration of `while let Some(task) = tasks.pop()`, on arm `Task::Visit(part)` of `match task`. [X105]
 - Of `evaluate::visit`, its author says: "The last task runs first. A right operand waits on the stack while the left one is computed." (author's words) [A15]
-- `evaluate::visit` calls `tasks.push(Task::Emit(MovImm(Rax, n.cast_unsigned())))` (ambiguous: 11 candidates) on arm `Expr::Const(n)` of `match expr`, and returns its result. [X112]
+- `evaluate::visit` calls the library's `tasks.push(Task::Emit(MovImm(Rax, n.cast_unsigned())))` on arm `Expr::Const(n)` of `match expr`, and returns its result. (This step comes after an ambiguous call, which may lead somewhere this story doesn't show.) [X112, X111]
 - `evaluate::visit` ends with `tasks.push(Task::Emit(MovImm(Rax, n.cast_unsigned())))` on arm `Expr::Const(n)` of `match expr`. [X122]
-- `evaluate::visit` calls `unary(op)` on arm `Expr::Un(op, operand)` of `match expr`, in the argument `Task::Emit(unary(op))` of `push`. [X113]
-- `evaluate::visit` calls `tasks.push(Task::Emit(unary(op)))` (ambiguous: 11 candidates) on arm `Expr::Un(op, operand)` of `match expr`, and does not use its result. [X114]
-- `evaluate::visit` calls `tasks.push(Task::Visit(*operand))` (ambiguous: 11 candidates) on arm `Expr::Un(op, operand)` of `match expr`, and does not use its result. [X115]
+- `evaluate::visit` calls `unary(op)` on arm `Expr::Un(op, operand)` of `match expr`, in the argument `Task::Emit(unary(op))` of `push`. (This step comes after an ambiguous call, which may lead somewhere this story doesn't show.) [X113, X111]
+- `evaluate::visit` calls the library's `tasks.push(Task::Emit(unary(op)))` on arm `Expr::Un(op, operand)` of `match expr`, and does not use its result. (This step comes after an ambiguous call, which may lead somewhere this story doesn't show.) [X114, X111]
+- `evaluate::visit` calls the library's `tasks.push(Task::Visit(*operand))` on arm `Expr::Un(op, operand)` of `match expr`, and does not use its result. (This step comes after an ambiguous call, which may lead somewhere this story doesn't show.) [X115, X111]
 - `evaluate::visit` ends with `()` on arm `Expr::Un(op, operand)` of `match expr`. [X123]
-- `evaluate::visit` calls `binary(op)` on arm `Expr::Bin(op, left, right)` of `match expr`, in the argument `Task::Emit(binary(op))` of `push`. [X116]
-- `evaluate::visit` calls `tasks.push(Task::Emit(binary(op)))` (ambiguous: 11 candidates) on arm `Expr::Bin(op, left, right)` of `match expr`, and does not use its result. [X117]
-- `evaluate::visit` calls `tasks.push(Task::Emit(Pop(Rcx)))` (ambiguous: 11 candidates) on arm `Expr::Bin(op, left, right)` of `match expr`, and does not use its result. [X118]
-- `evaluate::visit` calls `tasks.push(Task::Visit(*left))` (ambiguous: 11 candidates) on arm `Expr::Bin(op, left, right)` of `match expr`, and does not use its result. [X119]
-- `evaluate::visit` calls `tasks.push(Task::Emit(Push(Rax)))` (ambiguous: 11 candidates) on arm `Expr::Bin(op, left, right)` of `match expr`, and does not use its result. [X120]
-- `evaluate::visit` calls `tasks.push(Task::Visit(*right))` (ambiguous: 11 candidates) on arm `Expr::Bin(op, left, right)` of `match expr`, and does not use its result. [X121]
+- `evaluate::visit` calls `binary(op)` on arm `Expr::Bin(op, left, right)` of `match expr`, in the argument `Task::Emit(binary(op))` of `push`. (This step comes after an ambiguous call, which may lead somewhere this story doesn't show.) [X116, X111]
+- `evaluate::visit` calls the library's `tasks.push(Task::Emit(binary(op)))` on arm `Expr::Bin(op, left, right)` of `match expr`, and does not use its result. (This step comes after an ambiguous call, which may lead somewhere this story doesn't show.) [X117, X111]
+- `evaluate::visit` calls the library's `tasks.push(Task::Emit(Pop(Rcx)))` on arm `Expr::Bin(op, left, right)` of `match expr`, and does not use its result. (This step comes after an ambiguous call, which may lead somewhere this story doesn't show.) [X118, X111]
+- `evaluate::visit` calls the library's `tasks.push(Task::Visit(*left))` on arm `Expr::Bin(op, left, right)` of `match expr`, and does not use its result. (This step comes after an ambiguous call, which may lead somewhere this story doesn't show.) [X119, X111]
+- `evaluate::visit` calls the library's `tasks.push(Task::Emit(Push(Rax)))` on arm `Expr::Bin(op, left, right)` of `match expr`, and does not use its result. (This step comes after an ambiguous call, which may lead somewhere this story doesn't show.) [X120, X111]
+- `evaluate::visit` calls the library's `tasks.push(Task::Visit(*right))` on arm `Expr::Bin(op, left, right)` of `match expr`, and does not use its result. (This step comes after an ambiguous call, which may lead somewhere this story doesn't show.) [X121, X111]
 - `evaluate::visit` ends with `()` on arm `Expr::Bin(op, left, right)` of `match expr`. [X124]
-- `evaluate::visit` has no other end: 3 in all, each listed above. [X125, X122, X123, X124]
+- The body of `evaluate::visit` has no other end: 3 in all, each listed above; a call in it may still panic or never return. [X125, X122, X123, X124]
 - `evaluate::visit` guarantees: when it returns (`suffices`): for every `code` of `List ℕ`, if `DoesAll code tasks.new` holds, then `DoesAll code (tasks.old ++ [ types.Visit expr ])` holds. [C16, D14]
 - `evaluate::visit` guarantees: when it returns (`shrinks`): `turns tasks.new` is less than `turns tasks.old + 4 * nodes expr`. [C17, D15, D16]
 - `evaluate::visit` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R147, R148, R149, S13]
 - `evaluate::unary` is called by `evaluate::visit` on arm `Expr::Un(op, operand)` of `match expr`. [X113]
 - `evaluate::unary` ends with `Neg(Rax)` on arm `UnOp::Neg` of `match op`. [X126]
 - `evaluate::unary` ends with `Not(Rax)` on arm `UnOp::Not` of `match op`. [X127]
-- `evaluate::unary` has no other end: 2 in all, each listed above. [X128, X126, X127]
+- The body of `evaluate::unary` has no other end: 2 in all, each listed above; a call in it may still panic or never return. [X128, X126, X127]
 - `evaluate::unary` guarantees: when it returns: for every `code` of `List ℕ`, if `Encodes code result` holds, then `SetsRax code 0 λ before. twin.UnOp-eval op (rax before)` holds. [C18, D2, D17, D18, D19]
 - `evaluate::unary` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R152, R153, R154, S14]
 - `evaluate::binary` is called by `evaluate::visit` on arm `Expr::Bin(op, left, right)` of `match expr`. [X116]
@@ -323,41 +335,41 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 - `evaluate::binary` ends with `Alu(AluOp::And, Rax, Rcx)` on arm `BinOp::And` of `match op`. [X132]
 - `evaluate::binary` ends with `Alu(AluOp::Or, Rax, Rcx)` on arm `BinOp::Or` of `match op`. [X133]
 - `evaluate::binary` ends with `Alu(AluOp::Xor, Rax, Rcx)` on arm `BinOp::Xor` of `match op`. [X134]
-- `evaluate::binary` has no other end: 6 in all, each listed above. [X135, X129, X130, X131, X132, X133, X134]
+- The body of `evaluate::binary` has no other end: 6 in all, each listed above; a call in it may still panic or never return. [X135, X129, X130, X131, X132, X133, X134]
 - `evaluate::binary` guarantees: when it returns: for every `code` of `List ℕ`, if `Encodes code result` holds, then `SetsRax code 0 λ before. twin.BinOp-eval op (rax before) (rcx before)` holds. [C19, D2, D17, D18, D20, D21]
 - `evaluate::binary` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R161, R162, R163, S15]
 - `link::link` is made of `assembler::assemble`, `link::print`, `link::exit`, `elf::elf`. [X178, X180, X182, X184]
 - `link::link` is called by `compile` once, unguarded. [X175]
 - `link::link` calls `assemble(&[MovImm(Rsp, STACK_TOP)])` once, unguarded, and binds its result to `mut code` (`STACK_TOP` is `0x5555_5555_4000` (`examples/exprc/src/elf.rt:14`)). [X178, V45]
 - `code` is the result of `assemble(&[MovImm(Rsp, STACK_TOP)])`, known only at run time; it is used in `code.extend_from_slice(body)`, in `code.extend_from_slice(&print())`, in `code.extend_from_slice(&exit(0))`, in the argument `&code` of `elf`. [V103]
-- `link::link` calls `code.extend_from_slice(body)` (ambiguous: 1 candidate) once, unguarded, and does not use its result. [X179]
+- `link::link` calls the library's `code.extend_from_slice(body)` once, unguarded, and does not use its result. [X179]
 - `link::link` calls `print()` once, unguarded, in the argument `&print()` of `extend_from_slice`. [X180]
-- `link::link` calls `code.extend_from_slice(&print())` (ambiguous: 1 candidate) once, unguarded, and does not use its result. [X181]
+- `link::link` calls the library's `code.extend_from_slice(&print())` once, unguarded, and does not use its result. [X181]
 - `link::link` calls `exit(0)` once, unguarded, in the argument `&exit(0)` of `extend_from_slice`. [X182]
-- `link::link` calls `code.extend_from_slice(&exit(0))` (ambiguous: 1 candidate) once, unguarded, and does not use its result. [X183]
+- `link::link` calls the library's `code.extend_from_slice(&exit(0))` once, unguarded, and does not use its result. [X183]
 - `link::link` calls `elf(&code)` once, unguarded, and returns its result. [X184]
 - `link::link` ends with `elf(&code)` always. [X185]
-- `link::link` has no other end: 1 in all, each listed above. [X186, X185]
+- The body of `link::link` has no other end: 1 in all, each listed above; a call in it may still panic or never return. [X186, X185]
 - `link::link` guarantees: when it returns: for every `value` of `U64`, if `Computes body.now value` holds, then `Prints result (line value)` holds. [C25, D12, D24, D25, D26, D27]
 - `link::link` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R218, R219, R220, S22]
 - `link::print` is made of `link::push_char`, `link::push_number`, `link::print_stack`. [X187, X188, X190]
 - `link::print` is called by `link::link` once, unguarded. [X180]
 - `link::print` calls `push_char(b'\n')` once, unguarded, and binds its result to `mut code`. [X187]
 - `link::print` calls `push_number()` once, unguarded, in the argument `&push_number()` of `extend_from_slice`. [X188]
-- `link::print` calls `code.extend_from_slice(&push_number())` (ambiguous: 1 candidate) once, unguarded, and does not use its result. [X189]
+- `link::print` calls the library's `code.extend_from_slice(&push_number())` once, unguarded, and does not use its result. [X189]
 - `link::print` calls `print_stack()` once, unguarded, in the argument `&print_stack()` of `extend_from_slice`. [X190]
-- `link::print` calls `code.extend_from_slice(&print_stack())` (ambiguous: 1 candidate) once, unguarded, and does not use its result. [X191]
+- `link::print` calls the library's `code.extend_from_slice(&print_stack())` once, unguarded, and does not use its result. [X191]
 - `link::print` ends with `code` always. [X192]
-- `link::print` has no other end: 1 in all, each listed above. [X193, X192]
-- `link::print` guarantees: when it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on `Triple`). [C26, A19, D28, D29, D26, D18]
+- The body of `link::print` has no other end: 1 in all, each listed above; a call in it may still panic or never return. [X193, X192]
+- `link::print` guarantees: when it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on `Triple`). [C26, A18, D28, D29, D26, D18]
 - `link::print` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R226, R227, R228, S23]
 - `link::push_char` is made of `assembler::assemble`. [X194]
 - `link::push_char` is called by `link::print` once, unguarded. [X187]
 - `link::push_char` is called by `link::push_number` once, unguarded. [X204]
 - `link::push_char` calls `assemble(&[MovImm(Rdx, c as u64), Push(Rdx)])` once, unguarded, and returns its result. [X194]
 - `link::push_char` ends with `assemble(&[MovImm(Rdx, c as u64), Push(Rdx)])` always. [X195]
-- `link::push_char` has no other end: 1 in all, each listed above. [X196, X195]
-- `link::push_char` guarantees: when it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on `Triple`). [C27, A19, D28, D18, D22]
+- The body of `link::push_char` has no other end: 1 in all, each listed above; a call in it may still panic or never return. [X196, X195]
+- `link::push_char` guarantees: when it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on `Triple`). [C27, A18, D28, D18, D22]
 - `link::push_char` guarantees: when it returns (`size`): `length result` is at most `11`. [C28]
 - `link::push_char` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R232, R233, R234, S24]
 - `link::push_number` is made of `assembler::assemble`, `link::if_negative`, `link::push_digit`, `link::repeat_until_zero`, `link::push_char`. [X197, X198, X199, X205, X201, X202, X204]
@@ -365,49 +377,49 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 - `link::push_number` calls `assemble(&[Mov(Rbx, Rax)])` once, unguarded, and binds its result to `mut code`. [X197]
 - `link::push_number` calls `assemble(&[Neg(Rax)])` once, unguarded, in the argument `&if_negative(Rbx, &assemble(&[Neg(Rax)]))` of `extend_from_slice`. [X198]
 - `link::push_number` calls `if_negative(Rbx, &assemble(&[Neg(Rax)]))` once, unguarded, in the argument `&if_negative(Rbx, &assemble(&[Neg(Rax)]))` of `extend_from_slice`. [X199]
-- `link::push_number` calls `code.extend_from_slice(&if_negative(Rbx, &assemble(&[Neg(Rax)])))` (ambiguous: 1 candidate) once, unguarded, and does not use its result. [X200]
+- `link::push_number` calls the library's `code.extend_from_slice(&if_negative(Rbx, &assemble(&[Neg(Rax)])))` once, unguarded, and does not use its result. [X200]
 - `link::push_number` calls `push_digit()` once, unguarded, in the argument `&repeat_until_zero(Rax, push_digit())` of `extend_from_slice`. [X201]
 - `link::push_number` calls `repeat_until_zero(Rax, push_digit())` once, unguarded, in the argument `&repeat_until_zero(Rax, push_digit())` of `extend_from_slice`. [X202]
-- `link::push_number` calls `code.extend_from_slice(&repeat_until_zero(Rax, push_digit()))` (ambiguous: 1 candidate) once, unguarded, and does not use its result. [X203]
+- `link::push_number` calls the library's `code.extend_from_slice(&repeat_until_zero(Rax, push_digit()))` once, unguarded, and does not use its result. [X203]
 - `link::push_number` calls `push_char(b'-')` once, unguarded, in the argument `&if_negative(Rbx, &push_char(b'-'))` of `extend_from_slice`. [X204]
 - `link::push_number` calls `if_negative(Rbx, &push_char(b'-'))` once, unguarded, in the argument `&if_negative(Rbx, &push_char(b'-'))` of `extend_from_slice`. [X205]
-- `link::push_number` calls `code.extend_from_slice(&if_negative(Rbx, &push_char(b'-')))` (ambiguous: 1 candidate) once, unguarded, and does not use its result. [X206]
+- `link::push_number` calls the library's `code.extend_from_slice(&if_negative(Rbx, &push_char(b'-')))` once, unguarded, and does not use its result. [X206]
 - `link::push_number` ends with `code` always. [X207]
-- `link::push_number` has no other end: 1 in all, each listed above. [X208, X207]
-- `link::push_number` guarantees: when it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on `Triple`). [C29, A19, D28, D30, D18, D31]
+- The body of `link::push_number` has no other end: 1 in all, each listed above; a call in it may still panic or never return. [X208, X207]
+- `link::push_number` guarantees: when it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on `Triple`). [C29, A18, D28, D30, D18, D31]
 - `link::push_number` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R247, R248, R249, S25]
 - `link::if_negative` is made of `assembler::assemble`. [X228]
 - `link::if_negative` is called by `link::push_number` at 2 call sites, each unguarded. [X199, X205]
 - `link::if_negative` is called by `link::print_and_pop` once, unguarded. [X218]
 - `link::if_negative` calls `assemble(&[Test(r), JumpIf(Cond::NonNegative, body.len() as i8)])` once, unguarded, and binds its result to `mut code`. [X228]
-- `link::if_negative` calls `code.extend_from_slice(body)` (ambiguous: 1 candidate) once, unguarded, and does not use its result. [X229]
+- `link::if_negative` calls the library's `code.extend_from_slice(body)` once, unguarded, and does not use its result. [X229]
 - `link::if_negative` ends with `code` always. [X230]
-- `link::if_negative` has no other end: 1 in all, each listed above. [X231, X230]
+- The body of `link::if_negative` has no other end: 1 in all, each listed above; a call in it may still panic or never return. [X231, X230]
 - `link::if_negative` guarantees: its `ghost` clause (`pre`): `State → Type 0` (original). [C37, D37]
 - `link::if_negative` guarantees: its `ghost` clause (`depth`): `ℕ` (original). [C38]
 - `link::if_negative` guarantees: its `ghost` clause (`post`): `(before after : State) → Type 0` (original). [C39, D37]
 - `link::if_negative` needs: it needs (`short`): `length body.now` is less than `128`. [C40]
-- `link::if_negative` needs: it needs (`taken`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on `Triple`). [C41, A19, D28, D38, D27]
+- `link::if_negative` needs: it needs (`taken`): for every `x` of `Setting`, every `rest` of `Code`, every `before` of `State`, every `start` of `Process`, if `IsAt x start (body.now ++ rest) before.registers before.stack before.trace` holds, then if `pre before` holds, and `is_negative (value before r)` is `true`, then if `length before.stack + depth` is at most `length x.file`, then `Reaches x.setup.config writes_succeed start λ end. (after : State) × IsAt x end rest after.registers after.stack after.trace × post before after` holds (`Triple` unfolded once). [C41, D28, D38, D27]
 - `link::if_negative` needs: it needs (`skipped`): for every `s` of `State`, if `pre s` holds, then if `is_negative (value s r)` is `false`, then `post s s` holds. [C42, D37, D38, D27]
-- `link::if_negative` guarantees: when it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on `Triple`). [C43, A19, D28]
+- `link::if_negative` guarantees: when it returns (`runs`): for every `x` of `Setting`, every `rest` of `Code`, every `before` of `State`, every `start` of `Process`, if `IsAt x start (result ++ rest) before.registers before.stack before.trace` holds, then if `pre before` holds, then if `length before.stack + depth` is at most `length x.file`, then `Reaches x.setup.config writes_succeed start λ end. (after : State) × IsAt x end rest after.registers after.stack after.trace × post before after` holds (`Triple` unfolded once). [C43, D28]
 - `link::if_negative` guarantees: when it returns (`size`): `length result` is at most `length body.now + 6`. [C44]
 - `link::if_negative` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R293, R294, R295, S30]
 - `link::push_digit` is made of `assembler::assemble`. [X209]
 - `link::push_digit` is called by `link::push_number` once, unguarded. [X201]
 - `link::push_digit` calls `assemble(…)` once, unguarded, and returns its result. [X209]
 - `link::push_digit` ends with `assemble(&[ MovImm(Rdx, 0), MovImm(Rcx, 10), Div(Rcx), MovImm(Rcx, b'0' as u64), Alu(AluOp::Add, Rdx, Rcx), Push(Rdx), ])` always. [X210]
-- `link::push_digit` has no other end: 1 in all, each listed above. [X211, X210]
-- `link::push_digit` guarantees: when it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on `Triple`). [C30, A19, D28, D32, D18, D33, D22, D34]
+- The body of `link::push_digit` has no other end: 1 in all, each listed above; a call in it may still panic or never return. [X211, X210]
+- `link::push_digit` guarantees: when it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on `Triple`). [C30, A18, D28, D32, D18, D33, D22, D34]
 - `link::push_digit` guarantees: when it returns (`size`): `length result` is at most `39`. [C31]
 - `link::push_digit` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R257, R258, R259, S26]
 - `link::repeat_until_zero` is made of `assembler::encode`. [X232, X234]
 - `link::repeat_until_zero` is called by `link::push_number` once, unguarded. [X202]
 - `link::repeat_until_zero` is called by `link::print_stack` once, unguarded. [X213]
-- Of `link::repeat_until_zero`, its author says: "One turn needs `need` words of stack, and the whole loop needs `depth`." (author's words) [A22]
+- Of `link::repeat_until_zero`, its author says: "One turn needs `need` words of stack, and the whole loop needs `depth`." (author's words) [A20]
 - `link::repeat_until_zero` calls `encode(&mut body, Test(r))` once, unguarded, and does not use its result. [X232]
 - `link::repeat_until_zero` calls `encode(&mut body, JumpIf(Cond::NotEqual, -distance))` once, unguarded, and does not use its result. [X234]
 - `link::repeat_until_zero` ends with `body` always. [X235]
-- `link::repeat_until_zero` has no other end: 1 in all, each listed above. [X236, X235]
+- The body of `link::repeat_until_zero` has no other end: 1 in all, each listed above; a call in it may still panic or never return. [X236, X235]
 - `link::repeat_until_zero` guarantees: its `ghost` clause (`invariant`): `(start now : State) → Type 0` (original). [C45, D37]
 - `link::repeat_until_zero` guarantees: its `ghost` clause (`measure`): `State → ℕ` (original). [C46, D37]
 - `link::repeat_until_zero` guarantees: its `ghost` clause (`need`): `ℕ` (original). [C47]
@@ -415,28 +427,28 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 - `link::repeat_until_zero` guarantees: its `ghost` clause (`post`): `(start end : State) → Type 0` (original). [C49, D37]
 - `link::repeat_until_zero` needs: it needs (`short`): `length body + 6` is less than `128`. [C50]
 - `link::repeat_until_zero` needs: it needs (`turn`): for every `start` of `State`, `Triple (invariant start) body need (λ before after. let left = unsigned (value after r) in (0 < left → invariant start after × (measure after < measure before)) × (left ≡ 0 → post start after))` holds. [C51, D37, D28, D34, D27]
-- `link::repeat_until_zero` needs: it needs (`room`): if `start now : State` holds, then if `invariant start now` holds, then `length now.stack + need` is at most `length start.stack + depth`. [C52, D37]
-- `link::repeat_until_zero` guarantees: when it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on `Triple`). [C53, A19, D28]
+- `link::repeat_until_zero` needs: it needs (`room`): for every `start`, `now` of `State`, if `invariant start now` holds, then `length now.stack + need` is at most `length start.stack + depth`. [C52, D37]
+- `link::repeat_until_zero` guarantees: when it returns (`runs`): for every `x` of `Setting`, every `rest` of `Code`, every `before` of `State`, every `start` of `Process`, if `IsAt x start (result ++ rest) before.registers before.stack before.trace` holds, then if `invariant before before` holds, then if `length before.stack + depth` is at most `length x.file`, then `Reaches x.setup.config writes_succeed start λ end. (after : State) × IsAt x end rest after.registers after.stack after.trace × post before after` holds (`Triple` unfolded once). [C53, D28]
 - `link::repeat_until_zero` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R301, R302, R303, S31]
 - `link::print_stack` is made of `link::print_and_pop`, `link::repeat_until_zero`. [X212, X213]
 - `link::print_stack` is called by `link::print` once, unguarded. [X190]
 - `link::print_stack` calls `print_and_pop()` once, unguarded, in the argument `print_and_pop()` of `repeat_until_zero`. [X212]
 - `link::print_stack` calls `repeat_until_zero(Rax, print_and_pop())` once, unguarded, and returns its result. [X213]
 - `link::print_stack` ends with `repeat_until_zero(Rax, print_and_pop())` always. [X214]
-- `link::print_stack` has no other end: 1 in all, each listed above. [X215, X214]
-- `link::print_stack` guarantees: when it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on `Triple`). [C32, A19, D28, D29, D35]
+- The body of `link::print_stack` has no other end: 1 in all, each listed above; a call in it may still panic or never return. [X215, X214]
+- `link::print_stack` guarantees: when it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on `Triple`). [C32, A18, D28, D29, D35]
 - `link::print_stack` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R262, R263, R264, S27]
 - `link::print_and_pop` is made of `assembler::assemble`, `link::exit`, `link::if_negative`. [X216, X220, X217, X218]
 - `link::print_and_pop` is called by `link::print_stack` once, unguarded. [X212]
-- Of `link::print_and_pop`, its author says: "It exits with 1 if the write returns less than its count, which is still in `rdx`." (author's words) [A20]
+- Of `link::print_and_pop`, its author says: "It exits with 1 if the write returns less than its count, which is still in `rdx`." (author's words) [A19]
 - `link::print_and_pop` calls `assemble(…)` once, unguarded, and binds its result to `mut code` (`WRITE` is `1` (`examples/exprc/src/link.rt:20`); `OUTPUT` is `1` (`examples/exprc/src/link.rt:22`)). [X216, V107, V108]
 - `link::print_and_pop` calls `exit(1)` once, unguarded, in the argument `&if_negative(Rax, &exit(1))` of `extend_from_slice`. [X217]
 - `link::print_and_pop` calls `if_negative(Rax, &exit(1))` once, unguarded, in the argument `&if_negative(Rax, &exit(1))` of `extend_from_slice`. [X218]
-- `link::print_and_pop` calls `code.extend_from_slice(&if_negative(Rax, &exit(1)))` (ambiguous: 1 candidate) once, unguarded, and does not use its result. [X219]
+- `link::print_and_pop` calls the library's `code.extend_from_slice(&if_negative(Rax, &exit(1)))` once, unguarded, and does not use its result. [X219]
 - `link::print_and_pop` calls `assemble(&[ Pop(Rcx), MovImm(Rax, STACK_TOP), Alu(AluOp::Sub, Rax, Rsp), ])` once, unguarded, in the argument `&assemble(&[ Pop(Rcx), MovImm(Rax, STACK_TOP), Alu(AluOp::Sub, Rax, Rsp), ])` of `extend_from_slice` (`STACK_TOP` is `0x5555_5555_4000` (`examples/exprc/src/elf.rt:14`)). [X220, V45]
-- `link::print_and_pop` calls `extend_from_slice(…)` (ambiguous: 1 candidate) once, unguarded, and does not use its result. [X221]
+- `link::print_and_pop` calls the library's `extend_from_slice(…)` once, unguarded, and does not use its result. [X221]
 - `link::print_and_pop` ends with `code` always. [X222]
-- `link::print_and_pop` has no other end: 1 in all, each listed above. [X223, X222]
+- The body of `link::print_and_pop` has no other end: 1 in all, each listed above; a call in it may still panic or never return. [X223, X222]
 - `link::print_and_pop` guarantees: when it returns (`runs`): for every `done` of `List ℕ`, `Triple (λ before. (before.stack ≢ []) × Wrote done before.trace) result 0 (λ before after. Wrote (done ++ low_bytes (take 1 before.stack)) after.trace × (after.stack ≡ drop 1 before.stack) × (unsigned (rax after) ≡ 8 * length after.stack))` holds. [C33, D28, D29, D35, D18, D34]
 - `link::print_and_pop` guarantees: when it returns (`size`): `length result` is at most `93`. [C34]
 - `link::print_and_pop` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R279, R280, R281, S28]
@@ -445,8 +457,8 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 - `link::exit` is called by `link::print_and_pop` once, unguarded. [X217]
 - `link::exit` calls `assemble(&[MovImm(Rax, EXIT_GROUP), MovImm(Rdi, status), Syscall])` once, unguarded, and returns its result (`EXIT_GROUP` is `231` (`examples/exprc/src/link.rt:21`)). [X224, V110]
 - `link::exit` ends with `assemble(&[MovImm(Rax, EXIT_GROUP), MovImm(Rdi, status), Syscall])` always. [X225]
-- `link::exit` has no other end: 1 in all, each listed above. [X226, X225]
-- `link::exit` guarantees: when it returns (`runs`): "The code ends the process, and adds nothing to the trace." (author's words, on `Exits`). [C35, A21, D36]
+- The body of `link::exit` has no other end: 1 in all, each listed above; a call in it may still panic or never return. [X226, X225]
+- `link::exit` guarantees: when it returns (`runs`): for every `x` of `Setting`, every `rest` of `Code`, every `before` of `State`, every `start` of `Process`, if `IsAt x start (result ++ rest) before.registers before.stack before.trace` holds, then `Total x86Isa x.setup.config linux writes_succeed start λ _ trace ended. (trace ≡ before.trace) × (ended ≡ exited status)` holds (`Exits` unfolded once). [C35, D36]
 - `link::exit` guarantees: when it returns (`size`): `length result` is at most `24`. [C36]
 - `link::exit` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R285, R286, R287, S29]
 - `elf::elf` is made of `elf::header`. [X82]
@@ -457,9 +469,9 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 - `stack` is bound to `(8 * size / PAGE + 1) * PAGE`; it is used in the condition `BASE + size + stack > STACK_TOP`, and in the argument `stack` of `header`. [V51]
 - `elf::elf` calls the library's `out_of_memory()` when `BASE + size + stack > STACK_TOP`, and does not use its result. [X81]
 - `elf::elf` calls `header(size, stack)` once, unguarded, and binds its result to `mut file`. [X82]
-- `elf::elf` calls `file.extend_from_slice(code)` (ambiguous: 1 candidate) once, unguarded, and does not use its result. [X83]
+- `elf::elf` calls the library's `file.extend_from_slice(code)` once, unguarded, and does not use its result. [X83]
 - `elf::elf` ends with `file` always. [X84]
-- `elf::elf` has no other end: 1 in all, each listed above. [X85, X84]
+- The body of `elf::elf` has no other end: 1 in all, each listed above; a call in it may still panic or never return. [X85, X84]
 - `elf::elf` guarantees: when it returns: for some `head` of `List ℕ`, for some `stack` of `ℕ`, the result is `head ++ code.now`, and `length head` is `types.elf-HEADERS`, and `Fits (length result) stack` holds, and `Parses result stack` holds. [C10, D9, D10]
 - `elf::elf` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R89, R90, R91, S9]
 - `elf::header` is made of `elf::fields`. [X87, X88, X89, X90, X91, X92, X93, X94, X95]
@@ -476,7 +488,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 - `elf::header` calls `fields(&mut out, 4, &[PT_LOAD, READ_WRITE])` once, unguarded, and does not use its result (`READ_WRITE` is `0b110` (`examples/exprc/src/elf.rt:26`), which rad2v does not compute). [X94, V59]
 - `elf::header` calls `fields( &mut out, 8, &[0, STACK_TOP - stack, STACK_TOP - stack, 0, stack, PAGE], )` once, unguarded, and does not use its result (`STACK_TOP` is `0x5555_5555_4000` (`examples/exprc/src/elf.rt:14`)). [X95, V45]
 - `elf::header` ends with `out` always. [X96]
-- `elf::header` has no other end: 1 in all, each listed above. [X97, X96]
+- The body of `elf::header` has no other end: 1 in all, each listed above; a call in it may still panic or never return. [X97, X96]
 - `elf::header` needs: it needs: `stack % elf-PAGE` is `0`, and `8 * size` is less than `stack`, and `elf-BASE + size + stack` is at most `elf-STACK_TOP` (`Fits` unfolded once). [C11, D9]
 - `elf::header` guarantees: when it returns (`size`): `length result` is `types.elf-HEADERS`. [C12]
 - `elf::header` guarantees: when it returns (`parses`): for every `code` of `List ℕ`, if `length (result ++ code)` is `size`, then `Parses (result ++ code) stack` holds. [C13, D10]
@@ -489,77 +501,83 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 - `elf::fields` calls `little_endian(out, width, *first)` in each iteration of `while let [first, rest @ ..] = values`, and does not use its result. [X98]
 - `values` is set to `rest`, which reads `rest`; `values` is in the condition of `while let [first, rest @ ..] = values`. [V68]
 - `elf::fields` ends with `()` after the loop `while let [first, rest @ ..] = values` ends. [X100]
-- `elf::fields` has no other end: 1 in all, each listed above. [X101, X100]
+- The body of `elf::fields` has no other end: 1 in all, each listed above; a call in it may still panic or never return. [X101, X100]
 - `elf::fields` guarantees: when it returns: for some `bytes` of `List ℕ`, `out.new` is `out.old ++ bytes`, and `as_bytes bytes` is `flatMap (bytes_of width) values.now`. [C14, D7, D8, D11]
 - `elf::fields` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R106, R107, R108, S11]
 
 #### Process `elf::elf`
+
 - `elf::elf` promises: when it returns: for some `head` of `List ℕ`, for some `stack` of `ℕ`, the result is `head ++ code.now`, and `length head` is `types.elf-HEADERS`, and `Fits (length result) stack` holds, and `Parses result stack` holds. [C10, D9, D10]
 
 #### Process `evaluate::evaluate`
+
 - `evaluate::evaluate` promises: when it returns: "It needs at most a word of stack for each of its bytes." (author's words, on `Computes`). [C15, A14, D12, D13]
 
 #### Process `expr::free`
+
 - `expr::free` promises: `expr::free` has no clause and no mark of its own: Rattle's default promise (no undefined behavior, no IO of its own) and its crate's marks apply. [M2]
 - `expr::free` repeats `while let Some(expr) = exprs.pop()`; it leaves the loop when `exprs.pop()` does not match `Some(expr)`. [X165]
-- `expr::free` calls `exprs.push(*left)` (ambiguous: 11 candidates) in each iteration of `while let Some(expr) = exprs.pop()`, on arm `Expr::Bin(_, left, right)` of `match expr`, and does not use its result. [X162]
-- `expr::free` calls `exprs.push(*right)` (ambiguous: 11 candidates) in each iteration of `while let Some(expr) = exprs.pop()`, on arm `Expr::Bin(_, left, right)` of `match expr`, and does not use its result. [X163]
-- `expr::free` calls `exprs.destroy_empty()` (ambiguous: 8 candidates) after the loop `while let Some(expr) = exprs.pop()` ends, and does not use its result. [X164]
+- `expr::free` calls the library's `exprs.push(*left)` in each iteration of `while let Some(expr) = exprs.pop()`, on arm `Expr::Bin(_, left, right)` of `match expr`, and does not use its result. [X162]
+- `expr::free` calls the library's `exprs.push(*right)` in each iteration of `while let Some(expr) = exprs.pop()`, on arm `Expr::Bin(_, left, right)` of `match expr`, and does not use its result. [X163]
+- `expr::free` calls the library's `exprs.destroy_empty()` after the loop `while let Some(expr) = exprs.pop()` ends, and does not use its result. [X164]
 - `expr::free` ends with `()` after the loop `while let Some(expr) = exprs.pop()` ends. [X166]
-- `expr::free` has no other end: 1 in all, each listed above. [X167, X166]
+- The body of `expr::free` has no other end: 1 in all, each listed above; a call in it may still panic or never return. [X167, X166]
 - `expr::free` guarantees: `expr::free` has no clause and no mark of its own: Rattle's default promise (no undefined behavior, no IO of its own) and its crate's marks apply. [M2]
 - `expr::free` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R195, R196, R197, S19]
 
 #### Process `expr::Expr::eval`
+
 - `expr::Expr::eval` promises: when it returns: `word result` is `twin.eval self.now`. [C22, D13, D22]
 - `expr::Expr::eval` is made of `expr::UnOp::eval`, `expr::BinOp::eval`. [X152, X155]
 - Of `expr::Expr::eval`, its author says: "It recurses, so the compiler never calls it." (author's words) [A16]
-- `expr::Expr::eval` calls `n.cast_unsigned()` (not found in what rad2v read) on arm `Expr::Const(n)` of `match self`, and returns its result. [X150]
+- `expr::Expr::eval` calls `n.cast_unsigned()` (ambiguous: 16 candidates) on arm `Expr::Const(n)` of `match self`, and returns its result. [X150]
 - `expr::Expr::eval` ends with `n.cast_unsigned()` on arm `Expr::Const(n)` of `match self`. [X156]
-- `expr::Expr::eval` calls `operand.eval()` on arm `Expr::Un(op, operand)` of `match self`. [X151]
-- `expr::Expr::eval` calls `op.eval(operand.eval())` on arm `Expr::Un(op, operand)` of `match self`, and returns its result. [X152]
+- `expr::Expr::eval` calls `operand.eval()` on arm `Expr::Un(op, operand)` of `match self`. (This step comes after an ambiguous call, which may lead somewhere this story doesn't show.) [X151, X150]
+- `expr::Expr::eval` calls `op.eval(operand.eval())` on arm `Expr::Un(op, operand)` of `match self`, and returns its result. (This step comes after an ambiguous call, which may lead somewhere this story doesn't show.) [X152, X150]
 - `expr::Expr::eval` ends with `op.eval(operand.eval())` on arm `Expr::Un(op, operand)` of `match self`. [X157]
-- `expr::Expr::eval` calls `left.eval()` on arm `Expr::Bin(op, left, right)` of `match self`. [X153]
-- `expr::Expr::eval` calls `right.eval()` on arm `Expr::Bin(op, left, right)` of `match self`. [X154]
-- `expr::Expr::eval` calls `op.eval(left.eval(), right.eval())` on arm `Expr::Bin(op, left, right)` of `match self`, and returns its result. [X155]
+- `expr::Expr::eval` calls `left.eval()` on arm `Expr::Bin(op, left, right)` of `match self`. (This step comes after an ambiguous call, which may lead somewhere this story doesn't show.) [X153, X150]
+- `expr::Expr::eval` calls `right.eval()` on arm `Expr::Bin(op, left, right)` of `match self`. (This step comes after an ambiguous call, which may lead somewhere this story doesn't show.) [X154, X150]
+- `expr::Expr::eval` calls `op.eval(left.eval(), right.eval())` on arm `Expr::Bin(op, left, right)` of `match self`, and returns its result. (This step comes after an ambiguous call, which may lead somewhere this story doesn't show.) [X155, X150]
 - `expr::Expr::eval` ends with `op.eval(left.eval(), right.eval())` on arm `Expr::Bin(op, left, right)` of `match self`. [X158]
-- `expr::Expr::eval` has no other end: 3 in all, each listed above. [X159, X156, X157, X158]
+- The body of `expr::Expr::eval` has no other end: 3 in all, each listed above; a call in it may still panic or never return. [X159, X156, X157, X158]
 - `expr::Expr::eval` guarantees: when it returns: `word result` is `twin.eval self.now`. [C22, D13, D22]
 - `expr::Expr::eval` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R183, R184, R185, S18]
 - `expr::UnOp::eval` is called by `expr::Expr::eval` on arm `Expr::Un(op, operand)` of `match self`. [X152]
-- `expr::UnOp::eval` calls `x.wrapping_neg()` (ambiguous: 1 candidate) on arm `UnOp::Neg` of `match self`, and returns its result. [X136]
+- `expr::UnOp::eval` calls the library's `x.wrapping_neg()` on arm `UnOp::Neg` of `match self`, and returns its result. [X136]
 - `expr::UnOp::eval` ends with `x.wrapping_neg()` on arm `UnOp::Neg` of `match self`. [X137]
 - `expr::UnOp::eval` ends with `!x` on arm `UnOp::Not` of `match self`. [X138]
-- `expr::UnOp::eval` has no other end: 2 in all, each listed above. [X139, X137, X138]
+- The body of `expr::UnOp::eval` has no other end: 2 in all, each listed above; a call in it may still panic or never return. [X139, X137, X138]
 - `expr::UnOp::eval` guarantees: when it returns: `word result` is `twin.UnOp-eval self (word x)`. [C20, D19, D22]
 - `expr::UnOp::eval` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R165, R166, R167, S16]
 - `expr::BinOp::eval` is called by `expr::Expr::eval` on arm `Expr::Bin(op, left, right)` of `match self`. [X155]
-- `expr::BinOp::eval` calls `x.wrapping_add(y)` (not found in what rad2v read) on arm `BinOp::Add` of `match self`, and returns its result. [X140]
+- `expr::BinOp::eval` calls the library's `x.wrapping_add(y)` on arm `BinOp::Add` of `match self`, and returns its result. [X140]
 - `expr::BinOp::eval` ends with `x.wrapping_add(y)` on arm `BinOp::Add` of `match self`. [X143]
-- `expr::BinOp::eval` calls `x.wrapping_sub(y)` (not found in what rad2v read) on arm `BinOp::Sub` of `match self`, and returns its result. [X141]
+- `expr::BinOp::eval` calls the library's `x.wrapping_sub(y)` on arm `BinOp::Sub` of `match self`, and returns its result. [X141]
 - `expr::BinOp::eval` ends with `x.wrapping_sub(y)` on arm `BinOp::Sub` of `match self`. [X144]
-- `expr::BinOp::eval` calls `x.wrapping_mul(y)` (not found in what rad2v read) on arm `BinOp::Mul` of `match self`, and returns its result. [X142]
+- `expr::BinOp::eval` calls the library's `x.wrapping_mul(y)` on arm `BinOp::Mul` of `match self`, and returns its result. [X142]
 - `expr::BinOp::eval` ends with `x.wrapping_mul(y)` on arm `BinOp::Mul` of `match self`. [X145]
 - `expr::BinOp::eval` ends with `x & y` on arm `BinOp::And` of `match self`. [X146]
 - `expr::BinOp::eval` ends with `x | y` on arm `BinOp::Or` of `match self`. [X147]
 - `expr::BinOp::eval` ends with `x ^ y` on arm `BinOp::Xor` of `match self`. [X148]
-- `expr::BinOp::eval` has no other end: 6 in all, each listed above. [X149, X143, X144, X145, X146, X147, X148]
+- The body of `expr::BinOp::eval` has no other end: 6 in all, each listed above; a call in it may still panic or never return. [X149, X143, X144, X145, X146, X147, X148]
 - `expr::BinOp::eval` guarantees: when it returns: `word result` is `twin.BinOp-eval self (word x) (word y)`. [C21, D21, D22]
 - `expr::BinOp::eval` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R171, R172, R173, S17]
 
 #### Process `interpret`
+
 - `interpret` promises: when it returns: the result is `twin.interpret expr.now`. [C23, D23]
 - `interpret` is made of `expr::Expr::eval`. [X168]
 - Of `interpret`, its author says: "What a compiled program should print." (author's words) [A17]
 - `interpret` calls `expr.eval()` once, unguarded, and calls `.to_string` on its result in `expr.eval().cast_signed().to_string()`. [X168]
 - `interpret` calls `expr.eval().cast_signed().to_string()` (ambiguous: 3 candidates) once, unguarded, and binds its result to `mut text`. [X170]
-- `interpret` calls `text.push('\n')` (ambiguous: 11 candidates) once, unguarded, and does not use its result. [X171]
+- `interpret` calls `text.push('\n')` (ambiguous: 11 candidates) once, unguarded, and does not use its result. (This step comes after an ambiguous call, which may lead somewhere this story doesn't show.) [X171, X170]
 - `interpret` ends with `text` always. [X172]
-- `interpret` has no other end: 1 in all, each listed above. [X173, X172]
+- The body of `interpret` has no other end: 1 in all, each listed above; a call in it may still panic or never return. [X173, X172]
 - `interpret` guarantees: when it returns: the result is `twin.interpret expr.now`. [C23, D23]
 - `interpret` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R202, R203, R204, S20]
 
 #### Process `link::link`
+
 - `link::link` promises: when it returns: for every `value` of `U64`, if `Computes body.now value` holds, then `Prints result (line value)` holds. [C25, D12, D24, D25, D26, D27]
 
 </details>
@@ -570,6 +588,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 <summary><code>cli</code>: 10 functions</summary>
 
 ### `main` (`examples/exprc/cli/src/main.rt:20`, crate `examples/exprc/cli`)
+
 `main` calls `read_input`, `parse`, `write_all`, `compile`, and ends with `IO_FAILED` or `BAD_SYNTAX` or `COMPILED`. [X237, X238, X239, X241, X243, X244, X245, X246]
 
 **Features**
@@ -615,6 +634,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `COMPILED` | `COMPILED` is `0` (`examples/exprc/cli/src/main.rt:16`). | V123 |
 
 ### `read_input` (`examples/exprc/cli/src/main.rt:39`, crate `examples/exprc/cli`)
+
 `read_input` calls `Vec::new`, `io::read`, `extend_from_slice`, and ends with `Ok(text)`. [X248, X249, X250, X252, X253]
 
 **Features**
@@ -635,7 +655,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 |---|---|---|---|---|
 | `Vec::new()` | once, unguarded | and binds its result to `mut text` | resolved (library) | X248, R317 |
 | `io::read(INPUT, &mut buffer)` | in each iteration of `loop` | `?` ends `read_input` with its error | resolved (library) | X249, R318 |
-| `text.extend_from_slice(&buffer[..count])` | in each iteration of `loop`, when `count == 0` is false | and does not use its result | ambiguous: 1 candidate, listed in the `.rad2v` | X250, R320 |
+| `text.extend_from_slice(&buffer[..count])` | in each iteration of `loop`, when `count == 0` is false | and does not use its result | by type (library) | X250, R320 |
 
 **Ends**
 
@@ -654,6 +674,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `INPUT` | `INPUT` is `0` (`examples/exprc/cli/src/main.rt:12`). | V126 |
 
 ### `parse::parse` (`examples/exprc/cli/src/parse.rt:9`, crate `examples/exprc/cli`)
+
 `parse::parse` calls `Vec::new`, `is_space`, `push`, `len`, `read_word`, 2 more, and ends with `whole`. [X263, X265, X266, X267, X270, X273, X274, X276]
 
 **Features**
@@ -674,14 +695,14 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `Vec::new()` | once, unguarded | and binds its result to `mut stack` | resolved (library) | X263, R330 |
 | `Vec::new()` | once, unguarded | and binds its result to `mut word` | resolved (library) | X264, R331 |
 | `is_space(*byte)` | in each iteration of `while let [byte, rest @ ..] = text` | in the condition `!is_space(*byte)` | resolved to `parse::is_space` | X265, R332 |
-| `word.push(*byte)` | in each iteration of `while let [byte, rest @ ..] = text`, when `!is_space(*byte)` | and does not use its result | ambiguous: 11 candidates, listed in the `.rad2v` | X266, R333 |
-| `word.len()` | in each iteration of `while let [byte, rest @ ..] = text` | in the condition `word.len() > 0 && (is_space(*byte) \|\| rest.len() == 0)` | ambiguous: 97 candidates, listed in the `.rad2v` | X267, R334 |
+| `word.push(*byte)` | in each iteration of `while let [byte, rest @ ..] = text`, when `!is_space(*byte)` | and does not use its result | by type (library) | X266, R333 |
+| `word.len()` | in each iteration of `while let [byte, rest @ ..] = text` | in the condition `word.len() > 0 && (is_space(*byte) \|\| rest.len() == 0)` | by type (library) | X267, R334 |
 | `is_space(*byte)` | in each iteration of `while let [byte, rest @ ..] = text`, when `word.len() > 0` | in the condition `word.len() > 0 && (is_space(*byte) \|\| rest.len() == 0)` | resolved to `parse::is_space` | X268, R335 |
-| `rest.len()` | in each iteration of `while let [byte, rest @ ..] = text`, when `word.len() > 0`, when `is_space(*byte)` is false | in the condition `word.len() > 0 && (is_space(*byte) \|\| rest.len() == 0)` | ambiguous: 97 candidates, listed in the `.rad2v` | X269, R336 |
+| `rest.len()` | in each iteration of `while let [byte, rest @ ..] = text`, when `word.len() > 0`, when `is_space(*byte)` is false | in the condition `word.len() > 0 && (is_space(*byte) \|\| rest.len() == 0)` | ambiguous: 104 candidates, listed in the `.rad2v` | X269, R336 |
 | `read_word(&mut stack, &word)` | in each iteration of `while let [byte, rest @ ..] = text`, when `word.len() > 0 && (is_space(*byte) \|\| rest.len() == 0)`, when `fine` | as an operand of `fine && read_word(&mut stack, &word)` | resolved to `parse::read_word` | X270, R337 |
 | `Vec::new()` | in each iteration of `while let [byte, rest @ ..] = text`, when `word.len() > 0 && (is_space(*byte) \|\| rest.len() == 0)` | in the value assigned to `word` | resolved (library) | X271, R338 |
-| `stack.len()` | after the loop `while let [byte, rest @ ..] = text` ends, when `fine` | in the condition `fine && stack.len() == 1` | ambiguous: 97 candidates, listed in the `.rad2v` | X272, R339 |
-| `stack.pop()` | after the loop `while let [byte, rest @ ..] = text` ends, when `fine && stack.len() == 1` | and binds its result to `whole` | ambiguous: 5 candidates, listed in the `.rad2v` | X273, R340 |
+| `stack.len()` | after the loop `while let [byte, rest @ ..] = text` ends, when `fine` | in the condition `fine && stack.len() == 1` | by type (library) | X272, R339 |
+| `stack.pop()` | after the loop `while let [byte, rest @ ..] = text` ends, when `fine && stack.len() == 1` | and binds its result to `whole` | by type (library) | X273, R340 |
 | `free(stack)` | after the loop `while let [byte, rest @ ..] = text` ends | and does not use its result | resolved to `expr::free` | X274, R341 |
 
 **Ends**
@@ -706,6 +727,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `whole` | `whole` is bound to `if fine && stack.len() == 1 { stack.pop() } else { None }`; it is used in the returned value `whole`. | V144 |
 
 ### `parse::is_space` (`examples/exprc/cli/src/parse.rt:84`, crate `examples/exprc/cli`)
+
 `parse::is_space` calls `matches!`, and ends with `matches!(byte, b' ' | b'\t' | b'\n' | b'\r')`. [X318, X319]
 
 **Features**
@@ -737,13 +759,14 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `byte` | `byte` is a parameter; it is used in the returned value `matches!(byte, b' ' \| b'\t' \| b'\n' \| b'\r')`. | V157 |
 
 ### `parse::read_word` (`examples/exprc/cli/src/parse.rt:34`, crate `examples/exprc/cli`)
-"Returns false if the word is unknown or lacks operands." (author's words) [A24]
+
+"Returns false if the word is unknown or lacks operands." (author's words) [A22]
 
 **Features**
 
 | Group | Feature | How it is established | Basis | Proved? |
 |---|---|---|---|---|
-| does | "Returns false if the word is unknown or lacks operands." (author's words) | `/// comment` | A24 | n/a (comment) |
+| does | "Returns false if the word is unknown or lacks operands." (author's words) | `/// comment` | A22 | n/a (comment) |
 | promises | `parse::read_word` has no clause and no mark of its own: Rattle's default promise (no undefined behavior, no IO of its own) and its crate's marks apply. | no clause | M7 | `verdict` |
 | may | rad2v reads `parse::read_word`'s claim as `safe`: its contract states no result, only Rattle's default promise of no undefined behavior (rule claim.safe). | rule `claim.safe` | R362 | `verdict` |
 | may | rad2v reads `parse::read_word`'s behavior as `may-panic-may-not-end`: it may panic, and it may run forever (rule behavior.may-panic-may-not-end). | rule `behavior.may-panic-may-not-end` | R363 | `verdict` |
@@ -755,16 +778,16 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | Call | When | Result | Resolution | Ids |
 |---|---|---|---|---|
 | `unary_op(word)` | once, unguarded | in the condition `let Some(op) = unary_op(word)` | resolved to `parse::unary_op` | X278, R346 |
-| `stack.len()` | when `let Some(op) = unary_op(word)` | in the condition `stack.len() < 1` | ambiguous: 97 candidates, listed in the `.rad2v` | X279, R347 |
+| `stack.len()` | when `let Some(op) = unary_op(word)` | in the condition `stack.len() < 1` | by type (library) | X279, R347 |
 | `pop(stack)` | when `let Some(op) = unary_op(word)`, when `stack.len() < 1` is false | and binds its result to `operand` | resolved to `parse::pop` | X280, R348 |
-| `stack.push(Expr::Un(op, operand))` | when `let Some(op) = unary_op(word)`, when `stack.len() < 1` is false | and does not use its result | ambiguous: 11 candidates, listed in the `.rad2v` | X281, R349 |
+| `stack.push(Expr::Un(op, operand))` | when `let Some(op) = unary_op(word)`, when `stack.len() < 1` is false | and does not use its result | by type (library) | X281, R349 |
 | `binary_op(word)` | when `let Some(op) = unary_op(word)` is false | in the condition `let Some(op) = binary_op(word)` | resolved to `parse::binary_op` | X282, R352 |
-| `stack.len()` | when `let Some(op) = unary_op(word)` is false, when `let Some(op) = binary_op(word)` | in the condition `stack.len() < 2` | ambiguous: 97 candidates, listed in the `.rad2v` | X283, R353 |
+| `stack.len()` | when `let Some(op) = unary_op(word)` is false, when `let Some(op) = binary_op(word)` | in the condition `stack.len() < 2` | by type (library) | X283, R353 |
 | `pop(stack)` | when `let Some(op) = unary_op(word)` is false, when `let Some(op) = binary_op(word)`, when `stack.len() < 2` is false | and binds its result to `right` | resolved to `parse::pop` | X284, R354 |
 | `pop(stack)` | when `let Some(op) = unary_op(word)` is false, when `let Some(op) = binary_op(word)`, when `stack.len() < 2` is false | and binds its result to `left` | resolved to `parse::pop` | X285, R355 |
-| `stack.push(Expr::Bin(op, left, right))` | when `let Some(op) = unary_op(word)` is false, when `let Some(op) = binary_op(word)`, when `stack.len() < 2` is false | and does not use its result | ambiguous: 11 candidates, listed in the `.rad2v` | X286, R356 |
+| `stack.push(Expr::Bin(op, left, right))` | when `let Some(op) = unary_op(word)` is false, when `let Some(op) = binary_op(word)`, when `stack.len() < 2` is false | and does not use its result | by type (library) | X286, R356 |
 | `number(word)` | when `let Some(op) = unary_op(word)` is false, when `let Some(op) = binary_op(word)` is false | in the condition `let Some(n) = number(word)` | resolved to `parse::number` | X287, R359 |
-| `stack.push(Expr::Const(n))` | when `let Some(op) = unary_op(word)` is false, when `let Some(op) = binary_op(word)` is false, when `let Some(n) = number(word)` | and does not use its result | ambiguous: 11 candidates, listed in the `.rad2v` | X288, R360 |
+| `stack.push(Expr::Const(n))` | when `let Some(op) = unary_op(word)` is false, when `let Some(op) = binary_op(word)` is false, when `let Some(n) = number(word)` | and does not use its result | by type (library) | X288, R360 |
 
 **Ends**
 
@@ -789,6 +812,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `n` | `n` is bound to `number(word)` through the pattern `Some(n)`; it is used in the argument `Expr::Const(n)` of `push`. | V152 |
 
 ### `parse::unary_op` (`examples/exprc/cli/src/parse.rt:60`, crate `examples/exprc/cli`)
+
 `parse::unary_op` calls nothing, and ends with `Some(UnOp::Neg)` or `Some(UnOp::Not)` or `None`. [X299, X300, X301]
 
 **Features**
@@ -816,6 +840,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `word` | `word` is a parameter; it is used as the scrutinee `word`. | V154 |
 
 ### `parse::pop` (`examples/exprc/cli/src/parse.rt:56`, crate `examples/exprc/cli`)
+
 `parse::pop` calls `pop`, `unwrap`, `Box::new`, and ends with `Box::new(stack.pop().unwrap())`. [X294, X295, X296, X297]
 
 **Features**
@@ -832,8 +857,8 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 
 | Call | When | Result | Resolution | Ids |
 |---|---|---|---|---|
-| `stack.pop()` | once, unguarded | in the argument `stack.pop().unwrap()` of `Box::new` | ambiguous: 5 candidates, listed in the `.rad2v` | X294, R366 |
-| `stack.pop().unwrap()` | once, unguarded | in the argument `stack.pop().unwrap()` of `Box::new` | ambiguous: 5 candidates, listed in the `.rad2v` | X295, R367 |
+| `stack.pop()` | once, unguarded | in the argument `stack.pop().unwrap()` of `Box::new` | by type (library) | X294, R366 |
+| `stack.pop().unwrap()` | once, unguarded | in the argument `stack.pop().unwrap()` of `Box::new` | by type (library) | X295, R367 |
 | `Box::new(stack.pop().unwrap())` | once, unguarded | and returns its result | resolved (library) | X296, R365 |
 
 **Ends**
@@ -849,6 +874,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `stack` | `stack` is a parameter; it is used in the argument `stack.pop().unwrap()` of `Box::new`. | V153 |
 
 ### `parse::binary_op` (`examples/exprc/cli/src/parse.rt:68`, crate `examples/exprc/cli`)
+
 `parse::binary_op` calls nothing, and ends with `Some(BinOp::Add)` or `Some(BinOp::Sub)` or `Some(BinOp::Mul)` or `Some(BinOp::And)` (or more). [X303, X304, X305, X306, X307, X308, X309]
 
 **Features**
@@ -880,6 +906,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `word` | `word` is a parameter; it is used as the scrutinee `word`. | V155 |
 
 ### `parse::number` (`examples/exprc/cli/src/parse.rt:80`, crate `examples/exprc/cli`)
+
 `parse::number` calls `str::from_utf8`, `ok`, `parse`, and ends with `str::from_utf8(word).ok()?.parse::<i64>().ok()`. [X311, X312, X313, X315, X316]
 
 **Features**
@@ -915,13 +942,14 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `word` | `word` is a parameter; it is used in `str::from_utf8(word).ok()?.parse::<i64>().ok()`. | V156 |
 
 ### `write_all` (`examples/exprc/cli/src/main.rt:53`, crate `examples/exprc/cli`)
-"A write may take only some of the bytes." (author's words) [A23]
+
+"A write may take only some of the bytes." (author's words) [A21]
 
 **Features**
 
 | Group | Feature | How it is established | Basis | Proved? |
 |---|---|---|---|---|
-| does | "A write may take only some of the bytes." (author's words) | `/// comment` | A23 | n/a (comment) |
+| does | "A write may take only some of the bytes." (author's words) | `/// comment` | A21 | n/a (comment) |
 | does | `write_all` repeats `while bytes.len() > 0`; it leaves the loop when `bytes.len() > 0` is false, or by 1 `?`. | `while bytes.len() > 0` | X258 | n/a (code) |
 | does | The contract of the library's `io::write` says, after each system call: `specs.io.Own (specs.io.Writes file bytes.now io.old) io.log`, with `file` = `file`. | `io::write(file, bytes)` and the callee's clause | X257, X262, C55 | n/a (code) |
 | may | `write_all` is marked `#[unconfined]`: it may exit and do any IO. | `#[unconfined]` | M5 | `verdict` |
@@ -934,7 +962,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 
 | Call | When | Result | Resolution | Ids |
 |---|---|---|---|---|
-| `bytes.len()` | once, unguarded | in the condition `bytes.len() > 0` | ambiguous: 97 candidates, listed in the `.rad2v` | X256, R324 |
+| `bytes.len()` | once, unguarded | in the condition `bytes.len() > 0` | by type (library) | X256, R324 |
 | `io::write(file, bytes)` | in each iteration of `while bytes.len() > 0` | `?` ends `write_all` with its error | resolved (library) | X257, R325 |
 
 **Ends**
@@ -959,6 +987,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 <summary><code>exprc</code>: 31 functions</summary>
 
 ### `assembler::assemble` (`examples/exprc/src/assembler.rt:102`, crate `examples/exprc`)
+
 `assembler::assemble` calls `Vec::new`, `encode`, and ends with `code`. [X1, X2, X4]
 
 **Features**
@@ -1002,6 +1031,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `instrs` | `instrs` is set to `rest`, which reads `rest`; `instrs` is in the condition of `while let [first, rest @ ..] = instrs`. | V5 |
 
 ### `assembler::encode` (`examples/exprc/src/assembler.rt:113`, crate `examples/exprc`)
+
 `assembler::encode` calls `number`, `mod_rm`, `extend_from_slice`, `encode_mov_imm`, `encode_alu`, 2 more, and ends with `code.extend_from_slice(&[ REX_W, 0x89, mod_rm(number(src), number(dst)), ])` or `encode_mov_imm(code, dst, bits)` or `code.extend_from_slice(&[REX_W, 0xF7, mod_rm(3, number(r))])` or `code.extend_from_slice(&[REX_W, 0xF7, mod_rm(2, number(r))])` (or more). [X6, X8, X9, X10, X17, X30, X33, X35, X36, X37, X38, X39, X40, X41, X42, X43, X44, X45, X46]
 
 **Features**
@@ -1027,32 +1057,32 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `number(src)` | on arm `Instr::Mov(dst, src)` of `match instr` | in the argument `&[ REX_W, 0x89, mod_rm(number(src), number(dst)), ]` of `extend_from_slice` | resolved to `assembler::number` | X6, R9 |
 | `number(dst)` | on arm `Instr::Mov(dst, src)` of `match instr` | in the argument `&[ REX_W, 0x89, mod_rm(number(src), number(dst)), ]` of `extend_from_slice` | resolved to `assembler::number` | X7, R10 |
 | `mod_rm(number(src), number(dst))` | on arm `Instr::Mov(dst, src)` of `match instr` | in the argument `&[ REX_W, 0x89, mod_rm(number(src), number(dst)), ]` of `extend_from_slice` | resolved to `assembler::mod_rm` | X8, R8 |
-| `code.extend_from_slice(&[ REX_W, 0x89, mod_rm(number(src), number(dst)), ])` | on arm `Instr::Mov(dst, src)` of `match instr` | and returns its result | ambiguous: 1 candidate, listed in the `.rad2v` | X9, R7 |
+| `code.extend_from_slice(&[ REX_W, 0x89, mod_rm(number(src), number(dst)), ])` | on arm `Instr::Mov(dst, src)` of `match instr` | and returns its result | by type (library) | X9, R7 |
 | `encode_mov_imm(code, dst, bits)` | on arm `Instr::MovImm(dst, bits)` of `match instr` | and returns its result | resolved to `assembler::encode_mov_imm` | X10, R12 |
 | `number(r)` | on arm `Instr::Neg(r)` of `match instr` | in the argument `&[REX_W, 0xF7, mod_rm(3, number(r))]` of `extend_from_slice` | resolved to `assembler::number` | X11, R16 |
 | `mod_rm(3, number(r))` | on arm `Instr::Neg(r)` of `match instr` | in the argument `&[REX_W, 0xF7, mod_rm(3, number(r))]` of `extend_from_slice` | resolved to `assembler::mod_rm` | X12, R15 |
-| `code.extend_from_slice(&[REX_W, 0xF7, mod_rm(3, number(r))])` | on arm `Instr::Neg(r)` of `match instr` | and returns its result | ambiguous: 1 candidate, listed in the `.rad2v` | X13, R14 |
+| `code.extend_from_slice(&[REX_W, 0xF7, mod_rm(3, number(r))])` | on arm `Instr::Neg(r)` of `match instr` | and returns its result | by type (library) | X13, R14 |
 | `number(r)` | on arm `Instr::Not(r)` of `match instr` | in the argument `&[REX_W, 0xF7, mod_rm(2, number(r))]` of `extend_from_slice` | resolved to `assembler::number` | X14, R20 |
 | `mod_rm(2, number(r))` | on arm `Instr::Not(r)` of `match instr` | in the argument `&[REX_W, 0xF7, mod_rm(2, number(r))]` of `extend_from_slice` | resolved to `assembler::mod_rm` | X15, R19 |
-| `code.extend_from_slice(&[REX_W, 0xF7, mod_rm(2, number(r))])` | on arm `Instr::Not(r)` of `match instr` | and returns its result | ambiguous: 1 candidate, listed in the `.rad2v` | X16, R18 |
+| `code.extend_from_slice(&[REX_W, 0xF7, mod_rm(2, number(r))])` | on arm `Instr::Not(r)` of `match instr` | and returns its result | by type (library) | X16, R18 |
 | `encode_alu(code, op, dst, src)` | on arm `Instr::Alu(op, dst, src)` of `match instr` | and returns its result | resolved to `assembler::encode_alu` | X17, R22 |
 | `number(dst)` | on arm `Instr::Imul(dst, src)` of `match instr` | in the argument `&[ REX_W, 0x0F, 0xAF, mod_rm(number(dst), number(src)), ]` of `extend_from_slice` | resolved to `assembler::number` | X18, R26 |
 | `number(src)` | on arm `Instr::Imul(dst, src)` of `match instr` | in the argument `&[ REX_W, 0x0F, 0xAF, mod_rm(number(dst), number(src)), ]` of `extend_from_slice` | resolved to `assembler::number` | X19, R27 |
 | `mod_rm(number(dst), number(src))` | on arm `Instr::Imul(dst, src)` of `match instr` | in the argument `&[ REX_W, 0x0F, 0xAF, mod_rm(number(dst), number(src)), ]` of `extend_from_slice` | resolved to `assembler::mod_rm` | X20, R25 |
-| `code.extend_from_slice(&[ REX_W, 0x0F, 0xAF, mod_rm(number(dst), number(src)), ])` | on arm `Instr::Imul(dst, src)` of `match instr` | and returns its result | ambiguous: 1 candidate, listed in the `.rad2v` | X21, R24 |
+| `code.extend_from_slice(&[ REX_W, 0x0F, 0xAF, mod_rm(number(dst), number(src)), ])` | on arm `Instr::Imul(dst, src)` of `match instr` | and returns its result | by type (library) | X21, R24 |
 | `number(r)` | on arm `Instr::Div(r)` of `match instr` | in the argument `&[REX_W, 0xF7, mod_rm(6, number(r))]` of `extend_from_slice` | resolved to `assembler::number` | X22, R31 |
 | `mod_rm(6, number(r))` | on arm `Instr::Div(r)` of `match instr` | in the argument `&[REX_W, 0xF7, mod_rm(6, number(r))]` of `extend_from_slice` | resolved to `assembler::mod_rm` | X23, R30 |
-| `code.extend_from_slice(&[REX_W, 0xF7, mod_rm(6, number(r))])` | on arm `Instr::Div(r)` of `match instr` | and returns its result | ambiguous: 1 candidate, listed in the `.rad2v` | X24, R29 |
+| `code.extend_from_slice(&[REX_W, 0xF7, mod_rm(6, number(r))])` | on arm `Instr::Div(r)` of `match instr` | and returns its result | by type (library) | X24, R29 |
 | `number(r)` | on arm `Instr::Test(r)` of `match instr` | in the argument `&[REX_W, 0x85, mod_rm(number(r), number(r))]` of `extend_from_slice` | resolved to `assembler::number` | X25, R35 |
 | `number(r)` | on arm `Instr::Test(r)` of `match instr` | in the argument `&[REX_W, 0x85, mod_rm(number(r), number(r))]` of `extend_from_slice` | resolved to `assembler::number` | X26, R36 |
 | `mod_rm(number(r), number(r))` | on arm `Instr::Test(r)` of `match instr` | in the argument `&[REX_W, 0x85, mod_rm(number(r), number(r))]` of `extend_from_slice` | resolved to `assembler::mod_rm` | X27, R34 |
-| `code.extend_from_slice(&[REX_W, 0x85, mod_rm(number(r), number(r))])` | on arm `Instr::Test(r)` of `match instr` | and returns its result | ambiguous: 1 candidate, listed in the `.rad2v` | X28, R33 |
+| `code.extend_from_slice(&[REX_W, 0x85, mod_rm(number(r), number(r))])` | on arm `Instr::Test(r)` of `match instr` | and returns its result | by type (library) | X28, R33 |
 | `number(r)` | on arm `Instr::Push(r)` of `match instr` | in the argument `0x50 + number(r)` of `push` | resolved to `assembler::number` | X29, R39 |
-| `code.push(0x50 + number(r))` | on arm `Instr::Push(r)` of `match instr` | and returns its result | ambiguous: 11 candidates, listed in the `.rad2v` | X30, R38 |
+| `code.push(0x50 + number(r))` | on arm `Instr::Push(r)` of `match instr` | and returns its result | by type (library) | X30, R38 |
 | `number(r)` | on arm `Instr::Pop(r)` of `match instr` | in the argument `0x58 + number(r)` of `push` | resolved to `assembler::number` | X31, R42 |
-| `code.push(0x58 + number(r))` | on arm `Instr::Pop(r)` of `match instr` | and returns its result | ambiguous: 11 candidates, listed in the `.rad2v` | X32, R41 |
+| `code.push(0x58 + number(r))` | on arm `Instr::Pop(r)` of `match instr` | and returns its result | by type (library) | X32, R41 |
 | `encode_jump(code, cond, offset)` | on arm `Instr::JumpIf(cond, offset)` of `match instr` | and returns its result | resolved to `assembler::encode_jump` | X33, R44 |
-| `code.extend_from_slice(&[0x0F, 0x05])` | on arm `Instr::Syscall` of `match instr` | and returns its result | ambiguous: 1 candidate, listed in the `.rad2v` | X34, R45 |
+| `code.extend_from_slice(&[0x0F, 0x05])` | on arm `Instr::Syscall` of `match instr` | and returns its result | by type (library) | X34, R45 |
 
 **Ends**
 
@@ -1097,6 +1127,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `REX_W` | `REX_W` is `0x48` (`examples/exprc/src/assembler.rt:98`). | V6 |
 
 ### `assembler::number` (`examples/exprc/src/assembler.rt:194`, crate `examples/exprc`)
+
 `assembler::number` calls nothing, and ends with `r as u8`. [X72]
 
 **Features**
@@ -1128,6 +1159,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `r` | `r` is a parameter; it is used in the returned value `r as u8`. | V39 |
 
 ### `assembler::mod_rm` (`examples/exprc/src/assembler.rt:187`, crate `examples/exprc`)
+
 "The byte that names a register, and either another register or more of the opcode." (author's words) [A11]
 
 **Features**
@@ -1162,6 +1194,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `rm` | `rm` is a parameter; it is used in `0xC0 + 8 * reg + rm`. | V38 |
 
 ### `assembler::encode_mov_imm` (`examples/exprc/src/assembler.rt:142`, crate `examples/exprc`)
+
 "Uses the four-byte form if the number fits in an `i32`." (author's words) [A10]
 
 **Features**
@@ -1187,10 +1220,10 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 |---|---|---|---|---|
 | `number(dst)` | when `bits < 0x8000_0000 \|\| 0xFFFF_FFFF_8000_0000 <= bits` | in the argument `&[REX_W, 0xC7, mod_rm(0, number(dst))]` of `extend_from_slice` | resolved to `assembler::number` | X48, R51 |
 | `mod_rm(0, number(dst))` | when `bits < 0x8000_0000 \|\| 0xFFFF_FFFF_8000_0000 <= bits` | in the argument `&[REX_W, 0xC7, mod_rm(0, number(dst))]` of `extend_from_slice` | resolved to `assembler::mod_rm` | X49, R50 |
-| `code.extend_from_slice(&[REX_W, 0xC7, mod_rm(0, number(dst))])` | when `bits < 0x8000_0000 \|\| 0xFFFF_FFFF_8000_0000 <= bits` | and does not use its result | ambiguous: 1 candidate, listed in the `.rad2v` | X50, R49 |
+| `code.extend_from_slice(&[REX_W, 0xC7, mod_rm(0, number(dst))])` | when `bits < 0x8000_0000 \|\| 0xFFFF_FFFF_8000_0000 <= bits` | and does not use its result | by type (library) | X50, R49 |
 | `little_endian(code, 4, bits)` | when `bits < 0x8000_0000 \|\| 0xFFFF_FFFF_8000_0000 <= bits` | and does not use its result | resolved to `assembler::little_endian` | X51, R52 |
 | `number(dst)` | when `bits < 0x8000_0000 \|\| 0xFFFF_FFFF_8000_0000 <= bits` is false | in the argument `&[REX_W, 0xB8 + number(dst)]` of `extend_from_slice` | resolved to `assembler::number` | X52, R54 |
-| `code.extend_from_slice(&[REX_W, 0xB8 + number(dst)])` | when `bits < 0x8000_0000 \|\| 0xFFFF_FFFF_8000_0000 <= bits` is false | and does not use its result | ambiguous: 1 candidate, listed in the `.rad2v` | X53, R53 |
+| `code.extend_from_slice(&[REX_W, 0xB8 + number(dst)])` | when `bits < 0x8000_0000 \|\| 0xFFFF_FFFF_8000_0000 <= bits` is false | and does not use its result | by type (library) | X53, R53 |
 | `little_endian(code, 8, bits)` | when `bits < 0x8000_0000 \|\| 0xFFFF_FFFF_8000_0000 <= bits` is false | and does not use its result | resolved to `assembler::little_endian` | X54, R55 |
 
 **Ends**
@@ -1210,6 +1243,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `REX_W` | `REX_W` is `0x48` (`examples/exprc/src/assembler.rt:98`). | V6 |
 
 ### `assembler::little_endian` (`examples/exprc/src/assembler.rt:200`, crate `examples/exprc`)
+
 `assembler::little_endian` calls `push`, and ends with `()`. [X74, X76]
 
 **Features**
@@ -1233,7 +1267,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 
 | Call | When | Result | Resolution | Ids |
 |---|---|---|---|---|
-| `out.push((value % 256) as u8)` | in each iteration of `while width > 0` | and does not use its result | ambiguous: 11 candidates, listed in the `.rad2v` | X74, R79 |
+| `out.push((value % 256) as u8)` | in each iteration of `while width > 0` | and does not use its result | by type (library) | X74, R79 |
 
 **Ends**
 
@@ -1252,6 +1286,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `width` | `width` is set to `width - 1`; `width` is in the condition of `while width > 0`. | V44 |
 
 ### `assembler::encode_alu` (`examples/exprc/src/assembler.rt:157`, crate `examples/exprc`)
+
 `assembler::encode_alu` calls `number`, `mod_rm`, `extend_from_slice`, and ends with `()`. [X58, X60, X61, X62]
 
 **Features**
@@ -1277,7 +1312,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `number(src)` | once, unguarded | in the argument `&[REX_W, opcode, mod_rm(number(src), number(dst))]` of `extend_from_slice` | resolved to `assembler::number` | X58, R61 |
 | `number(dst)` | once, unguarded | in the argument `&[REX_W, opcode, mod_rm(number(src), number(dst))]` of `extend_from_slice` | resolved to `assembler::number` | X59, R62 |
 | `mod_rm(number(src), number(dst))` | once, unguarded | in the argument `&[REX_W, opcode, mod_rm(number(src), number(dst))]` of `extend_from_slice` | resolved to `assembler::mod_rm` | X60, R60 |
-| `code.extend_from_slice(&[REX_W, opcode, mod_rm(number(src), number(dst))])` | once, unguarded | and does not use its result | ambiguous: 1 candidate, listed in the `.rad2v` | X61, R59 |
+| `code.extend_from_slice(&[REX_W, opcode, mod_rm(number(src), number(dst))])` | once, unguarded | and does not use its result | by type (library) | X61, R59 |
 
 **Ends**
 
@@ -1297,6 +1332,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `REX_W` | `REX_W` is `0x48` (`examples/exprc/src/assembler.rt:98`). | V6 |
 
 ### `assembler::encode_jump` (`examples/exprc/src/assembler.rt:173`, crate `examples/exprc`)
+
 `assembler::encode_jump` calls `push`, `cast_unsigned`, `little_endian`, and ends with `()`. [X64, X66, X67, X68]
 
 **Features**
@@ -1319,9 +1355,9 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 
 | Call | When | Result | Resolution | Ids |
 |---|---|---|---|---|
-| `code.push(0x75)` | on arm `Cond::NotEqual` of `match cond` | — | ambiguous: 11 candidates, listed in the `.rad2v` | X64, R66 |
-| `code.push(0x79)` | on arm `Cond::NonNegative` of `match cond` | — | ambiguous: 11 candidates, listed in the `.rad2v` | X65, R67 |
-| `(offset as i64).cast_unsigned()` | once, unguarded | in the argument `(offset as i64).cast_unsigned()` of `little_endian` | external | X66, R69 |
+| `code.push(0x75)` | on arm `Cond::NotEqual` of `match cond` | — | by type (library) | X64, R66 |
+| `code.push(0x79)` | on arm `Cond::NonNegative` of `match cond` | — | by type (library) | X65, R67 |
+| `(offset as i64).cast_unsigned()` | once, unguarded | in the argument `(offset as i64).cast_unsigned()` of `little_endian` | by type (library) | X66, R69 |
 | `little_endian(code, 1, (offset as i64).cast_unsigned())` | once, unguarded | and does not use its result | resolved to `assembler::little_endian` | X67, R68 |
 
 **Ends**
@@ -1339,6 +1375,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `offset` | `offset` is a parameter; it is used in the argument `(offset as i64).cast_unsigned()` of `little_endian`. | V36 |
 
 ### `compile` (`examples/exprc/src/lib.rt:33`, crate `examples/exprc`)
+
 `compile` calls `evaluate`, `link`, and ends with `link(&evaluate(expr))`. [X174, X175, X176]
 
 **Features**
@@ -1355,7 +1392,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 
 | Plain words | Original clause | Definitions | Ids |
 |---|---|---|---|
-| When it returns: "If writes succeed, every fair run prints the text, does nothing else and exits with zero." (author's words, on `Prints`). | `ensures { Prints result (twin.interpret expr) }` | `Prints` [D24], `interpret` [D23] | C24, A18, D24, D23 |
+| When it returns: for every `host` of `Host`, every `launch` of `Launch`, if `Ready host launch` holds, then `Correct x86Isa host Allocator.any Scope-alone writes_succeed (file result) launch λ _ trace status. Wrote (twin.interpret expr) trace × (status ≡ exited 0)` holds (`Prints` unfolded once). | `ensures { Prints result (twin.interpret expr) }` | `Prints` [D24], `interpret` [D23] | C24, D24, D23 |
 
 **Calls**
 
@@ -1377,6 +1414,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `expr` | `expr` is a parameter; it is used in the argument `&evaluate(expr)` of `link`. | V101 |
 
 ### `evaluate::evaluate` (`examples/exprc/src/evaluate.rt:16`, crate `examples/exprc`)
+
 `evaluate::evaluate` calls `Vec::new`, `vec!`, `pop`, `visit`, `encode`, 1 more, and ends with `code`. [X102, X103, X104, X105, X106, X107, X109]
 
 **Features**
@@ -1402,10 +1440,10 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 |---|---|---|---|---|
 | `Vec::new()` | once, unguarded | and binds its result to `mut code` | resolved (library) | X102, R109 |
 | `vec![Task::Visit(expr)]` | once, unguarded | and binds its result to `mut tasks` | macro | X103, R110 |
-| `tasks.pop()` | once, unguarded | in the condition `let Some(task) = tasks.pop()` | ambiguous: 5 candidates, listed in the `.rad2v` | X104, R113 |
+| `tasks.pop()` | once, unguarded | in the condition `let Some(task) = tasks.pop()` | by type (library) | X104, R113 |
 | `visit(&mut tasks, part)` | in each iteration of `while let Some(task) = tasks.pop()`, on arm `Task::Visit(part)` of `match task` | — | resolved to `evaluate::visit` | X105, R115 |
 | `encode(&mut code, instr)` | in each iteration of `while let Some(task) = tasks.pop()`, on arm `Task::Emit(instr)` of `match task` | — | resolved to `assembler::encode` | X106, R117 |
-| `tasks.destroy_empty()` | after the loop `while let Some(task) = tasks.pop()` ends | and does not use its result | ambiguous: 8 candidates, listed in the `.rad2v` | X107, R118 |
+| `tasks.destroy_empty()` | after the loop `while let Some(task) = tasks.pop()` ends | and does not use its result | by type (library) | X107, R118 |
 
 **Ends**
 
@@ -1425,6 +1463,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `instr` | `instr` is bound to `task` through the pattern `Task::Emit(instr)`; it is used in the argument `instr` of `encode`. | V74 |
 
 ### `evaluate::visit` (`examples/exprc/src/evaluate.rt:37`, crate `examples/exprc`)
+
 "The last task runs first. A right operand waits on the stack while the left one is computed." (author's words) [A15]
 
 **Features**
@@ -1449,17 +1488,17 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 
 | Call | When | Result | Resolution | Ids |
 |---|---|---|---|---|
-| `n.cast_unsigned()` | on arm `Expr::Const(n)` of `match expr` | in the argument `Task::Emit(MovImm(Rax, n.cast_unsigned()))` of `push` | external | X111, R126 |
-| `tasks.push(Task::Emit(MovImm(Rax, n.cast_unsigned())))` | on arm `Expr::Const(n)` of `match expr` | and returns its result | ambiguous: 11 candidates, listed in the `.rad2v` | X112, R123 |
+| `n.cast_unsigned()` | on arm `Expr::Const(n)` of `match expr` | in the argument `Task::Emit(MovImm(Rax, n.cast_unsigned()))` of `push` | ambiguous: 16 candidates, listed in the `.rad2v` | X111, R126 |
+| `tasks.push(Task::Emit(MovImm(Rax, n.cast_unsigned())))` | on arm `Expr::Const(n)` of `match expr` | and returns its result | by type (library) | X112, R123 |
 | `unary(op)` | on arm `Expr::Un(op, operand)` of `match expr` | in the argument `Task::Emit(unary(op))` of `push` | resolved to `evaluate::unary` | X113, R130 |
-| `tasks.push(Task::Emit(unary(op)))` | on arm `Expr::Un(op, operand)` of `match expr` | and does not use its result | ambiguous: 11 candidates, listed in the `.rad2v` | X114, R128 |
-| `tasks.push(Task::Visit(*operand))` | on arm `Expr::Un(op, operand)` of `match expr` | and does not use its result | ambiguous: 11 candidates, listed in the `.rad2v` | X115, R131 |
+| `tasks.push(Task::Emit(unary(op)))` | on arm `Expr::Un(op, operand)` of `match expr` | and does not use its result | by type (library) | X114, R128 |
+| `tasks.push(Task::Visit(*operand))` | on arm `Expr::Un(op, operand)` of `match expr` | and does not use its result | by type (library) | X115, R131 |
 | `binary(op)` | on arm `Expr::Bin(op, left, right)` of `match expr` | in the argument `Task::Emit(binary(op))` of `push` | resolved to `evaluate::binary` | X116, R136 |
-| `tasks.push(Task::Emit(binary(op)))` | on arm `Expr::Bin(op, left, right)` of `match expr` | and does not use its result | ambiguous: 11 candidates, listed in the `.rad2v` | X117, R134 |
-| `tasks.push(Task::Emit(Pop(Rcx)))` | on arm `Expr::Bin(op, left, right)` of `match expr` | and does not use its result | ambiguous: 11 candidates, listed in the `.rad2v` | X118, R137 |
-| `tasks.push(Task::Visit(*left))` | on arm `Expr::Bin(op, left, right)` of `match expr` | and does not use its result | ambiguous: 11 candidates, listed in the `.rad2v` | X119, R140 |
-| `tasks.push(Task::Emit(Push(Rax)))` | on arm `Expr::Bin(op, left, right)` of `match expr` | and does not use its result | ambiguous: 11 candidates, listed in the `.rad2v` | X120, R142 |
-| `tasks.push(Task::Visit(*right))` | on arm `Expr::Bin(op, left, right)` of `match expr` | and does not use its result | ambiguous: 11 candidates, listed in the `.rad2v` | X121, R145 |
+| `tasks.push(Task::Emit(binary(op)))` | on arm `Expr::Bin(op, left, right)` of `match expr` | and does not use its result | by type (library) | X117, R134 |
+| `tasks.push(Task::Emit(Pop(Rcx)))` | on arm `Expr::Bin(op, left, right)` of `match expr` | and does not use its result | by type (library) | X118, R137 |
+| `tasks.push(Task::Visit(*left))` | on arm `Expr::Bin(op, left, right)` of `match expr` | and does not use its result | by type (library) | X119, R140 |
+| `tasks.push(Task::Emit(Push(Rax)))` | on arm `Expr::Bin(op, left, right)` of `match expr` | and does not use its result | by type (library) | X120, R142 |
+| `tasks.push(Task::Visit(*right))` | on arm `Expr::Bin(op, left, right)` of `match expr` | and does not use its result | by type (library) | X121, R145 |
 
 **Ends**
 
@@ -1483,6 +1522,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `right` | `right` is bound to `expr` through the pattern `Expr::Bin(op, left, right)`; it is used in the argument `Task::Visit(*right)` of `push`. | V82 |
 
 ### `evaluate::unary` (`examples/exprc/src/evaluate.rt:61`, crate `examples/exprc`)
+
 `evaluate::unary` calls nothing, and ends with `Neg(Rax)` or `Not(Rax)`. [X126, X127]
 
 **Features**
@@ -1515,6 +1555,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `op` | `op` is a parameter; it is used as the scrutinee `op`. | V83 |
 
 ### `evaluate::binary` (`examples/exprc/src/evaluate.rt:74`, crate `examples/exprc`)
+
 `evaluate::binary` calls nothing, and ends with `Alu(AluOp::Add, Rax, Rcx)` or `Alu(AluOp::Sub, Rax, Rcx)` or `Imul(Rax, Rcx)` or `Alu(AluOp::And, Rax, Rcx)` (or more). [X129, X130, X131, X132, X133, X134]
 
 **Features**
@@ -1551,6 +1592,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `op` | `op` is a parameter; it is used as the scrutinee `op`. | V84 |
 
 ### `link::link` (`examples/exprc/src/link.rt:24`, crate `examples/exprc`)
+
 `link::link` calls `assemble`, `extend_from_slice`, `print`, `exit`, `elf`, and ends with `elf(&code)`. [X178, X179, X180, X182, X184, X185]
 
 **Features**
@@ -1574,11 +1616,11 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | Call | When | Result | Resolution | Ids |
 |---|---|---|---|---|
 | `assemble(&[MovImm(Rsp, STACK_TOP)])` | once, unguarded | and binds its result to `mut code` | resolved to `assembler::assemble` | X178, R210 |
-| `code.extend_from_slice(body)` | once, unguarded | and does not use its result | ambiguous: 1 candidate, listed in the `.rad2v` | X179, R212 |
+| `code.extend_from_slice(body)` | once, unguarded | and does not use its result | by type (library) | X179, R212 |
 | `print()` | once, unguarded | in the argument `&print()` of `extend_from_slice` | resolved to `link::print` | X180, R214 |
-| `code.extend_from_slice(&print())` | once, unguarded | and does not use its result | ambiguous: 1 candidate, listed in the `.rad2v` | X181, R213 |
+| `code.extend_from_slice(&print())` | once, unguarded | and does not use its result | by type (library) | X181, R213 |
 | `exit(0)` | once, unguarded | in the argument `&exit(0)` of `extend_from_slice` | resolved to `link::exit` | X182, R216 |
-| `code.extend_from_slice(&exit(0))` | once, unguarded | and does not use its result | ambiguous: 1 candidate, listed in the `.rad2v` | X183, R215 |
+| `code.extend_from_slice(&exit(0))` | once, unguarded | and does not use its result | by type (library) | X183, R215 |
 | `elf(&code)` | once, unguarded | and returns its result | resolved to `elf::elf` | X184, R217 |
 
 **Ends**
@@ -1596,6 +1638,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `STACK_TOP` | `STACK_TOP` is `0x5555_5555_4000` (`examples/exprc/src/elf.rt:14`). | V45 |
 
 ### `link::print` (`examples/exprc/src/link.rt:36`, crate `examples/exprc`)
+
 `link::print` calls `push_char`, `push_number`, `extend_from_slice`, `print_stack`, and ends with `code`. [X187, X188, X189, X190, X192]
 
 **Features**
@@ -1612,7 +1655,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 
 | Plain words | Original clause | Definitions | Ids |
 |---|---|---|---|
-| When it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on `Triple`). | `ensures { Triple (λ before. (before.stack ≡ []) × (before.trace ≡ [])) result 21 (λ before after. Wrote (line (rax before)) after.trace) }` | `Triple` [D28], `Wrote` [D29], `line` [D26], `rax` [D18] | C26, A19, D28, D29, D26, D18 |
+| When it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on `Triple`). | `ensures { Triple (λ before. (before.stack ≡ []) × (before.trace ≡ [])) result 21 (λ before after. Wrote (line (rax before)) after.trace) }` | `Triple` [D28], `Wrote` [D29], `line` [D26], `rax` [D18] | C26, A18, D28, D29, D26, D18 |
 
 **Calls**
 
@@ -1620,9 +1663,9 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 |---|---|---|---|---|
 | `push_char(b'\n')` | once, unguarded | and binds its result to `mut code` | resolved to `link::push_char` | X187, R221 |
 | `push_number()` | once, unguarded | in the argument `&push_number()` of `extend_from_slice` | resolved to `link::push_number` | X188, R223 |
-| `code.extend_from_slice(&push_number())` | once, unguarded | and does not use its result | ambiguous: 1 candidate, listed in the `.rad2v` | X189, R222 |
+| `code.extend_from_slice(&push_number())` | once, unguarded | and does not use its result | by type (library) | X189, R222 |
 | `print_stack()` | once, unguarded | in the argument `&print_stack()` of `extend_from_slice` | resolved to `link::print_stack` | X190, R225 |
-| `code.extend_from_slice(&print_stack())` | once, unguarded | and does not use its result | ambiguous: 1 candidate, listed in the `.rad2v` | X191, R224 |
+| `code.extend_from_slice(&print_stack())` | once, unguarded | and does not use its result | by type (library) | X191, R224 |
 
 **Ends**
 
@@ -1637,6 +1680,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `code` | `code` is the result of `push_char(b'\n')`, known only at run time; it is used in `code.extend_from_slice(&push_number())`, in `code.extend_from_slice(&print_stack())`, in the returned value `code`. | V104 |
 
 ### `link::push_char` (`examples/exprc/src/link.rt:48`, crate `examples/exprc`)
+
 `link::push_char` calls `assemble`, and ends with `assemble(&[MovImm(Rdx, c as u64), Push(Rdx)])`. [X194, X195]
 
 **Features**
@@ -1653,7 +1697,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 
 | Plain words | Original clause | Definitions | Ids |
 |---|---|---|---|
-| When it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on `Triple`). | `ensures { Triple (λ _. ⊤) result 1 λ before after. (after.stack ≡ slot c ∷ before.stack) × (rax after ≡ rax before) × (after.trace ≡ before.trace) }` | `Triple` [D28], `rax` [D18], `slot` [D22] | C27, A19, D28, D18, D22 |
+| When it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on `Triple`). | `ensures { Triple (λ _. ⊤) result 1 λ before after. (after.stack ≡ slot c ∷ before.stack) × (rax after ≡ rax before) × (after.trace ≡ before.trace) }` | `Triple` [D28], `rax` [D18], `slot` [D22] | C27, A18, D28, D18, D22 |
 | When it returns (`size`): `length result` is at most `11`. (template) | `ensures { length result ≤ 11 }` | none | C28 |
 
 **Calls**
@@ -1675,6 +1719,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `c` | `c` is a parameter; it is used in the argument `&[MovImm(Rdx, c as u64), Push(Rdx)]` of `assemble`. | V105 |
 
 ### `link::push_number` (`examples/exprc/src/link.rt:60`, crate `examples/exprc`)
+
 `link::push_number` calls `assemble`, `if_negative`, `extend_from_slice`, `push_digit`, `repeat_until_zero`, 1 more, and ends with `code`. [X197, X199, X200, X201, X202, X204, X207]
 
 **Features**
@@ -1691,7 +1736,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 
 | Plain words | Original clause | Definitions | Ids |
 |---|---|---|---|
-| When it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on `Triple`). | `ensures { Triple (λ _. ⊤) result 20 λ before after. (after.stack ≡ slots (decimal (rax before)) ++ before.stack) × (after.trace ≡ before.trace) }` | `Triple` [D28], `decimal` [D30], `rax` [D18], `slots` [D31] | C29, A19, D28, D30, D18, D31 |
+| When it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on `Triple`). | `ensures { Triple (λ _. ⊤) result 20 λ before after. (after.stack ≡ slots (decimal (rax before)) ++ before.stack) × (after.trace ≡ before.trace) }` | `Triple` [D28], `decimal` [D30], `rax` [D18], `slots` [D31] | C29, A18, D28, D30, D18, D31 |
 
 **Calls**
 
@@ -1700,13 +1745,13 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `assemble(&[Mov(Rbx, Rax)])` | once, unguarded | and binds its result to `mut code` | resolved to `assembler::assemble` | X197, R235 |
 | `assemble(&[Neg(Rax)])` | once, unguarded | in the argument `&if_negative(Rbx, &assemble(&[Neg(Rax)]))` of `extend_from_slice` | resolved to `assembler::assemble` | X198, R239 |
 | `if_negative(Rbx, &assemble(&[Neg(Rax)]))` | once, unguarded | in the argument `&if_negative(Rbx, &assemble(&[Neg(Rax)]))` of `extend_from_slice` | resolved to `link::if_negative` | X199, R238 |
-| `code.extend_from_slice(&if_negative(Rbx, &assemble(&[Neg(Rax)])))` | once, unguarded | and does not use its result | ambiguous: 1 candidate, listed in the `.rad2v` | X200, R237 |
+| `code.extend_from_slice(&if_negative(Rbx, &assemble(&[Neg(Rax)])))` | once, unguarded | and does not use its result | by type (library) | X200, R237 |
 | `push_digit()` | once, unguarded | in the argument `&repeat_until_zero(Rax, push_digit())` of `extend_from_slice` | resolved to `link::push_digit` | X201, R243 |
 | `repeat_until_zero(Rax, push_digit())` | once, unguarded | in the argument `&repeat_until_zero(Rax, push_digit())` of `extend_from_slice` | resolved to `link::repeat_until_zero` | X202, R242 |
-| `code.extend_from_slice(&repeat_until_zero(Rax, push_digit()))` | once, unguarded | and does not use its result | ambiguous: 1 candidate, listed in the `.rad2v` | X203, R241 |
+| `code.extend_from_slice(&repeat_until_zero(Rax, push_digit()))` | once, unguarded | and does not use its result | by type (library) | X203, R241 |
 | `push_char(b'-')` | once, unguarded | in the argument `&if_negative(Rbx, &push_char(b'-'))` of `extend_from_slice` | resolved to `link::push_char` | X204, R246 |
 | `if_negative(Rbx, &push_char(b'-'))` | once, unguarded | in the argument `&if_negative(Rbx, &push_char(b'-'))` of `extend_from_slice` | resolved to `link::if_negative` | X205, R245 |
-| `code.extend_from_slice(&if_negative(Rbx, &push_char(b'-')))` | once, unguarded | and does not use its result | ambiguous: 1 candidate, listed in the `.rad2v` | X206, R244 |
+| `code.extend_from_slice(&if_negative(Rbx, &push_char(b'-')))` | once, unguarded | and does not use its result | by type (library) | X206, R244 |
 
 **Ends**
 
@@ -1721,6 +1766,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `code` | `code` is the result of `assemble(&[Mov(Rbx, Rax)])`, known only at run time; it is used in `code.extend_from_slice(&if_negative(Rbx, &assemble(&[Neg(Rax)])))`, in `code.extend_from_slice(&repeat_until_zero(Rax, push_digit()))`, in `code.extend_from_slice(&if_negative(Rbx, &push_char(b'-')))`, in the returned value `code`. | V106 |
 
 ### `link::if_negative` (`examples/exprc/src/link.rt:142`, crate `examples/exprc`)
+
 `link::if_negative` calls `len`, `assemble`, `extend_from_slice`, and ends with `code`. [X227, X228, X229, X230]
 
 **Features**
@@ -1741,18 +1787,18 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | Its `ghost` clause (`depth`): `ℕ` (original). | `ghost { ℕ }` | none | C38 |
 | Its `ghost` clause (`post`): `(before after : State) → Type 0` (original). | `ghost { (before after : State) → Type 0 }` | `State` [D37] | C39, D37 |
 | It needs (`short`): `length body.now` is less than `128`. (template) | `requires { length body.now < 128 }` | none | C40 |
-| It needs (`taken`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on `Triple`). | `requires { Triple (λ s. pre s × (is_negative (value s r) ≡ true)) body.now depth post }` | `Triple` [D28], `is_negative` [D38], `value` [D27] | C41, A19, D28, D38, D27 |
+| It needs (`taken`): for every `x` of `Setting`, every `rest` of `Code`, every `before` of `State`, every `start` of `Process`, if `IsAt x start (body.now ++ rest) before.registers before.stack before.trace` holds, then if `pre before` holds, and `is_negative (value before r)` is `true`, then if `length before.stack + depth` is at most `length x.file`, then `Reaches x.setup.config writes_succeed start λ end. (after : State) × IsAt x end rest after.registers after.stack after.trace × post before after` holds (`Triple` unfolded once). | `requires { Triple (λ s. pre s × (is_negative (value s r) ≡ true)) body.now depth post }` | `Triple` [D28], `is_negative` [D38], `value` [D27] | C41, D28, D38, D27 |
 | It needs (`skipped`): for every `s` of `State`, if `pre s` holds, then if `is_negative (value s r)` is `false`, then `post s s` holds. (template) | `requires { (s : State) → pre s → is_negative (value s r) ≡ false → post s s }` | `State` [D37], `is_negative` [D38], `value` [D27] | C42, D37, D38, D27 |
-| When it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on `Triple`). | `ensures { Triple pre result depth post }` | `Triple` [D28] | C43, A19, D28 |
+| When it returns (`runs`): for every `x` of `Setting`, every `rest` of `Code`, every `before` of `State`, every `start` of `Process`, if `IsAt x start (result ++ rest) before.registers before.stack before.trace` holds, then if `pre before` holds, then if `length before.stack + depth` is at most `length x.file`, then `Reaches x.setup.config writes_succeed start λ end. (after : State) × IsAt x end rest after.registers after.stack after.trace × post before after` holds (`Triple` unfolded once). | `ensures { Triple pre result depth post }` | `Triple` [D28] | C43, D28 |
 | When it returns (`size`): `length result` is at most `length body.now + 6`. (template) | `ensures { length result ≤ length body.now + 6 }` | none | C44 |
 
 **Calls**
 
 | Call | When | Result | Resolution | Ids |
 |---|---|---|---|---|
-| `body.len()` | once, unguarded | in the argument `&[Test(r), JumpIf(Cond::NonNegative, body.len() as i8)]` of `assemble` | ambiguous: 97 candidates, listed in the `.rad2v` | X227, R291 |
+| `body.len()` | once, unguarded | in the argument `&[Test(r), JumpIf(Cond::NonNegative, body.len() as i8)]` of `assemble` | by type (library) | X227, R291 |
 | `assemble(&[Test(r), JumpIf(Cond::NonNegative, body.len() as i8)])` | once, unguarded | and binds its result to `mut code` | resolved to `assembler::assemble` | X228, R288 |
-| `code.extend_from_slice(body)` | once, unguarded | and does not use its result | ambiguous: 1 candidate, listed in the `.rad2v` | X229, R292 |
+| `code.extend_from_slice(body)` | once, unguarded | and does not use its result | by type (library) | X229, R292 |
 
 **Ends**
 
@@ -1769,6 +1815,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `code` | `code` is the result of `assemble(&[Test(r), JumpIf(Cond::NonNegative, body.len() as i8)])`, known only at run time; it is used in `code.extend_from_slice(body)`, and in the returned value `code`. | V114 |
 
 ### `link::push_digit` (`examples/exprc/src/link.rt:74`, crate `examples/exprc`)
+
 `link::push_digit` calls `assemble`, and ends with `assemble(&[ MovImm(Rdx, 0), MovImm(Rcx, 10), Div(Rcx), MovImm(Rcx, b'0' as u64), Alu(AluOp::Add, Rdx, Rcx), Push(Rdx), ])`. [X209, X210]
 
 **Features**
@@ -1785,7 +1832,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 
 | Plain words | Original clause | Definitions | Ids |
 |---|---|---|---|
-| When it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on `Triple`). | `ensures { Triple (λ _. ⊤) result 1 λ before after. let n = unsigned (rax before) in (after.stack ≡ slot (digit (n % 10)) ∷ before.stack) × (rax after ≡ slot (n / 10)) × (rbx after ≡ rbx before) × (after.trace ≡ before.trace) }` | `Triple` [D28], `digit` [D32], `rax` [D18], `rbx` [D33], `slot` [D22], `unsigned` [D34] | C30, A19, D28, D32, D18, D33, D22, D34 |
+| When it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on `Triple`). | `ensures { Triple (λ _. ⊤) result 1 λ before after. let n = unsigned (rax before) in (after.stack ≡ slot (digit (n % 10)) ∷ before.stack) × (rax after ≡ slot (n / 10)) × (rbx after ≡ rbx before) × (after.trace ≡ before.trace) }` | `Triple` [D28], `digit` [D32], `rax` [D18], `rbx` [D33], `slot` [D22], `unsigned` [D34] | C30, A18, D28, D32, D18, D33, D22, D34 |
 | When it returns (`size`): `length result` is at most `39`. (template) | `ensures { length result ≤ 39 }` | none | C31 |
 
 **Calls**
@@ -1801,13 +1848,14 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `assemble(&[ MovImm(Rdx, 0), MovImm(Rcx, 10), Div(Rcx), MovImm(Rcx, b'0' as u64), Alu(AluOp::Add, Rdx, Rcx), Push(Rdx), ])` | always | tail | X210 |
 
 ### `link::repeat_until_zero` (`examples/exprc/src/link.rt:166`, crate `examples/exprc`)
-"One turn needs `need` words of stack, and the whole loop needs `depth`." (author's words) [A22]
+
+"One turn needs `need` words of stack, and the whole loop needs `depth`." (author's words) [A20]
 
 **Features**
 
 | Group | Feature | How it is established | Basis | Proved? |
 |---|---|---|---|---|
-| does | "One turn needs `need` words of stack, and the whole loop needs `depth`." (author's words) | `/// comment` | A22 | n/a (comment) |
+| does | "One turn needs `need` words of stack, and the whole loop needs `depth`." (author's words) | `/// comment` | A20 | n/a (comment) |
 | may | Crate `examples/exprc` is marked `#![total]`: by default its functions don't panic, and they end. | `#![total]` | M1 | `verdict` |
 | may | rad2v reads `link::repeat_until_zero`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R301 | `verdict` |
 | may | rad2v reads `link::repeat_until_zero`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R302 | `verdict` |
@@ -1825,15 +1873,15 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | Its `ghost` clause (`post`): `(start end : State) → Type 0` (original). | `ghost { (start end : State) → Type 0 }` | `State` [D37] | C49, D37 |
 | It needs (`short`): `length body + 6` is less than `128`. (template) | `requires { length body + 6 < 128 }` | none | C50 |
 | It needs (`turn`): for every `start` of `State`, `Triple (invariant start) body need (λ before after. let left = unsigned (value after r) in (0 < left → invariant start after × (measure after < measure before)) × (left ≡ 0 → post start after))` holds. (template) | `requires { (start : State) → Triple (invariant start) body need (λ before after. let left = unsigned (value after r) in (0 < left → invariant start after × (measure after < measure before)) × (left ≡ 0 → post start after)) }` | `State` [D37], `Triple` [D28], `unsigned` [D34], `value` [D27] | C51, D37, D28, D34, D27 |
-| It needs (`room`): if `start now : State` holds, then if `invariant start now` holds, then `length now.stack + need` is at most `length start.stack + depth`. (template) | `requires { (start now : State) → invariant start now → length now.stack + need ≤ length start.stack + depth }` | `State` [D37] | C52, D37 |
-| When it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on `Triple`). | `ensures { Triple (λ s. invariant s s) result depth post }` | `Triple` [D28] | C53, A19, D28 |
+| It needs (`room`): for every `start`, `now` of `State`, if `invariant start now` holds, then `length now.stack + need` is at most `length start.stack + depth`. (template) | `requires { (start now : State) → invariant start now → length now.stack + need ≤ length start.stack + depth }` | `State` [D37] | C52, D37 |
+| When it returns (`runs`): for every `x` of `Setting`, every `rest` of `Code`, every `before` of `State`, every `start` of `Process`, if `IsAt x start (result ++ rest) before.registers before.stack before.trace` holds, then if `invariant before before` holds, then if `length before.stack + depth` is at most `length x.file`, then `Reaches x.setup.config writes_succeed start λ end. (after : State) × IsAt x end rest after.registers after.stack after.trace × post before after` holds (`Triple` unfolded once). | `ensures { Triple (λ s. invariant s s) result depth post }` | `Triple` [D28] | C53, D28 |
 
 **Calls**
 
 | Call | When | Result | Resolution | Ids |
 |---|---|---|---|---|
 | `encode(&mut body, Test(r))` | once, unguarded | and does not use its result | resolved to `assembler::encode` | X232, R296 |
-| `body.len()` | once, unguarded | as an operand of `body.len() as i8 + JUMP_SIZE` | ambiguous: 97 candidates, listed in the `.rad2v` | X233, R298 |
+| `body.len()` | once, unguarded | as an operand of `body.len() as i8 + JUMP_SIZE` | by type (library) | X233, R298 |
 | `encode(&mut body, JumpIf(Cond::NotEqual, -distance))` | once, unguarded | and does not use its result | resolved to `assembler::encode` | X234, R299 |
 
 **Ends**
@@ -1852,6 +1900,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `JUMP_SIZE` | `JUMP_SIZE` is `2` (`examples/exprc/src/assembler.rt:100`). | V115 |
 
 ### `link::print_stack` (`examples/exprc/src/link.rt:95`, crate `examples/exprc`)
+
 `link::print_stack` calls `print_and_pop`, `repeat_until_zero`, and ends with `repeat_until_zero(Rax, print_and_pop())`. [X212, X213, X214]
 
 **Features**
@@ -1868,7 +1917,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 
 | Plain words | Original clause | Definitions | Ids |
 |---|---|---|---|
-| When it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on `Triple`). | `ensures { Triple (λ before. (before.stack ≢ []) × (before.trace ≡ [])) result 0 (λ before after. Wrote (low_bytes before.stack) after.trace) }` | `Triple` [D28], `Wrote` [D29], `low_bytes` [D35] | C32, A19, D28, D29, D35 |
+| When it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on `Triple`). | `ensures { Triple (λ before. (before.stack ≢ []) × (before.trace ≡ [])) result 0 (λ before after. Wrote (low_bytes before.stack) after.trace) }` | `Triple` [D28], `Wrote` [D29], `low_bytes` [D35] | C32, A18, D28, D29, D35 |
 
 **Calls**
 
@@ -1884,13 +1933,14 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `repeat_until_zero(Rax, print_and_pop())` | always | tail | X214 |
 
 ### `link::print_and_pop` (`examples/exprc/src/link.rt:105`, crate `examples/exprc`)
-"It exits with 1 if the write returns less than its count, which is still in `rdx`." (author's words) [A20]
+
+"It exits with 1 if the write returns less than its count, which is still in `rdx`." (author's words) [A19]
 
 **Features**
 
 | Group | Feature | How it is established | Basis | Proved? |
 |---|---|---|---|---|
-| does | "It exits with 1 if the write returns less than its count, which is still in `rdx`." (author's words) | `/// comment` | A20 | n/a (comment) |
+| does | "It exits with 1 if the write returns less than its count, which is still in `rdx`." (author's words) | `/// comment` | A19 | n/a (comment) |
 | may | Crate `examples/exprc` is marked `#![total]`: by default its functions don't panic, and they end. | `#![total]` | M1 | `verdict` |
 | may | rad2v reads `link::print_and_pop`'s claim as `functional`: its contract states a result (rule claim.functional). | rule `claim.functional` | R279 | `verdict` |
 | may | rad2v reads `link::print_and_pop`'s behavior as `total`: it never panics, and it ends (rule behavior.total). | rule `behavior.total` | R280 | `verdict` |
@@ -1911,9 +1961,9 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `assemble(&[ MovImm(Rax, WRITE), MovImm(Rdi, OUTPUT), Mov(Rsi, Rsp), MovImm(Rdx, 1), Syscall, Alu(AluOp::Sub, Rax, Rdx), ])` | once, unguarded | and binds its result to `mut code` | resolved to `assembler::assemble` | X216, R265 |
 | `exit(1)` | once, unguarded | in the argument `&if_negative(Rax, &exit(1))` of `extend_from_slice` | resolved to `link::exit` | X217, R273 |
 | `if_negative(Rax, &exit(1))` | once, unguarded | in the argument `&if_negative(Rax, &exit(1))` of `extend_from_slice` | resolved to `link::if_negative` | X218, R272 |
-| `code.extend_from_slice(&if_negative(Rax, &exit(1)))` | once, unguarded | and does not use its result | ambiguous: 1 candidate, listed in the `.rad2v` | X219, R271 |
+| `code.extend_from_slice(&if_negative(Rax, &exit(1)))` | once, unguarded | and does not use its result | by type (library) | X219, R271 |
 | `assemble(&[ Pop(Rcx), MovImm(Rax, STACK_TOP), Alu(AluOp::Sub, Rax, Rsp), ])` | once, unguarded | in the argument `&assemble(&[ Pop(Rcx), MovImm(Rax, STACK_TOP), Alu(AluOp::Sub, Rax, Rsp), ])` of `extend_from_slice` | resolved to `assembler::assemble` | X220, R275 |
-| `code.extend_from_slice(&assemble(&[ Pop(Rcx), MovImm(Rax, STACK_TOP), Alu(AluOp::Sub, Rax, Rsp), ]))` | once, unguarded | and does not use its result | ambiguous: 1 candidate, listed in the `.rad2v` | X221, R274 |
+| `code.extend_from_slice(&assemble(&[ Pop(Rcx), MovImm(Rax, STACK_TOP), Alu(AluOp::Sub, Rax, Rsp), ]))` | once, unguarded | and does not use its result | by type (library) | X221, R274 |
 
 **Ends**
 
@@ -1931,6 +1981,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `STACK_TOP` | `STACK_TOP` is `0x5555_5555_4000` (`examples/exprc/src/elf.rt:14`). | V45 |
 
 ### `link::exit` (`examples/exprc/src/link.rt:133`, crate `examples/exprc`)
+
 `link::exit` calls `assemble`, and ends with `assemble(&[MovImm(Rax, EXIT_GROUP), MovImm(Rdi, status), Syscall])`. [X224, X225]
 
 **Features**
@@ -1947,7 +1998,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 
 | Plain words | Original clause | Definitions | Ids |
 |---|---|---|---|
-| When it returns (`runs`): "The code ends the process, and adds nothing to the trace." (author's words, on `Exits`). | `ensures { Exits result status }` | `Exits` [D36] | C35, A21, D36 |
+| When it returns (`runs`): for every `x` of `Setting`, every `rest` of `Code`, every `before` of `State`, every `start` of `Process`, if `IsAt x start (result ++ rest) before.registers before.stack before.trace` holds, then `Total x86Isa x.setup.config linux writes_succeed start λ _ trace ended. (trace ≡ before.trace) × (ended ≡ exited status)` holds (`Exits` unfolded once). | `ensures { Exits result status }` | `Exits` [D36] | C35, D36 |
 | When it returns (`size`): `length result` is at most `24`. (template) | `ensures { length result ≤ 24 }` | none | C36 |
 
 **Calls**
@@ -1970,6 +2021,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `EXIT_GROUP` | `EXIT_GROUP` is `231` (`examples/exprc/src/link.rt:21`). | V110 |
 
 ### `elf::elf` (`examples/exprc/src/elf.rt:29`, crate `examples/exprc`)
+
 "A file that doesn't end below its stack counts as running out of memory." (author's words) [A12]
 
 **Features**
@@ -1993,12 +2045,12 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 
 | Call | When | Result | Resolution | Ids |
 |---|---|---|---|---|
-| `code.len()` | once, unguarded | in the condition `code.len() as u64 > STACK_TOP` | ambiguous: 97 candidates, listed in the `.rad2v` | X78, R83 |
+| `code.len()` | once, unguarded | in the condition `code.len() as u64 > STACK_TOP` | by type (library) | X78, R83 |
 | `out_of_memory()` | when `code.len() as u64 > STACK_TOP` | and does not use its result | resolved (library) | X79, R84 |
-| `code.len()` | once, unguarded | as an operand of `HEADERS + code.len() as u64` | ambiguous: 97 candidates, listed in the `.rad2v` | X80, R85 |
+| `code.len()` | once, unguarded | as an operand of `HEADERS + code.len() as u64` | by type (library) | X80, R85 |
 | `out_of_memory()` | when `BASE + size + stack > STACK_TOP` | and does not use its result | resolved (library) | X81, R86 |
 | `header(size, stack)` | once, unguarded | and binds its result to `mut file` | resolved to `elf::header` | X82, R87 |
-| `file.extend_from_slice(code)` | once, unguarded | and does not use its result | ambiguous: 1 candidate, listed in the `.rad2v` | X83, R88 |
+| `file.extend_from_slice(code)` | once, unguarded | and does not use its result | by type (library) | X83, R88 |
 
 **Ends**
 
@@ -2020,6 +2072,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `BASE` | `BASE` is `0x40_0000` (`examples/exprc/src/elf.rt:16`). | V48 |
 
 ### `elf::header` (`examples/exprc/src/elf.rt:52`, crate `examples/exprc`)
+
 `elf::header` calls `vec!`, `fields`, and ends with `out`. [X86, X87, X96]
 
 **Features**
@@ -2081,6 +2134,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `STACK_TOP` | `STACK_TOP` is `0x5555_5555_4000` (`examples/exprc/src/elf.rt:14`). | V45 |
 
 ### `elf::fields` (`examples/exprc/src/elf.rt:83`, crate `examples/exprc`)
+
 "Numbers that take `width` bytes each." (author's words) [A13]
 
 **Features**
@@ -2125,6 +2179,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `values` | `values` is set to `rest`, which reads `rest`; `values` is in the condition of `while let [first, rest @ ..] = values`. | V68 |
 
 ### `expr::free` (`examples/exprc/src/expr.rt:75`, crate `examples/exprc`)
+
 `expr::free` calls `pop`, `push`, `destroy_empty`, and ends with `()`. [X160, X161, X164, X166]
 
 **Features**
@@ -2143,11 +2198,11 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 
 | Call | When | Result | Resolution | Ids |
 |---|---|---|---|---|
-| `exprs.pop()` | once, unguarded | in the condition `let Some(expr) = exprs.pop()` | ambiguous: 5 candidates, listed in the `.rad2v` | X160, R187 |
-| `exprs.push(*operand)` | in each iteration of `while let Some(expr) = exprs.pop()`, on arm `Expr::Un(_, operand)` of `match expr` | — | ambiguous: 11 candidates, listed in the `.rad2v` | X161, R190 |
-| `exprs.push(*left)` | in each iteration of `while let Some(expr) = exprs.pop()`, on arm `Expr::Bin(_, left, right)` of `match expr` | and does not use its result | ambiguous: 11 candidates, listed in the `.rad2v` | X162, R192 |
-| `exprs.push(*right)` | in each iteration of `while let Some(expr) = exprs.pop()`, on arm `Expr::Bin(_, left, right)` of `match expr` | and does not use its result | ambiguous: 11 candidates, listed in the `.rad2v` | X163, R193 |
-| `exprs.destroy_empty()` | after the loop `while let Some(expr) = exprs.pop()` ends | and does not use its result | ambiguous: 8 candidates, listed in the `.rad2v` | X164, R194 |
+| `exprs.pop()` | once, unguarded | in the condition `let Some(expr) = exprs.pop()` | by type (library) | X160, R187 |
+| `exprs.push(*operand)` | in each iteration of `while let Some(expr) = exprs.pop()`, on arm `Expr::Un(_, operand)` of `match expr` | — | by type (library) | X161, R190 |
+| `exprs.push(*left)` | in each iteration of `while let Some(expr) = exprs.pop()`, on arm `Expr::Bin(_, left, right)` of `match expr` | and does not use its result | by type (library) | X162, R192 |
+| `exprs.push(*right)` | in each iteration of `while let Some(expr) = exprs.pop()`, on arm `Expr::Bin(_, left, right)` of `match expr` | and does not use its result | by type (library) | X163, R193 |
+| `exprs.destroy_empty()` | after the loop `while let Some(expr) = exprs.pop()` ends | and does not use its result | by type (library) | X164, R194 |
 
 **Ends**
 
@@ -2166,6 +2221,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `right` | `right` is bound to `expr` through the pattern `Expr::Bin(_, left, right)`; it is used in the argument `*right` of `push`. | V98 |
 
 ### `expr::Expr::eval` (`examples/exprc/src/expr.rt:62`, crate `examples/exprc`)
+
 "It recurses, so the compiler never calls it." (author's words) [A16]
 
 **Features**
@@ -2189,7 +2245,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 
 | Call | When | Result | Resolution | Ids |
 |---|---|---|---|---|
-| `n.cast_unsigned()` | on arm `Expr::Const(n)` of `match self` | and returns its result | external | X150, R175 |
+| `n.cast_unsigned()` | on arm `Expr::Const(n)` of `match self` | and returns its result | ambiguous: 16 candidates, listed in the `.rad2v` | X150, R175 |
 | `operand.eval()` | on arm `Expr::Un(op, operand)` of `match self` | — | by name to `expr::Expr::eval` | X151, R178 |
 | `op.eval(operand.eval())` | on arm `Expr::Un(op, operand)` of `match self` | and returns its result | by name to `expr::UnOp::eval` | X152, R177 |
 | `left.eval()` | on arm `Expr::Bin(op, left, right)` of `match self` | — | by name to `expr::Expr::eval` | X153, R181 |
@@ -2216,6 +2272,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `right` | `right` is bound to `self` through the pattern `Expr::Bin(op, left, right)`; it is used in the argument `right.eval()` of `eval`. | V93 |
 
 ### `expr::UnOp::eval` (`examples/exprc/src/expr.rt:35`, crate `examples/exprc`)
+
 `expr::UnOp::eval` calls `wrapping_neg`, and ends with `x.wrapping_neg()` or `!x`. [X136, X137, X138]
 
 **Features**
@@ -2238,7 +2295,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 
 | Call | When | Result | Resolution | Ids |
 |---|---|---|---|---|
-| `x.wrapping_neg()` | on arm `UnOp::Neg` of `match self` | and returns its result | ambiguous: 1 candidate, listed in the `.rad2v` | X136, R164 |
+| `x.wrapping_neg()` | on arm `UnOp::Neg` of `match self` | and returns its result | by type (library) | X136, R164 |
 
 **Ends**
 
@@ -2254,6 +2311,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `x` | `x` is a parameter; it is used in `x.wrapping_neg()`, and in the returned value `!x`. | V85 |
 
 ### `expr::BinOp::eval` (`examples/exprc/src/expr.rt:46`, crate `examples/exprc`)
+
 `expr::BinOp::eval` calls `wrapping_add`, `wrapping_sub`, `wrapping_mul`, and ends with `x.wrapping_add(y)` or `x.wrapping_sub(y)` or `x.wrapping_mul(y)` or `x & y` (or more). [X140, X141, X142, X143, X144, X145, X146, X147, X148]
 
 **Features**
@@ -2276,9 +2334,9 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 
 | Call | When | Result | Resolution | Ids |
 |---|---|---|---|---|
-| `x.wrapping_add(y)` | on arm `BinOp::Add` of `match self` | and returns its result | external | X140, R168 |
-| `x.wrapping_sub(y)` | on arm `BinOp::Sub` of `match self` | and returns its result | external | X141, R169 |
-| `x.wrapping_mul(y)` | on arm `BinOp::Mul` of `match self` | and returns its result | external | X142, R170 |
+| `x.wrapping_add(y)` | on arm `BinOp::Add` of `match self` | and returns its result | by type (library) | X140, R168 |
+| `x.wrapping_sub(y)` | on arm `BinOp::Sub` of `match self` | and returns its result | by type (library) | X141, R169 |
+| `x.wrapping_mul(y)` | on arm `BinOp::Mul` of `match self` | and returns its result | by type (library) | X142, R170 |
 
 **Ends**
 
@@ -2299,6 +2357,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | `y` | `y` is a parameter; it is used in the argument `y` of `wrapping_add`, in the argument `y` of `wrapping_sub`, in the argument `y` of `wrapping_mul`, in `x & y`, and 2 more place(s). | V87 |
 
 ### `interpret` (`examples/exprc/src/lib.rt:25`, crate `examples/exprc`)
+
 "What a compiled program should print." (author's words) [A17]
 
 **Features**
@@ -2323,7 +2382,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 | Call | When | Result | Resolution | Ids |
 |---|---|---|---|---|
 | `expr.eval()` | once, unguarded | and calls `.to_string` on its result in `expr.eval().cast_signed().to_string()` | by type to `expr::Expr::eval` | X168, R198 |
-| `expr.eval().cast_signed()` | once, unguarded | and calls `.to_string` on its result in `expr.eval().cast_signed().to_string()` | external | X169, R199 |
+| `expr.eval().cast_signed()` | once, unguarded | and calls `.to_string` on its result in `expr.eval().cast_signed().to_string()` | by type (library) | X169, R199 |
 | `expr.eval().cast_signed().to_string()` | once, unguarded | and binds its result to `mut text` | ambiguous: 3 candidates, listed in the `.rad2v` | X170, R200 |
 | `text.push('\n')` | once, unguarded | and does not use its result | ambiguous: 11 candidates, listed in the `.rad2v` | X171, R201 |
 
@@ -2344,10 +2403,10 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.4`), from facts alone: no la
 
 ## 3. Proof, in plain English
 
-Proof: 2 of 2 crates proved. [S51, S52]
+Proof: of this workspace's 2 crates, 2 have a verdict and 0 do not. By the calls that rad2v resolved, its functions also use code outside this project with no verdict captured: Rattle's library crates `alloc`, `core`, `std` (25 functions), built as part of this build. [S64, S65, S66, S67, S68]
 
-- `cli`: proved; the verdict build covers 10 of its 10 functions. [S52]
-- `exprc`: proved; the verdict build covers 31 of its 31 functions. [S51]
+- `cli`: proved; the verdict build covers 10 of its 10 functions. By the calls that rad2v resolved, its functions also use code outside this project with no verdict captured: Rattle's library crates `alloc`, `core`, `std` (6 functions), built as part of this build. [S65, S66, S67, S68]
+- `exprc`: proved; the verdict build covers 31 of its 31 functions. By the calls that rad2v resolved, its functions also use code outside this project with no verdict captured: Rattle's library crates `alloc`, `core` (19 functions), built as part of this build. [S64, S66, S67]
 
 ### Crate `examples/exprc/cli`
 
@@ -2355,13 +2414,15 @@ Proof: 2 of 2 crates proved. [S51, S52]
 <summary>Show what was checked, function by function</summary>
 
 #### What was checked
-Rattle's compiler checked the functions of crate `examples/exprc/cli` against their contracts, and accepted the proof: 10 of 10 are proved. [S52, S32, S33, S34, S35, S36, S37, S38, S39]
 
-#### What that means, function by function
+Rattle's compiler checked crate `examples/exprc/cli`'s functions against their contracts and accepted the proof: 10 of 10 are proved. [S65, S32, S33, S34, S35, S36, S37, S38, S39]
+
+#### Function by function
+
 - All 10 functions: It has no clause of its own, so Rattle's default promise applies: no undefined behavior, and no IO of its own. [G1, S32, S33, S34, S35, S36, S37, S38, S39, S40, S41]
 - Every function but `main`, `read_input`, `write_all`: It does no IO beyond its contract. [R344, R364, R370, R375, R384, R391, R395, S35, S36, S37, S38, S39, S40, S41]
 
-| Function | What is proved about it | What is not claimed | Ids |
+| Function | What is proved | Not claimed | Ids |
 |---|---|---|---|
 | `main` | Proved: what the lines above say of it, and no more. | That it ends; that it doesn't panic; anything about its result; what IO it does (it may exit and do any IO). | F32, S32, R314, R315, R316 |
 | `read_input` | Proved: what the lines above say of it, and no more. | That it ends; that it doesn't panic; anything about its result; what IO it does (it may exit and do any IO). | F33, S33, R321, R322, R323 |
@@ -2375,16 +2436,23 @@ Rattle's compiler checked the functions of crate `examples/exprc/cli` against th
 | `parse::is_space` | Proved: what the lines above say of it, and no more. | That it ends; that it doesn't panic; anything about its result. | F41, S41, R393, R394, R395 |
 
 #### What the proof rests on
-- It uses the contracts of 5 library function(s): `vec::Vec::new`, `io::read`, `boxed::Box::new`, `str::utf8::from_utf8`, `io::write`. Their crates `alloc`, `core`, `std` were built as part of this build; no separate verdict captured. [S42, S48, S45, S43, S46, S47, S49, S50, M13, M14, M15] <details><summary>More</summary>The `BUILD.bazel` of library crate `alloc` lists 3 module(s) as `unproved`: `alloc-unproved`, `object-unproved`, `vec-unproved`. (`library/alloc/BUILD.bazel:11`) The `BUILD.bazel` of library crate `core` lists 4 module(s) as `unproved`: `any-outline-unproved`, `mem-unproved`, `object-unproved`, `slice-disjoint-unproved`. (`library/core/BUILD.bazel:11`) The `BUILD.bazel` of library crate `std` lists 5 module(s) as `unproved`: `error-unproved`, `object-unproved`, `rc-object-counts-unproved`, `string-unproved`, `sync-arc-object-counts-unproved`. (`library/std/BUILD.bazel:12`)</details>
-- No list of axioms was captured; the build writes one only when the crate's rule allows axioms. [S52, G2]
-- One build proves every function of its crate, or none. [G3]
+
+- It uses the contracts of at least 11 library function(s): `vec::Vec::new`, `io::read`, `vec::editing::Vec::extend_from_slice`, `vec::Vec::push`, `vec::Vec::len`, `vec::editing::Vec::pop`, `option::Option::unwrap`, `boxed::Box::new`, 3 more. Their crates `alloc`, `core`, `std` were built as part of this build; no separate verdict captured. [S42, S46, S58, S43, S59, S44, S45, S51, S48, S60, S61, S62, S50, S63, M13, M14, M15] <details><summary>More</summary>The `BUILD.bazel` of library crate `alloc` lists 3 module(s) as `unproved`: `alloc-unproved`, `object-unproved`, `vec-unproved`. (`library/alloc/BUILD.bazel:11`) The `BUILD.bazel` of library crate `core` lists 4 module(s) as `unproved`: `any-outline-unproved`, `mem-unproved`, `object-unproved`, `slice-disjoint-unproved`. (`library/core/BUILD.bazel:11`) The `BUILD.bazel` of library crate `std` lists 5 module(s) as `unproved`: `error-unproved`, `object-unproved`, `rc-object-counts-unproved`, `string-unproved`, `sync-arc-object-counts-unproved`. (`library/std/BUILD.bazel:12`)</details>
+- No list of axioms was captured; the build writes one only when the crate's rule allows axioms. [S65, G2]
+- One build proves every function that its crate's rule covers, or none. [G3]
 
 #### What it does not tell you
+
 - Whether the contract asks for what you wanted: nothing checks that. [G4]
-- What happens in one run: its values, its time and its memory. [G5]
+- What happens in one run: its values, time and memory. [G5]
 - Anything about code outside this crate. [G6]
 
-Evidence: <details><summary>Show evidence</summary>Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/corpus/verdicts/bep.json //examples/chunks:chunks //examples/chunks/tests:tests //examples/exprc:exprc //examples/exprc/cli:cli //examples/ray_tracer/avx2/machine:machine //examples/ray_tracer/avx2/width:width //examples/ray_tracer/avx512/machine:machine //examples/ray_tracer/avx512/widt…`. Exit status: 1. Captured in: `verdicts/bep.json` (sha256 `c4fdfd732bda`). [S52]</details>
+<details>
+<summary>Show evidence</summary>
+
+Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/corpus/verdicts/bep.json //examples/chunks:chunks //examples/chunks/tests:tests //examples/exprc:exprc //examples/exprc/cli:cli //examples/ray_tracer/avx2/machine:machine //examples/ray_tracer/avx2/width:width //examples/ray_tracer/avx512/machine:machine //examples/ray_tracer/avx512/widt…`. Exit status: 1. Captured in: `verdicts/bep.json` (sha256 `c4fdfd732bda`). [S65]
+
+</details>
 
 </details>
 
@@ -2394,18 +2462,18 @@ Evidence: <details><summary>Show evidence</summary>Command: `bazel build --color
 <summary>Show what was checked, function by function</summary>
 
 #### What was checked
-Rattle's compiler checked the functions of crate `examples/exprc` against their contracts, and accepted the proof: 31 of 31 are proved. [S51, S1, S2, S3, S4, S5, S6, S7, S8]
 
-#### What that means, function by function
+Rattle's compiler checked crate `examples/exprc`'s functions against their contracts and accepted the proof: 31 of 31 are proved. [S64, S1, S2, S3, S4, S5, S6, S7, S8]
+
+#### Function by function
+
 - All 31 functions: It never panics. It always ends. It does no IO beyond its contract. [R4, R47, R57, R64, R71, R74, R77, R81, R90, R103, R107, R120, R148, R153, R162, R166, R172, R184, R196, R203, R208, R219, R227, R233, R248, R258, R263, R280, R286, R294, R302, R5, R48, R58, R65, R72, R75, R78, R82, R91, R104, R108, R121, R149, R154, R163, R167, R173, R185, R197, R204, R209, R220, R228, R234, R249, R259, R264, R281, R287, R295, R303, S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13, S14, S15, S16, S17, S18, S19, S20, S21, S22, S23, S24, S25, S26, S27, S28, S29, S30, S31]
 - `assembler::encode`, `assembler::encode_mov_imm`, `assembler::encode_alu`, `assembler::encode_jump`: When it returns: for some `bytes` of `List ℕ`, `code.new` is `code.old ++ bytes`, and "In 64-bit mode, every processor's decoder reads these bytes as this instruction." (author's words, on [`Encodes`](#encodes-examplesexprcspecsassemblerantt81)). [C2, D2, A25, C3, D3, C4, D4, C5, D5, S2, S3, S4, S5]
-- `link::push_char`, `link::push_number`, `link::push_digit`: When it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on [`Triple`](#triple-examplesexprcspecsmachineantt119)). [C27, D28, A19, D22, D18, C29, D31, D30, C30, D34, D32, D33, S24, S25, S26] <details><summary>More</summary>[`slot`](#slot-examplesexprcspecsmachineantt83): no plain wording yet. [`rax`](#rax-examplesexprcspecsmachineantt68): no plain wording yet.</details>
-- `evaluate::unary`, `evaluate::binary`: When it returns: for every `code` of `List ℕ`, if "In 64-bit mode, every processor's decoder reads these bytes as this instruction." (author's words, on [`Encodes`](#encodes-examplesexprcspecsassemblerantt81)), then "The code keeps the stack, and makes no system call." (author's words, on [`SetsRax`](#setsrax-examplesexprcspecsmachineantt139)). [C18, D17, A29, D19, D18, D2, A25, C19, D21, D20, S14, S15] <details><summary>More</summary>[`UnOp-eval`](#unop-eval-examplesexprcspecstwinsantt15): no plain wording yet. [`rax`](#rax-examplesexprcspecsmachineantt68): no plain wording yet.</details>
-- Of the author's words quoted here, the compiler checked the definitions, not the words. [G7]
+- The compiler checked the definitions, not the author's words quoted here. [G7]
 
-| Function | What is proved about it | What is not claimed | Ids |
+| Function | What is proved | Not claimed | Ids |
 |---|---|---|---|
-| `assembler::assemble` | Proved: When it returns: `model.EncodesAll result instrs.now` (no plain wording yet). | Nothing, of the four points that rad2v checks. | F1, S1, C1, D1, R3, R4, R5 |
+| `assembler::assemble` | Proved: When it returns: `model.EncodesAll result instrs.now` holds (words below). <details><summary>More</summary>`model.EncodesAll result instrs.now` says: depending on `instrs.now`: when `[]`, the result is `[]`; when `instr ∷ rest`, for some `first` of `List ℕ`, for some `later` of `List ℕ`, the result is `first ++ later`, and "In 64-bit mode, every processor's decoder reads these bytes as this instruction." (author's words, on [`Encodes`](#encodes-examplesexprcspecsassemblerantt81)), and `EncodesAll later rest` holds.</details> | Nothing, of the four points that rad2v checks. | F1, S1, C1, D1, D2, A25, R3, R4, R5 |
 | `assembler::encode` | Proved: what the lines above say of it, and no more. | Nothing, of the four points that rad2v checks. | F2, S2, R46, R47, R48 |
 | `assembler::encode_mov_imm` | Proved: what the lines above say of it, and no more. | Nothing, of the four points that rad2v checks. | F3, S3, R56, R57, R58 |
 | `assembler::encode_alu` | Proved: what the lines above say of it, and no more. | Nothing, of the four points that rad2v checks. | F4, S4, R63, R64, R65 |
@@ -2416,51 +2484,88 @@ Rattle's compiler checked the functions of crate `examples/exprc` against their 
 | `elf::elf` | Proved: When it returns: for some `head` of `List ℕ`, for some `stack` of `ℕ`, the result is `head ++ code.now`, and `length head` is `types.elf-HEADERS`, and `stack % elf-PAGE` is `0`, and `8 * (length result)` is less than `stack`, and `elf-BASE + (length result) + stack` is at most `elf-STACK_TOP` (from [`Fits`](#fits-examplesexprcspecselfantt52)), and `Elf.parse (file result)` is `some (image (length result) stack)` ([`file`](#file-examplesexprcspecsprocessantt68): no plain wording yet) ([`image`](#image-examplesexprcspecselfantt19): "The whole file is code, and the stack lies above it.", author's words) (from [`Parses`](#parses-examplesexprcspecselfantt58)). | Nothing, of the four points that rad2v checks. | F9, S9, C10, D9, D10, D39, D40, A26, R89, R90, R91 |
 | `elf::header` | Proved: When it returns (`size`): `length result` is `types.elf-HEADERS`. When it returns (`parses`): for every `code` of `List ℕ`, if `length (result ++ code)` is `size`, then `Elf.parse (file (result ++ code))` is `some (image (length (result ++ code)) stack)` ([`file`](#file-examplesexprcspecsprocessantt68): no plain wording yet) ([`image`](#image-examplesexprcspecselfantt19): "The whole file is code, and the stack lies above it.", author's words) (from [`Parses`](#parses-examplesexprcspecselfantt58)). It needs: `stack % elf-PAGE` is `0`, and `8 * size` is less than `stack`, and `elf-BASE + size + stack` is at most `elf-STACK_TOP` (from [`Fits`](#fits-examplesexprcspecselfantt52)). | Nothing, of the four points that rad2v checks. | F10, S10, C12, C13, D10, D39, D40, A26, C11, D9, R102, R103, R104 |
 | `elf::fields` | Proved: When it returns: for some `bytes` of `List ℕ`, `out.new` is `out.old ++ bytes`, and `as_bytes bytes` is `flatMap (bytes_of width) values.now` ([`as_bytes`](#as_bytes-examplesexprcspecsprocessantt65): no plain wording yet) ([`bytes_of`](#bytes_of-examplesexprcspecsassemblerantt92): no plain wording yet). | Nothing, of the four points that rad2v checks. | F11, S11, C14, D7, D8, R106, R107, R108 |
-| `evaluate::evaluate` | Proved: When it returns: "It needs at most a word of stack for each of its bytes." (author's words, on [`Computes`](#computes-examplesexprcspecsmachineantt146), with `code` = `result`, `value` = `(twin.eval expr)`). <details><summary>More</summary>[`eval`](#eval-examplesexprcspecstwinsantt27): no plain wording yet.</details> | Nothing, of the four points that rad2v checks. | F12, S12, C15, D12, A14, D13, R119, R120, R121 |
+| `evaluate::evaluate` | Proved: When it returns: "It needs at most a word of stack for each of its bytes." (author's words, on [`Computes`](#computes-examplesexprcspecsmachineantt146), with `code` = `result`, `value` = `(twin.eval expr)`). <details><summary>More</summary>[`eval`](#eval-examplesexprcspecstwinsantt27): what the function `expr::Expr::eval` returns, read as `word result`, by its contract, of which its author says "It recurses, so the compiler never calls it.".</details> | Nothing, of the four points that rad2v checks. | F12, S12, C15, D12, A14, D13, F18, C22, A16, R119, R120, R121 |
 | `evaluate::visit` | Proved: When it returns (`suffices`): for every `code` of `List ℕ`, if "The last task's code comes first." (author's words, on [`DoesAll`](#doesall-examplesexprcspecsevaluateantt21)), then "The last task's code comes first." (author's words, on [`DoesAll`](#doesall-examplesexprcspecsevaluateantt21)). When it returns (`shrinks`): `turns tasks.new` is less than `turns tasks.old + 4 * nodes expr` ([`turns`](#turns-examplesexprcspecsevaluateantt32): "A bound on the turns of the loop that they take.", author's words) ([`nodes`](#nodes-examplesexprcspecsevaluateantt26): no plain wording yet). | Nothing, of the four points that rad2v checks. | F13, S13, C16, D14, A27, C17, D16, A28, D15, R147, R148, R149 |
-| `evaluate::unary` | Proved: what the lines above say of it, and no more. | Nothing, of the four points that rad2v checks. | F14, S14, R152, R153, R154 |
-| `evaluate::binary` | Proved: what the lines above say of it, and no more. | Nothing, of the four points that rad2v checks. | F15, S15, R161, R162, R163 |
+| `evaluate::unary` | Proved: When it returns: for every `code` of `List ℕ`, if "In 64-bit mode, every processor's decoder reads these bytes as this instruction." (author's words, on [`Encodes`](#encodes-examplesexprcspecsassemblerantt81)), then "The code keeps the stack, and makes no system call." (author's words, on [`SetsRax`](#setsrax-examplesexprcspecsmachineantt139), with `depth` = `0`, `result` = `λ before. twin.UnOp-eval op (rax before)`). <details><summary>More</summary>[`UnOp-eval`](#unop-eval-examplesexprcspecstwinsantt15): no plain wording yet. [`rax`](#rax-examplesexprcspecsmachineantt68): no plain wording yet.</details> | Nothing, of the four points that rad2v checks. | F14, S14, C18, D17, A29, D19, D18, D2, A25, R152, R153, R154 |
+| `evaluate::binary` | Proved: When it returns: for every `code` of `List ℕ`, if "In 64-bit mode, every processor's decoder reads these bytes as this instruction." (author's words, on [`Encodes`](#encodes-examplesexprcspecsassemblerantt81)), then "The code keeps the stack, and makes no system call." (author's words, on [`SetsRax`](#setsrax-examplesexprcspecsmachineantt139), with `depth` = `0`, `result` = `λ before. twin.BinOp-eval op (rax before) (rcx before)`). <details><summary>More</summary>[`BinOp-eval`](#binop-eval-examplesexprcspecstwinsantt19): no plain wording yet. [`rax`](#rax-examplesexprcspecsmachineantt68): no plain wording yet. [`rcx`](#rcx-examplesexprcspecsmachineantt71): no plain wording yet.</details> | Nothing, of the four points that rad2v checks. | F15, S15, C19, D17, A29, D21, D18, D20, D2, A25, R161, R162, R163 |
 | `expr::UnOp::eval` | Proved: When it returns: `word result` is `twin.UnOp-eval self (word x)` ([`UnOp-eval`](#unop-eval-examplesexprcspecstwinsantt15): no plain wording yet). | Nothing, of the four points that rad2v checks. | F16, S16, C20, D19, R165, R166, R167 |
 | `expr::BinOp::eval` | Proved: When it returns: `word result` is `twin.BinOp-eval self (word x) (word y)` ([`BinOp-eval`](#binop-eval-examplesexprcspecstwinsantt19): no plain wording yet). | Nothing, of the four points that rad2v checks. | F17, S17, C21, D21, R171, R172, R173 |
-| `expr::Expr::eval` | Proved: When it returns: `word result` is `twin.eval self.now` ([`eval`](#eval-examplesexprcspecstwinsantt27): no plain wording yet). | Nothing, of the four points that rad2v checks. | F18, S18, C22, D13, R183, R184, R185 |
+| `expr::Expr::eval` | Proved: When it returns: `word result` is `twin.eval self.now` ([`eval`](#eval-examplesexprcspecstwinsantt27): the name that contracts use for what this function returns). | Nothing, of the four points that rad2v checks. | F18, S18, C22, D13, R183, R184, R185 |
 | `expr::free` | Proved: It has no clause of its own, so Rattle's default promise applies: no undefined behavior, and no IO of its own. | Anything about its result. | F19, S19, G1, R195, R196, R197 |
-| [`interpret`](#interpret-examplesexprcspecstwinsantt32) | Proved: When it returns: the result is `twin.interpret expr.now` ([`interpret`](#interpret-examplesexprcspecstwinsantt32): no plain wording yet). | Nothing, of the four points that rad2v checks. | F20, S20, C23, D23, R202, R203, R204 |
-| `compile` | Proved: When it returns: "If writes succeed, every fair run prints the text, does nothing else and exits with zero." (author's words, on [`Prints`](#prints-examplesexprcspecsprocessantt104), with `executable` = `result`, `text` = `(twin.interpret expr)`). <details><summary>More</summary>[`interpret`](#interpret-examplesexprcspecstwinsantt32): no plain wording yet.</details> | Nothing, of the four points that rad2v checks. | F21, S21, C24, D24, A18, D23, R207, R208, R209 |
-| `link::link` | Proved: When it returns: for every [`value`](#value-examplesexprcspecsmachineantt65) of `U64`, if "It needs at most a word of stack for each of its bytes." (author's words, on [`Computes`](#computes-examplesexprcspecsmachineantt146), with `code` = `body.now`), then "If writes succeed, every fair run prints the text, does nothing else and exits with zero." (author's words, on [`Prints`](#prints-examplesexprcspecsprocessantt104), with `executable` = `result`, `text` = `(line value)`). <details><summary>More</summary>[`line`](#line-examplesexprcspecsnumbersantt22): "The number, and a line feed.", author's words. [`value`](#value-examplesexprcspecsmachineantt65): no plain wording yet.</details> | Nothing, of the four points that rad2v checks. | F22, S22, C25, D24, A18, D26, A30, D27, D12, A14, R218, R219, R220 |
-| `link::print` | Proved: When it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on [`Triple`](#triple-examplesexprcspecsmachineantt119), with `Pre` = `(λ before. (before.stack ≡ []) × (before.trace ≡ []))`, `code` = `result`, `depth` = `21`, `Post` = `(λ before after. Wrote (line (rax before)) after.trace)`). <details><summary>More</summary>[`Wrote`](#wrote-examplesexprcspecsprocessantt88): "The trace has only writes to standard output, of this text.", author's words. [`line`](#line-examplesexprcspecsnumbersantt22): "The number, and a line feed.", author's words. [`rax`](#rax-examplesexprcspecsmachineantt68): no plain wording yet.</details> | Nothing, of the four points that rad2v checks. | F23, S23, C26, D28, A19, D29, A31, D26, A30, D18, R226, R227, R228 |
-| `link::push_char` | Proved: When it returns (`size`): `length result` is at most `11`. | Nothing, of the four points that rad2v checks. | F24, S24, C28, R232, R233, R234 |
-| `link::push_number` | Proved: what the lines above say of it, and no more. | Nothing, of the four points that rad2v checks. | F25, S25, R247, R248, R249 |
-| `link::push_digit` | Proved: When it returns (`size`): `length result` is at most `39`. | Nothing, of the four points that rad2v checks. | F26, S26, C31, R257, R258, R259 |
-| `link::print_stack` | Proved: When it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on [`Triple`](#triple-examplesexprcspecsmachineantt119), with `Pre` = `(λ before. (before.stack ≢ []) × (before.trace ≡ []))`, `code` = `result`, `depth` = `0`, `Post` = `(λ before after. Wrote (low_bytes before.stack) after.trace)`). <details><summary>More</summary>[`Wrote`](#wrote-examplesexprcspecsprocessantt88): "The trace has only writes to standard output, of this text.", author's words. [`low_bytes`](#low_bytes-examplesexprcspecsmachineantt86): no plain wording yet.</details> | Nothing, of the four points that rad2v checks. | F27, S27, C32, D28, A19, D29, A31, D35, R262, R263, R264 |
-| `link::print_and_pop` | Proved: When it returns (`runs`): for every `done` of `List ℕ`, "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on [`Triple`](#triple-examplesexprcspecsmachineantt119), with `Pre` = `(λ before. (before.stack ≢ []) × Wrote done before.trace)`, `code` = `result`, `depth` = `0`, `Post` = `(λ before after. Wrote (done ++ low_bytes (take 1 before.stack)) after.trace × (after.stack ≡ drop 1 before.stack) × (unsigned (rax after) ≡ 8 * length after.stack))`). When it returns (`size`): `length result` is at most `93`. <details><summary>More</summary>[`Wrote`](#wrote-examplesexprcspecsprocessantt88): "The trace has only writes to standard output, of this text.", author's words. [`low_bytes`](#low_bytes-examplesexprcspecsmachineantt86): no plain wording yet. [`unsigned`](#unsigned-examplesexprcspecsmachineantt77): no plain wording yet. [`rax`](#rax-examplesexprcspecsmachineantt68): no plain wording yet.</details> | Nothing, of the four points that rad2v checks. | F28, S28, C33, D28, A19, D29, A31, D35, D34, D18, C34, R279, R280, R281 |
-| `link::exit` | Proved: When it returns (`runs`): "The code ends the process, and adds nothing to the trace." (author's words, on [`Exits`](#exits-examplesexprcspecsmachineantt131), with `code` = `result`). When it returns (`size`): `length result` is at most `24`. | Nothing, of the four points that rad2v checks. | F29, S29, C35, D36, A21, C36, R285, R286, R287 |
-| `link::if_negative` | Proved: When it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on [`Triple`](#triple-examplesexprcspecsmachineantt119), with `Pre` = `pre`, `code` = `result`, `Post` = `post`). When it returns (`size`): `length result` is at most `length body.now + 6`. It needs (`short`): `length body.now` is less than `128`. <details><summary>More</summary>It needs (`taken`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on [`Triple`](#triple-examplesexprcspecsmachineantt119), with `Pre` = `(λ s. pre s × (is_negative (value s r) ≡ true))`, `code` = `body.now`, `Post` = `post`). It needs (`skipped`): for every `s` of `State`, if `pre s` holds, then if `is_negative (value s r)` is `false`, then `post s s` holds ([`is_negative`](#is_negative-examplesexprcspecsmachineantt80): no plain wording yet) ([`value`](#value-examplesexprcspecsmachineantt65): no plain wording yet). [`is_negative`](#is_negative-examplesexprcspecsmachineantt80): no plain wording yet. [`value`](#value-examplesexprcspecsmachineantt65): no plain wording yet.</details> | Nothing, of the four points that rad2v checks. | F30, S30, C43, D28, A19, C44, C40, C41, D38, D27, C42, R293, R294, R295 |
-| `link::repeat_until_zero` | Proved: When it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on [`Triple`](#triple-examplesexprcspecsmachineantt119), with `Pre` = `(λ s. invariant s s)`, `code` = `result`, `Post` = `post`). It needs (`short`): `length body + 6` is less than `128`. <details><summary>More</summary>It needs (`turn`): for every `start` of [`State`](#state-examplesexprcspecsmachineantt57), "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on [`Triple`](#triple-examplesexprcspecsmachineantt119), with `Pre` = `(invariant start)`, `code` = `body`, `depth` = `need`, `Post` = `(λ before after. let left = unsigned (value after r) in (0 < left → invariant start after × (measure after < measure before)) × (left ≡ 0 → post start after))`). It needs (`room`): if `start now : State` holds, then if `invariant start now` holds, then `length now.stack + need` is at most `length start.stack + depth` ([`State`](#state-examplesexprcspecsmachineantt57): no plain wording yet). [`unsigned`](#unsigned-examplesexprcspecsmachineantt77): no plain wording yet. [`value`](#value-examplesexprcspecsmachineantt65): no plain wording yet.</details> | Nothing, of the four points that rad2v checks. | F31, S31, C53, D28, A19, C50, C51, D34, D27, C52, D37, R301, R302, R303 |
+| [`interpret`](#interpret-examplesexprcspecstwinsantt32) | Proved: When it returns: the result is `twin.interpret expr.now` ([`interpret`](#interpret-examplesexprcspecstwinsantt32): the name that contracts use for what this function returns). | Nothing, of the four points that rad2v checks. | F20, S20, C23, D23, R202, R203, R204 |
+| `compile` | Proved: When it returns: "If writes succeed, every fair run prints the text, does nothing else and exits with zero." (author's words, on [`Prints`](#prints-examplesexprcspecsprocessantt104), with `executable` = `result`, `text` = `(twin.interpret expr)`). <details><summary>More</summary>[`interpret`](#interpret-examplesexprcspecstwinsantt32): what the function [`interpret`](#interpret-examplesexprcspecstwinsantt32) returns, by its contract, of which its author says "What a compiled program should print.".</details> | Nothing, of the four points that rad2v checks. | F21, S21, C24, D24, A23, D23, F20, C23, A17, R207, R208, R209 |
+| `link::link` | Proved: When it returns: for every [`value`](#value-examplesexprcspecsmachineantt65) of `U64`, if "It needs at most a word of stack for each of its bytes." (author's words, on [`Computes`](#computes-examplesexprcspecsmachineantt146), with `code` = `body.now`), then "If writes succeed, every fair run prints the text, does nothing else and exits with zero." (author's words, on [`Prints`](#prints-examplesexprcspecsprocessantt104), with `executable` = `result`, `text` = `(line value)`). <details><summary>More</summary>[`line`](#line-examplesexprcspecsnumbersantt22): "The number, and a line feed.", author's words. [`value`](#value-examplesexprcspecsmachineantt65): no plain wording yet.</details> | Nothing, of the four points that rad2v checks. | F22, S22, C25, D24, A23, D26, A24, D27, D12, A14, R218, R219, R220 |
+| `link::print` | Proved: When it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on [`Triple`](#triple-examplesexprcspecsmachineantt119), with `Pre` = `(λ before. (before.stack ≡ []) × (before.trace ≡ []))`, `code` = `result`, `depth` = `21`, `Post` = `(λ before after. Wrote (line (rax before)) after.trace)`). <details><summary>More</summary>[`Wrote`](#wrote-examplesexprcspecsprocessantt88): "The trace has only writes to standard output, of this text.", author's words. [`line`](#line-examplesexprcspecsnumbersantt22): "The number, and a line feed.", author's words. [`rax`](#rax-examplesexprcspecsmachineantt68): no plain wording yet.</details> | Nothing, of the four points that rad2v checks. | F23, S23, C26, D28, A18, D29, A30, D26, A24, D18, R226, R227, R228 |
+| `link::push_char` | Proved: When it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on [`Triple`](#triple-examplesexprcspecsmachineantt119), with `Pre` = `(λ _. ⊤)`, `code` = `result`, `depth` = `1`, `Post` = `λ before after. (after.stack ≡ slot c ∷ before.stack) × (rax after ≡ rax before) × (after.trace ≡ before.trace)`). When it returns (`size`): `length result` is at most `11`. <details><summary>More</summary>[`slot`](#slot-examplesexprcspecsmachineantt83): no plain wording yet. [`rax`](#rax-examplesexprcspecsmachineantt68): no plain wording yet.</details> | Nothing, of the four points that rad2v checks. | F24, S24, C27, D28, A18, D22, D18, C28, R232, R233, R234 |
+| `link::push_number` | Proved: When it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on [`Triple`](#triple-examplesexprcspecsmachineantt119), with `Pre` = `(λ _. ⊤)`, `code` = `result`, `depth` = `20`, `Post` = `λ before after. (after.stack ≡ slots (decimal (rax before)) ++ before.stack) × (after.trace ≡ before.trace)`). <details><summary>More</summary>[`slots`](#slots-examplesexprcspecsmachineantt89): no plain wording yet. [`decimal`](#decimal-examplesexprcspecsnumbersantt18): no plain wording yet. [`rax`](#rax-examplesexprcspecsmachineantt68): no plain wording yet.</details> | Nothing, of the four points that rad2v checks. | F25, S25, C29, D28, A18, D31, D30, D18, R247, R248, R249 |
+| `link::push_digit` | Proved: When it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on [`Triple`](#triple-examplesexprcspecsmachineantt119), with `Pre` = `(λ _. ⊤)`, `code` = `result`, `depth` = `1`, `Post` = `λ before after. let n = unsigned (rax before) in (after.stack ≡ slot (digit (n % 10)) ∷ before.stack) × (rax after ≡ slot (n / 10)) × (rbx after ≡ rbx before) × (after.trace ≡ before.trace)`). When it returns (`size`): `length result` is at most `39`. <details><summary>More</summary>[`unsigned`](#unsigned-examplesexprcspecsmachineantt77): no plain wording yet. [`rax`](#rax-examplesexprcspecsmachineantt68): no plain wording yet. [`slot`](#slot-examplesexprcspecsmachineantt83): no plain wording yet. [`digit`](#digit-librarycorespecsnumbersdecimalantt21): no plain wording yet. [`rbx`](#rbx-examplesexprcspecsmachineantt74): no plain wording yet.</details> | Nothing, of the four points that rad2v checks. | F26, S26, C30, D28, A18, D34, D18, D22, D32, D33, C31, R257, R258, R259 |
+| `link::print_stack` | Proved: When it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on [`Triple`](#triple-examplesexprcspecsmachineantt119), with `Pre` = `(λ before. (before.stack ≢ []) × (before.trace ≡ []))`, `code` = `result`, `depth` = `0`, `Post` = `(λ before after. Wrote (low_bytes before.stack) after.trace)`). <details><summary>More</summary>[`Wrote`](#wrote-examplesexprcspecsprocessantt88): "The trace has only writes to standard output, of this text.", author's words. [`low_bytes`](#low_bytes-examplesexprcspecsmachineantt86): no plain wording yet.</details> | Nothing, of the four points that rad2v checks. | F27, S27, C32, D28, A18, D29, A30, D35, R262, R263, R264 |
+| `link::print_and_pop` | Proved: When it returns (`runs`): for every `done` of `List ℕ`, "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on [`Triple`](#triple-examplesexprcspecsmachineantt119), with `Pre` = `(λ before. (before.stack ≢ []) × Wrote done before.trace)`, `code` = `result`, `depth` = `0`, `Post` = `(λ before after. Wrote (done ++ low_bytes (take 1 before.stack)) after.trace × (after.stack ≡ drop 1 before.stack) × (unsigned (rax after) ≡ 8 * length after.stack))`). When it returns (`size`): `length result` is at most `93`. <details><summary>More</summary>[`Wrote`](#wrote-examplesexprcspecsprocessantt88): "The trace has only writes to standard output, of this text.", author's words. [`low_bytes`](#low_bytes-examplesexprcspecsmachineantt86): no plain wording yet. [`unsigned`](#unsigned-examplesexprcspecsmachineantt77): no plain wording yet. [`rax`](#rax-examplesexprcspecsmachineantt68): no plain wording yet.</details> | Nothing, of the four points that rad2v checks. | F28, S28, C33, D28, A18, D29, A30, D35, D34, D18, C34, R279, R280, R281 |
+| `link::exit` | Proved: When it returns (`runs`): "The code ends the process, and adds nothing to the trace." (author's words, on [`Exits`](#exits-examplesexprcspecsmachineantt131), with `code` = `result`). When it returns (`size`): `length result` is at most `24`. | Nothing, of the four points that rad2v checks. | F29, S29, C35, D36, A31, C36, R285, R286, R287 |
+| `link::if_negative` | Proved: When it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on [`Triple`](#triple-examplesexprcspecsmachineantt119), with `Pre` = `pre`, `code` = `result`, `Post` = `post`). When it returns (`size`): `length result` is at most `length body.now + 6`. It needs (`short`): `length body.now` is less than `128`. <details><summary>More</summary>It needs (`taken`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on [`Triple`](#triple-examplesexprcspecsmachineantt119), with `Pre` = `(λ s. pre s × (is_negative (value s r) ≡ true))`, `code` = `body.now`, `Post` = `post`). It needs (`skipped`): for every `s` of `State`, if `pre s` holds, then if `is_negative (value s r)` is `false`, then `post s s` holds ([`is_negative`](#is_negative-examplesexprcspecsmachineantt80): no plain wording yet) ([`value`](#value-examplesexprcspecsmachineantt65): no plain wording yet). [`is_negative`](#is_negative-examplesexprcspecsmachineantt80): no plain wording yet. [`value`](#value-examplesexprcspecsmachineantt65): no plain wording yet.</details> | Nothing, of the four points that rad2v checks. | F30, S30, C43, D28, A18, C44, C40, C41, D38, D27, C42, R293, R294, R295 |
+| `link::repeat_until_zero` | Proved: When it returns (`runs`): "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on [`Triple`](#triple-examplesexprcspecsmachineantt119), with `Pre` = `(λ s. invariant s s)`, `code` = `result`, `Post` = `post`). It needs (`short`): `length body + 6` is less than `128`. <details><summary>More</summary>It needs (`turn`): for every `start` of `State`, "A total Hoare triple, for code in the file that needs `depth` words of stack." (author's words, on [`Triple`](#triple-examplesexprcspecsmachineantt119), with `Pre` = `(invariant start)`, `code` = `body`, `depth` = `need`, `Post` = `(λ before after. let left = unsigned (value after r) in (0 < left → invariant start after × (measure after < measure before)) × (left ≡ 0 → post start after))`). It needs (`room`): for every `start`, `now` of `State`, if `invariant start now` holds, then `length now.stack + need` is at most `length start.stack + depth`. [`unsigned`](#unsigned-examplesexprcspecsmachineantt77): no plain wording yet. [`value`](#value-examplesexprcspecsmachineantt65): no plain wording yet.</details> | Nothing, of the four points that rad2v checks. | F31, S31, C53, D28, A18, C50, C51, D34, D27, C52, R301, R302, R303 |
 
 #### What the proof rests on
-- It uses the contracts of 2 library function(s): `vec::Vec::new`, `alloc::out_of_memory`. Their crate `alloc` was built as part of this build; no separate verdict captured. [S42, S43, S44, M13] <details><summary>More</summary>The `BUILD.bazel` of library crate `alloc` lists 3 module(s) as `unproved`: `alloc-unproved`, `object-unproved`, `vec-unproved`. (`library/alloc/BUILD.bazel:11`)</details>
-- No list of axioms was captured; the build writes one only when the crate's rule allows axioms. [S51, G2]
-- One build proves every function of its crate, or none. [G3]
+
+- It uses the contracts of at least 14 library function(s): `vec::Vec::new`, `vec::editing::Vec::extend_from_slice`, `vec::Vec::push`, `num::signed::signs::i64::cast_unsigned`, `vec::editing::Vec::pop`, `vec::Vec::destroy_empty`, `slice::RefSlice::len`, `vec::Vec::len`, 6 more. Their crates `alloc`, `core` were built as part of this build; no separate verdict captured. [S42, S46, S43, S44, S45, S47, S48, S49, S50, S51, S52, S53, S54, S55, S56, S57, M13, M14] <details><summary>More</summary>The `BUILD.bazel` of library crate `alloc` lists 3 module(s) as `unproved`: `alloc-unproved`, `object-unproved`, `vec-unproved`. (`library/alloc/BUILD.bazel:11`) The `BUILD.bazel` of library crate `core` lists 4 module(s) as `unproved`: `any-outline-unproved`, `mem-unproved`, `object-unproved`, `slice-disjoint-unproved`. (`library/core/BUILD.bazel:11`)</details>
+- No list of axioms was captured; the build writes one only when the crate's rule allows axioms. [S64, G2]
+- One build proves every function that its crate's rule covers, or none. [G3]
 
 #### What it does not tell you
+
 - Whether the contract asks for what you wanted: nothing checks that. [G4]
-- What happens in one run: its values, its time and its memory. [G5]
+- What happens in one run: its values, time and memory. [G5]
 - Anything about code outside this crate. [G6]
 
-Evidence: <details><summary>Show evidence</summary>Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/corpus/verdicts/bep.json //examples/chunks:chunks //examples/chunks/tests:tests //examples/exprc:exprc //examples/exprc/cli:cli //examples/ray_tracer/avx2/machine:machine //examples/ray_tracer/avx2/width:width //examples/ray_tracer/avx512/machine:machine //examples/ray_tracer/avx512/widt…`. Exit status: 1. Captured in: `verdicts/bep.json` (sha256 `c4fdfd732bda`). [S51]</details>
+<details>
+<summary>Show evidence</summary>
+
+Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/corpus/verdicts/bep.json //examples/chunks:chunks //examples/chunks/tests:tests //examples/exprc:exprc //examples/exprc/cli:cli //examples/ray_tracer/avx2/machine:machine //examples/ray_tracer/avx2/width:width //examples/ray_tracer/avx512/machine:machine //examples/ray_tracer/avx512/widt…`. Exit status: 1. Captured in: `verdicts/bep.json` (sha256 `c4fdfd732bda`). [S64]
+
+</details>
 
 </details>
 
 ### What Rattle's authors say about its guarantees
+
 - "Rattle is not security audited, so it should not be used for deployment or verification of untrusted or malicious code." (`README.md:6`) [Q1]
 - "AnTT and Rattle both have known holes, and there may be more." (`README.md:72`) [Q2]
-- And: <details><summary>Show 4 more</summary>"Our proofs end at a model of x86 and Linux, whose match with the real ones is tested, not proved." (`README.md:74`) [Q3] "Its kernel and elaborator are new, and no person has read the kernel line by line." (`rattle/docs/THREAT_MODEL.md:21`) [Q4] "Proofs are about MIR, so a bug in lowering source to MIR or in reading a contract means that we verify the wrong program or statement." (`rattle/docs/THREAT_MODEL.md:22`) [Q5] "A verified program can still abort by running out of a resource, such as stack, heap or threads, and the backend's theorem allows a stack overflow at any call." (`rattle/docs/THREAT_MODEL.md:15`) [Q6]</details>
+
+<details>
+<summary>Show 4 more</summary>
+
+- "Our proofs end at a model of x86 and Linux, whose match with the real ones is tested, not proved." (`README.md:74`) [Q3]
+- "Its kernel and elaborator are new, and no person has read the kernel line by line." (`rattle/docs/THREAT_MODEL.md:21`) [Q4]
+- "Proofs are about MIR, so a bug in lowering source to MIR or in reading a contract means that we verify the wrong program or statement." (`rattle/docs/THREAT_MODEL.md:22`) [Q5]
+- "A verified program can still abort by running out of a resource, such as stack, heap or threads, and the backend's theorem allows a stack overflow at any call." (`rattle/docs/THREAT_MODEL.md:15`) [Q6]
+
+</details>
 
 ## 4. Where to look
 
-- rad2v read 180 calls in the workspace's own functions: 93 inside one crate; 2 from one of the workspace's crates to another; 12 to Rattle's library; 66 ambiguous, with the candidates listed; 7 external: to nothing that rad2v read. [R400]
-- And: <details><summary>Review prompts: 2</summary>Review: `expr-free` is public and has no clause, of its own or from its trait: what does it promise its callers? (rule D01) (`examples/exprc/src/expr.rt:75`) [R398] Review: `parse-parse` is public and has no clause, of its own or from its trait: what does it promise its callers? (rule D01) (`examples/exprc/cli/src/parse.rt:9`) [R399]</details>
-- And: <details><summary>Ambiguous calls: 66</summary>Ambiguous call: `assembler::encode` calls `extend_from_slice`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R7] Ambiguous call: `assembler::encode` calls `extend_from_slice`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R14] Ambiguous call: `assembler::encode` calls `extend_from_slice`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R18] Ambiguous call: `assembler::encode` calls `extend_from_slice`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R24] Ambiguous call: `assembler::encode` calls `extend_from_slice`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R29] Ambiguous call: `assembler::encode` calls `extend_from_slice`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R33] Ambiguous call: `assembler::encode` calls `push`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R38] Ambiguous call: `assembler::encode` calls `push`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R41] Ambiguous call: `assembler::encode` calls `extend_from_slice`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R45] Ambiguous call: `assembler::encode_mov_imm` calls `extend_from_slice`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R49] Ambiguous call: `assembler::encode_mov_imm` calls `extend_from_slice`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R53] Ambiguous call: `assembler::encode_alu` calls `extend_from_slice`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R59] Ambiguous call: `assembler::encode_jump` calls `push`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R66] Ambiguous call: `assembler::encode_jump` calls `push`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R67] Ambiguous call: `assembler::little_endian` calls `push`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R79] Ambiguous call: `elf::elf` calls `len`, which 97 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R83] Ambiguous call: `elf::elf` calls `len`, which 97 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R85] Ambiguous call: `elf::elf` calls `extend_from_slice`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R88] Ambiguous call: `evaluate::evaluate` calls `pop`, which 5 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R113] Ambiguous call: `evaluate::evaluate` calls `destroy_empty`, which 8 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R118] Ambiguous call: `evaluate::visit` calls `push`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R123] Ambiguous call: `evaluate::visit` calls `push`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R128] Ambiguous call: `evaluate::visit` calls `push`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R131] Ambiguous call: `evaluate::visit` calls `push`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R134] Ambiguous call: `evaluate::visit` calls `push`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R137] Ambiguous call: `evaluate::visit` calls `push`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R140] Ambiguous call: `evaluate::visit` calls `push`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R142] Ambiguous call: `evaluate::visit` calls `push`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R145] Ambiguous call: `expr::UnOp::eval` calls `wrapping_neg`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R164] Ambiguous call: `expr::free` calls `pop`, which 5 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R187] Ambiguous call: `expr::free` calls `push`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R190] Ambiguous call: `expr::free` calls `push`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R192] Ambiguous call: `expr::free` calls `push`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R193] Ambiguous call: `expr::free` calls `destroy_empty`, which 8 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R194] Ambiguous call: `interpret` calls `to_string`, which 3 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R200] Ambiguous call: `interpret` calls `push`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R201] Ambiguous call: `link::link` calls `extend_from_slice`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R212] Ambiguous call: `link::link` calls `extend_from_slice`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R213] Ambiguous call: `link::link` calls `extend_from_slice`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R215] Ambiguous call: `link::print` calls `extend_from_slice`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R222] Ambiguous call: `link::print` calls `extend_from_slice`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R224] Ambiguous call: `link::push_number` calls `extend_from_slice`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R237] Ambiguous call: `link::push_number` calls `extend_from_slice`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R241] Ambiguous call: `link::push_number` calls `extend_from_slice`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R244] Ambiguous call: `link::print_and_pop` calls `extend_from_slice`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R271] Ambiguous call: `link::print_and_pop` calls `extend_from_slice`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R274] Ambiguous call: `link::if_negative` calls `len`, which 97 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R291] Ambiguous call: `link::if_negative` calls `extend_from_slice`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R292] Ambiguous call: `link::repeat_until_zero` calls `len`, which 97 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R298] Ambiguous call: `read_input` calls `extend_from_slice`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R320] Ambiguous call: `write_all` calls `len`, which 97 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R324] Ambiguous call: `parse::parse` calls `push`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R333] Ambiguous call: `parse::parse` calls `len`, which 97 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R334] Ambiguous call: `parse::parse` calls `len`, which 97 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R336] Ambiguous call: `parse::parse` calls `len`, which 97 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R339] Ambiguous call: `parse::parse` calls `pop`, which 5 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R340] Ambiguous call: `parse::read_word` calls `len`, which 97 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R347] Ambiguous call: `parse::read_word` calls `push`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R349] Ambiguous call: `parse::read_word` calls `len`, which 97 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R353] Ambiguous call: `parse::read_word` calls `push`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R356] Ambiguous call: `parse::read_word` calls `push`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R360] Ambiguous call: `parse::pop` calls `pop`, which 5 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R366] Ambiguous call: `parse::pop` calls `unwrap`, which 5 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R367] Ambiguous call: `parse::number` calls `ok`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R386] Ambiguous call: `parse::number` calls `parse`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R387] Ambiguous call: `parse::number` calls `ok`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R388]</details>
+- rad2v read 180 calls in the workspace's own functions, besides 3 macro(s) and 89 value(s) built by a constructor: 93 inside one crate; 2 from one of the workspace's crates to another; 77 to Rattle's library; 8 ambiguous, with the candidates listed. [R401]
+
+<details>
+<summary>Review prompts: 2</summary>
+
+- Review: `expr-free` is public and has no clause, of its own or from its trait: what does it promise its callers? (rule D01) (`examples/exprc/src/expr.rt:75`) [R399]
+- Review: `parse-parse` is public and has no clause, of its own or from its trait: what does it promise its callers? (rule D01) (`examples/exprc/cli/src/parse.rt:9`) [R400]
+
+</details>
+
+<details>
+<summary>Ambiguous calls: 8</summary>
+
+- Ambiguous call: `evaluate::visit` calls `cast_unsigned`, which 16 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R126]
+- Ambiguous call: `expr::Expr::eval` calls `cast_unsigned`, which 16 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R175]
+- Ambiguous call: `interpret` calls `to_string`, which 3 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R200]
+- Ambiguous call: `interpret` calls `push`, which 11 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R201]
+- Ambiguous call: `parse::parse` calls `len`, which 104 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R336]
+- Ambiguous call: `parse::number` calls `ok`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R386]
+- Ambiguous call: `parse::number` calls `parse`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R387]
+- Ambiguous call: `parse::number` calls `ok`, which 1 functions could be; the candidates are listed in the `.rad2v`, and a process may miss steps after it. [R388]
+
+</details>
 
 ## 5. How to read this
 
@@ -2474,6 +2579,7 @@ Evidence: <details><summary>Show evidence</summary>Command: `bazel build --color
 ## Appendix A. Definitions
 
 #### The authors' other notes on the project
+
 "The instructions that the compiler uses, and their bytes. Contracts see each as the model's own." (`examples/exprc/src/assembler.rt:4`) (author's words) [A3]
 
 "The executable file." (`examples/exprc/src/elf.rt:4`) (author's words) [A4]
@@ -2576,7 +2682,9 @@ Prints executable text =
         λ _ trace status. Wrote text trace × (status ≡ exited 0)
 ```
 
-Author's comment: "If writes succeed, every fair run prints the text, does nothing else and exits with zero." [A18, D24]
+Author's comment: "If writes succeed, every fair run prints the text, does nothing else and exits with zero." [A23, D24]
+
+In words: for every `host` of `Host`, every `launch` of `Launch`, if `Ready host launch` holds, then `Correct x86Isa host Allocator.any Scope-alone writes_succeed (file executable) launch λ _ trace status. Wrote text trace × (status ≡ exited 0)` holds. [D24]
 
 #### `interpret` (`examples/exprc/specs/Twins.antt:32`)
 
@@ -2722,7 +2830,9 @@ Exits code status =
         λ _ trace ended. (trace ≡ before.trace) × (ended ≡ exited status)
 ```
 
-Author's comment: "The code ends the process, and adds nothing to the trace." [A21, D36]
+Author's comment: "The code ends the process, and adds nothing to the trace." [A31, D36]
+
+In words: for every `x` of `Setting`, every `rest` of `Code`, every `before` of `State`, every `start` of `Process`, if `IsAt x start (code ++ rest) before.registers before.stack before.trace` holds, then `Total x86Isa x.setup.config linux writes_succeed start λ _ trace ended. (trace ≡ before.trace) × (ended ≡ exited status)` holds. [D36]
 
 #### `State` (`examples/exprc/specs/Machine.antt:57`)
 
@@ -2750,7 +2860,9 @@ Triple Pre code depth Post =
       (after : State) × IsAt x end rest after.registers after.stack after.trace × Post before after
 ```
 
-Author's comment: "A total Hoare triple, for code in the file that needs `depth` words of stack." [A19, D28]
+Author's comment: "A total Hoare triple, for code in the file that needs `depth` words of stack." [A18, D28]
+
+In words: for every `x` of `Setting`, every `rest` of `Code`, every `before` of `State`, every `start` of `Process`, if `IsAt x start (code ++ rest) before.registers before.stack before.trace` holds, then if `Pre before` holds, then if `length before.stack + depth` is at most `length x.file`, then `Reaches x.setup.config writes_succeed start λ end. (after : State) × IsAt x end rest after.registers after.stack after.trace × Post before after` holds. [D28]
 
 #### `is_negative` (`examples/exprc/specs/Machine.antt:80`)
 
@@ -2773,7 +2885,7 @@ abbrev pub line : U64 → List ℕ
 line x = decimal x ++ [ 10 ]
 ```
 
-Author's comment: "The number, and a line feed." [A30, D26]
+Author's comment: "The number, and a line feed." [A24, D26]
 
 #### `Wrote` (`examples/exprc/specs/Process.antt:88`)
 
@@ -2783,7 +2895,7 @@ Wrote text trace =
     (List.all trace (is_write (1 # 64)) ≡ true) × (output (1 # 64) trace ≡ as_bytes text)
 ```
 
-Author's comment: "The trace has only writes to standard output, of this text." [A31, D29]
+Author's comment: "The trace has only writes to standard output, of this text." [A30, D29]
 
 #### `low_bytes` (`examples/exprc/specs/Machine.antt:86`)
 
@@ -3096,7 +3208,7 @@ HasFile memory file =
     (index byte : ℕ) → get? file index ≡ some byte → memory (elf-BASE + index) ≡ byte % 256
 ```
 
-In words: if `index byte : ℕ` holds, then if `get? file index` is `some byte`, then `memory (elf-BASE + index)` is `byte % 256`. [D63]
+In words: for every `index`, `byte` of `ℕ`, if `get? file index` is `some byte`, then `memory (elf-BASE + index)` is `byte % 256`. [D63]
 
 #### `HasStack` (`examples/exprc/specs/Machine.antt:98`)
 
@@ -3176,20 +3288,20 @@ digits_within (suc fuel) n = cond (ltb n 10) [] (digits_within fuel (n / 10)) ++
 | A15 | comment | `comment.item` | `examples/exprc/src/evaluate.rt:36` |
 | A16 | comment | `comment.item` | `examples/exprc/src/expr.rt:61` |
 | A17 | comment | `comment.item` | `examples/exprc/src/lib.rt:24` |
-| A18 | comment | `comment.definition` | `examples/exprc/specs/Process.antt:103` |
-| A19 | comment | `comment.definition` | `examples/exprc/specs/Machine.antt:118` |
-| A20 | comment | `comment.item` | `examples/exprc/src/link.rt:104` |
-| A21 | comment | `comment.definition` | `examples/exprc/specs/Machine.antt:130` |
-| A22 | comment | `comment.item` | `examples/exprc/src/link.rt:165` |
-| A23 | comment | `comment.item` | `examples/exprc/cli/src/main.rt:52` |
-| A24 | comment | `comment.item` | `examples/exprc/cli/src/parse.rt:33` |
+| A18 | comment | `comment.definition` | `examples/exprc/specs/Machine.antt:118` |
+| A19 | comment | `comment.item` | `examples/exprc/src/link.rt:104` |
+| A20 | comment | `comment.item` | `examples/exprc/src/link.rt:165` |
+| A21 | comment | `comment.item` | `examples/exprc/cli/src/main.rt:52` |
+| A22 | comment | `comment.item` | `examples/exprc/cli/src/parse.rt:33` |
+| A23 | comment | `comment.definition` | `examples/exprc/specs/Process.antt:103` |
+| A24 | comment | `comment.definition` | `examples/exprc/specs/Numbers.antt:21` |
 | A25 | comment | `comment.definition` | `examples/exprc/specs/Assembler.antt:80` |
 | A26 | comment | `comment.definition` | `examples/exprc/specs/Elf.antt:18` |
 | A27 | comment | `comment.definition` | `examples/exprc/specs/Evaluate.antt:20` |
 | A28 | comment | `comment.definition` | `examples/exprc/specs/Evaluate.antt:31` |
 | A29 | comment | `comment.definition` | `examples/exprc/specs/Machine.antt:138` |
-| A30 | comment | `comment.definition` | `examples/exprc/specs/Numbers.antt:21` |
-| A31 | comment | `comment.definition` | `examples/exprc/specs/Process.antt:87` |
+| A30 | comment | `comment.definition` | `examples/exprc/specs/Process.antt:87` |
+| A31 | comment | `comment.definition` | `examples/exprc/specs/Machine.antt:130` |
 | A32 | comment | `comment.file` | `examples/exprc/specs/Assembler.antt:4` |
 | A33 | comment | `comment.file` | `examples/exprc/specs/Elf.antt:4` |
 | A34 | comment | `comment.file` | `examples/exprc/specs/Evaluate.antt:4` |
@@ -3392,14 +3504,30 @@ digits_within (suc fuel) n = cond (ltb n 10) [] (digits_within fuel (n / 10)) ++
 | S42 | status | `crate_status.library-built` | `verdicts/bep.json` line 1094, sha256 `c4fdfd732bda` |
 | S43 | status | `status.library-built` |  |
 | S44 | status | `status.library-built` |  |
-| S45 | status | `crate_status.library-built` | `verdicts/bep.json` line 1102, sha256 `c4fdfd732bda` |
-| S46 | status | `status.library-built` |  |
+| S45 | status | `status.library-built` |  |
+| S46 | status | `crate_status.library-built` | `verdicts/bep.json` line 385, sha256 `c4fdfd732bda` |
 | S47 | status | `status.library-built` |  |
-| S48 | status | `crate_status.library-built` | `verdicts/bep.json` line 385, sha256 `c4fdfd732bda` |
+| S48 | status | `status.library-built` |  |
 | S49 | status | `status.library-built` |  |
 | S50 | status | `status.library-built` |  |
-| S51 | status | `crate_status.success` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S52 | status | `crate_status.success` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
+| S51 | status | `status.library-built` |  |
+| S52 | status | `status.library-built` |  |
+| S53 | status | `status.library-built` |  |
+| S54 | status | `status.library-built` |  |
+| S55 | status | `status.library-built` |  |
+| S56 | status | `status.library-built` |  |
+| S57 | status | `status.library-built` |  |
+| S58 | status | `crate_status.library-built` | `verdicts/bep.json` line 1102, sha256 `c4fdfd732bda` |
+| S59 | status | `status.library-built` |  |
+| S60 | status | `status.library-built` |  |
+| S61 | status | `status.library-built` |  |
+| S62 | status | `status.library-built` |  |
+| S63 | status | `status.library-built` |  |
+| S64 | status | `crate_status.success` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
+| S65 | status | `crate_status.success` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
+| S66 | status | `outside.crate` |  |
+| S67 | status | `outside.crate` |  |
+| S68 | status | `outside.crate` |  |
 | F1 | derived | `function.where` | `examples/exprc/src/assembler.rt:102` |
 | F2 | derived | `function.where` | `examples/exprc/src/assembler.rt:113` |
 | F3 | derived | `function.where` | `examples/exprc/src/assembler.rt:142` |
@@ -3449,69 +3577,69 @@ digits_within (suc fuel) n = cond (ltb n 10) [] (digits_within fuel (n / 10)) ++
 | R4 | derived | `behavior.total` |  |
 | R5 | derived | `io.confined` |  |
 | R6 | derived | `call.other` | `examples/exprc/src/assembler.rt:117` |
-| R7 | derived | `call.ambiguous.one` | `examples/exprc/src/assembler.rt:117` |
+| R7 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:117` |
 | R8 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:120` |
 | R9 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:120` |
 | R10 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:120` |
 | R11 | derived | `call.other` | `examples/exprc/src/assembler.rt:122` |
 | R12 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:122` |
 | R13 | derived | `call.other` | `examples/exprc/src/assembler.rt:123` |
-| R14 | derived | `call.ambiguous.one` | `examples/exprc/src/assembler.rt:123` |
+| R14 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:123` |
 | R15 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:123` |
 | R16 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:123` |
 | R17 | derived | `call.other` | `examples/exprc/src/assembler.rt:124` |
-| R18 | derived | `call.ambiguous.one` | `examples/exprc/src/assembler.rt:124` |
+| R18 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:124` |
 | R19 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:124` |
 | R20 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:124` |
 | R21 | derived | `call.other` | `examples/exprc/src/assembler.rt:125` |
 | R22 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:125` |
 | R23 | derived | `call.other` | `examples/exprc/src/assembler.rt:126` |
-| R24 | derived | `call.ambiguous.one` | `examples/exprc/src/assembler.rt:126` |
+| R24 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:126` |
 | R25 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:130` |
 | R26 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:130` |
 | R27 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:130` |
 | R28 | derived | `call.other` | `examples/exprc/src/assembler.rt:132` |
-| R29 | derived | `call.ambiguous.one` | `examples/exprc/src/assembler.rt:132` |
+| R29 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:132` |
 | R30 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:132` |
 | R31 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:132` |
 | R32 | derived | `call.other` | `examples/exprc/src/assembler.rt:133` |
-| R33 | derived | `call.ambiguous.one` | `examples/exprc/src/assembler.rt:133` |
+| R33 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:133` |
 | R34 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:133` |
 | R35 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:133` |
 | R36 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:133` |
 | R37 | derived | `call.other` | `examples/exprc/src/assembler.rt:134` |
-| R38 | derived | `call.ambiguous` | `examples/exprc/src/assembler.rt:134` |
+| R38 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:134` |
 | R39 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:134` |
 | R40 | derived | `call.other` | `examples/exprc/src/assembler.rt:135` |
-| R41 | derived | `call.ambiguous` | `examples/exprc/src/assembler.rt:135` |
+| R41 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:135` |
 | R42 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:135` |
 | R43 | derived | `call.other` | `examples/exprc/src/assembler.rt:136` |
 | R44 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:136` |
-| R45 | derived | `call.ambiguous.one` | `examples/exprc/src/assembler.rt:137` |
+| R45 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:137` |
 | R46 | derived | `claim.functional` |  |
 | R47 | derived | `behavior.total` |  |
 | R48 | derived | `io.confined` |  |
-| R49 | derived | `call.ambiguous.one` | `examples/exprc/src/assembler.rt:149` |
+| R49 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:149` |
 | R50 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:149` |
 | R51 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:149` |
 | R52 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:150` |
-| R53 | derived | `call.ambiguous.one` | `examples/exprc/src/assembler.rt:152` |
+| R53 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:152` |
 | R54 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:152` |
 | R55 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:153` |
 | R56 | derived | `claim.functional` |  |
 | R57 | derived | `behavior.total` |  |
 | R58 | derived | `io.confined` |  |
-| R59 | derived | `call.ambiguous.one` | `examples/exprc/src/assembler.rt:170` |
+| R59 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:170` |
 | R60 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:170` |
 | R61 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:170` |
 | R62 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:170` |
 | R63 | derived | `claim.functional` |  |
 | R64 | derived | `behavior.total` |  |
 | R65 | derived | `io.confined` |  |
-| R66 | derived | `call.ambiguous` | `examples/exprc/src/assembler.rt:180` |
-| R67 | derived | `call.ambiguous` | `examples/exprc/src/assembler.rt:181` |
+| R66 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:180` |
+| R67 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:181` |
 | R68 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:183` |
-| R69 | derived | `call.external` | `examples/exprc/src/assembler.rt:183` |
+| R69 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:183` |
 | R70 | derived | `claim.functional` |  |
 | R71 | derived | `behavior.total` |  |
 | R72 | derived | `io.confined` |  |
@@ -3521,16 +3649,16 @@ digits_within (suc fuel) n = cond (ltb n 10) [] (digits_within fuel (n / 10)) ++
 | R76 | derived | `claim.functional` |  |
 | R77 | derived | `behavior.total` |  |
 | R78 | derived | `io.confined` |  |
-| R79 | derived | `call.ambiguous` | `examples/exprc/src/assembler.rt:207` |
+| R79 | derived | `call.resolved` | `examples/exprc/src/assembler.rt:207` |
 | R80 | derived | `claim.functional` |  |
 | R81 | derived | `behavior.total` |  |
 | R82 | derived | `io.confined` |  |
-| R83 | derived | `call.ambiguous` | `examples/exprc/src/elf.rt:37` |
+| R83 | derived | `call.resolved` | `examples/exprc/src/elf.rt:37` |
 | R84 | derived | `call.resolved` | `examples/exprc/src/elf.rt:38` |
-| R85 | derived | `call.ambiguous` | `examples/exprc/src/elf.rt:40` |
+| R85 | derived | `call.resolved` | `examples/exprc/src/elf.rt:40` |
 | R86 | derived | `call.resolved` | `examples/exprc/src/elf.rt:44` |
 | R87 | derived | `call.resolved` | `examples/exprc/src/elf.rt:47` |
-| R88 | derived | `call.ambiguous.one` | `examples/exprc/src/elf.rt:48` |
+| R88 | derived | `call.resolved` | `examples/exprc/src/elf.rt:48` |
 | R89 | derived | `claim.functional` |  |
 | R90 | derived | `behavior.total` |  |
 | R91 | derived | `io.confined` |  |
@@ -3555,39 +3683,39 @@ digits_within (suc fuel) n = cond (ltb n 10) [] (digits_within fuel (n / 10)) ++
 | R110 | derived | `call.other` | `examples/exprc/src/evaluate.rt:20` |
 | R111 | derived | `call.other` | `examples/exprc/src/evaluate.rt:20` |
 | R112 | derived | `call.other` | `examples/exprc/src/evaluate.rt:21` |
-| R113 | derived | `call.ambiguous` | `examples/exprc/src/evaluate.rt:21` |
+| R113 | derived | `call.resolved` | `examples/exprc/src/evaluate.rt:21` |
 | R114 | derived | `call.other` | `examples/exprc/src/evaluate.rt:23` |
 | R115 | derived | `call.resolved` | `examples/exprc/src/evaluate.rt:23` |
 | R116 | derived | `call.other` | `examples/exprc/src/evaluate.rt:24` |
 | R117 | derived | `call.resolved` | `examples/exprc/src/evaluate.rt:24` |
-| R118 | derived | `call.ambiguous` | `examples/exprc/src/evaluate.rt:27` |
+| R118 | derived | `call.resolved` | `examples/exprc/src/evaluate.rt:27` |
 | R119 | derived | `claim.functional` |  |
 | R120 | derived | `behavior.total` |  |
 | R121 | derived | `io.confined` |  |
 | R122 | derived | `call.other` | `examples/exprc/src/evaluate.rt:46` |
-| R123 | derived | `call.ambiguous` | `examples/exprc/src/evaluate.rt:46` |
+| R123 | derived | `call.resolved` | `examples/exprc/src/evaluate.rt:46` |
 | R124 | derived | `call.other` | `examples/exprc/src/evaluate.rt:46` |
 | R125 | derived | `call.other` | `examples/exprc/src/evaluate.rt:46` |
-| R126 | derived | `call.external` | `examples/exprc/src/evaluate.rt:46` |
+| R126 | derived | `call.ambiguous` | `examples/exprc/src/evaluate.rt:46` |
 | R127 | derived | `call.other` | `examples/exprc/src/evaluate.rt:47` |
-| R128 | derived | `call.ambiguous` | `examples/exprc/src/evaluate.rt:48` |
+| R128 | derived | `call.resolved` | `examples/exprc/src/evaluate.rt:48` |
 | R129 | derived | `call.other` | `examples/exprc/src/evaluate.rt:48` |
 | R130 | derived | `call.resolved` | `examples/exprc/src/evaluate.rt:48` |
-| R131 | derived | `call.ambiguous` | `examples/exprc/src/evaluate.rt:49` |
+| R131 | derived | `call.resolved` | `examples/exprc/src/evaluate.rt:49` |
 | R132 | derived | `call.other` | `examples/exprc/src/evaluate.rt:49` |
 | R133 | derived | `call.other` | `examples/exprc/src/evaluate.rt:51` |
-| R134 | derived | `call.ambiguous` | `examples/exprc/src/evaluate.rt:52` |
+| R134 | derived | `call.resolved` | `examples/exprc/src/evaluate.rt:52` |
 | R135 | derived | `call.other` | `examples/exprc/src/evaluate.rt:52` |
 | R136 | derived | `call.resolved` | `examples/exprc/src/evaluate.rt:52` |
-| R137 | derived | `call.ambiguous` | `examples/exprc/src/evaluate.rt:53` |
+| R137 | derived | `call.resolved` | `examples/exprc/src/evaluate.rt:53` |
 | R138 | derived | `call.other` | `examples/exprc/src/evaluate.rt:53` |
 | R139 | derived | `call.other` | `examples/exprc/src/evaluate.rt:53` |
-| R140 | derived | `call.ambiguous` | `examples/exprc/src/evaluate.rt:54` |
+| R140 | derived | `call.resolved` | `examples/exprc/src/evaluate.rt:54` |
 | R141 | derived | `call.other` | `examples/exprc/src/evaluate.rt:54` |
-| R142 | derived | `call.ambiguous` | `examples/exprc/src/evaluate.rt:55` |
+| R142 | derived | `call.resolved` | `examples/exprc/src/evaluate.rt:55` |
 | R143 | derived | `call.other` | `examples/exprc/src/evaluate.rt:55` |
 | R144 | derived | `call.other` | `examples/exprc/src/evaluate.rt:55` |
-| R145 | derived | `call.ambiguous` | `examples/exprc/src/evaluate.rt:56` |
+| R145 | derived | `call.resolved` | `examples/exprc/src/evaluate.rt:56` |
 | R146 | derived | `call.other` | `examples/exprc/src/evaluate.rt:56` |
 | R147 | derived | `claim.functional` |  |
 | R148 | derived | `behavior.total` |  |
@@ -3606,18 +3734,18 @@ digits_within (suc fuel) n = cond (ltb n 10) [] (digits_within fuel (n / 10)) ++
 | R161 | derived | `claim.functional` |  |
 | R162 | derived | `behavior.total` |  |
 | R163 | derived | `io.confined` |  |
-| R164 | derived | `call.ambiguous.one` | `examples/exprc/src/expr.rt:39` |
+| R164 | derived | `call.resolved` | `examples/exprc/src/expr.rt:39` |
 | R165 | derived | `claim.functional` |  |
 | R166 | derived | `behavior.total` |  |
 | R167 | derived | `io.confined` |  |
-| R168 | derived | `call.external` | `examples/exprc/src/expr.rt:50` |
-| R169 | derived | `call.external` | `examples/exprc/src/expr.rt:51` |
-| R170 | derived | `call.external` | `examples/exprc/src/expr.rt:52` |
+| R168 | derived | `call.resolved` | `examples/exprc/src/expr.rt:50` |
+| R169 | derived | `call.resolved` | `examples/exprc/src/expr.rt:51` |
+| R170 | derived | `call.resolved` | `examples/exprc/src/expr.rt:52` |
 | R171 | derived | `claim.functional` |  |
 | R172 | derived | `behavior.total` |  |
 | R173 | derived | `io.confined` |  |
 | R174 | derived | `call.other` | `examples/exprc/src/expr.rt:66` |
-| R175 | derived | `call.external` | `examples/exprc/src/expr.rt:66` |
+| R175 | derived | `call.ambiguous` | `examples/exprc/src/expr.rt:66` |
 | R176 | derived | `call.other` | `examples/exprc/src/expr.rt:67` |
 | R177 | derived | `call.resolved` | `examples/exprc/src/expr.rt:67` |
 | R178 | derived | `call.resolved` | `examples/exprc/src/expr.rt:67` |
@@ -3629,19 +3757,19 @@ digits_within (suc fuel) n = cond (ltb n 10) [] (digits_within fuel (n / 10)) ++
 | R184 | derived | `behavior.total` |  |
 | R185 | derived | `io.confined` |  |
 | R186 | derived | `call.other` | `examples/exprc/src/expr.rt:76` |
-| R187 | derived | `call.ambiguous` | `examples/exprc/src/expr.rt:76` |
+| R187 | derived | `call.resolved` | `examples/exprc/src/expr.rt:76` |
 | R188 | derived | `call.other` | `examples/exprc/src/expr.rt:78` |
 | R189 | derived | `call.other` | `examples/exprc/src/expr.rt:79` |
-| R190 | derived | `call.ambiguous` | `examples/exprc/src/expr.rt:79` |
+| R190 | derived | `call.resolved` | `examples/exprc/src/expr.rt:79` |
 | R191 | derived | `call.other` | `examples/exprc/src/expr.rt:80` |
-| R192 | derived | `call.ambiguous` | `examples/exprc/src/expr.rt:81` |
-| R193 | derived | `call.ambiguous` | `examples/exprc/src/expr.rt:82` |
-| R194 | derived | `call.ambiguous` | `examples/exprc/src/expr.rt:86` |
+| R192 | derived | `call.resolved` | `examples/exprc/src/expr.rt:81` |
+| R193 | derived | `call.resolved` | `examples/exprc/src/expr.rt:82` |
+| R194 | derived | `call.resolved` | `examples/exprc/src/expr.rt:86` |
 | R195 | derived | `claim.safe` |  |
 | R196 | derived | `behavior.total` |  |
 | R197 | derived | `io.confined` |  |
 | R198 | derived | `call.resolved` | `examples/exprc/src/lib.rt:28` |
-| R199 | derived | `call.external` | `examples/exprc/src/lib.rt:28` |
+| R199 | derived | `call.resolved` | `examples/exprc/src/lib.rt:28` |
 | R200 | derived | `call.ambiguous` | `examples/exprc/src/lib.rt:28` |
 | R201 | derived | `call.ambiguous` | `examples/exprc/src/lib.rt:29` |
 | R202 | derived | `claim.functional` |  |
@@ -3654,19 +3782,19 @@ digits_within (suc fuel) n = cond (ltb n 10) [] (digits_within fuel (n / 10)) ++
 | R209 | derived | `io.confined` |  |
 | R210 | derived | `call.resolved` | `examples/exprc/src/link.rt:27` |
 | R211 | derived | `call.other` | `examples/exprc/src/link.rt:27` |
-| R212 | derived | `call.ambiguous.one` | `examples/exprc/src/link.rt:28` |
-| R213 | derived | `call.ambiguous.one` | `examples/exprc/src/link.rt:29` |
+| R212 | derived | `call.resolved` | `examples/exprc/src/link.rt:28` |
+| R213 | derived | `call.resolved` | `examples/exprc/src/link.rt:29` |
 | R214 | derived | `call.resolved` | `examples/exprc/src/link.rt:29` |
-| R215 | derived | `call.ambiguous.one` | `examples/exprc/src/link.rt:30` |
+| R215 | derived | `call.resolved` | `examples/exprc/src/link.rt:30` |
 | R216 | derived | `call.resolved` | `examples/exprc/src/link.rt:30` |
 | R217 | derived | `call.resolved` | `examples/exprc/src/link.rt:31` |
 | R218 | derived | `claim.functional` |  |
 | R219 | derived | `behavior.total` |  |
 | R220 | derived | `io.confined` |  |
 | R221 | derived | `call.resolved` | `examples/exprc/src/link.rt:42` |
-| R222 | derived | `call.ambiguous.one` | `examples/exprc/src/link.rt:43` |
+| R222 | derived | `call.resolved` | `examples/exprc/src/link.rt:43` |
 | R223 | derived | `call.resolved` | `examples/exprc/src/link.rt:43` |
-| R224 | derived | `call.ambiguous.one` | `examples/exprc/src/link.rt:44` |
+| R224 | derived | `call.resolved` | `examples/exprc/src/link.rt:44` |
 | R225 | derived | `call.resolved` | `examples/exprc/src/link.rt:44` |
 | R226 | derived | `claim.functional` |  |
 | R227 | derived | `behavior.total` |  |
@@ -3679,14 +3807,14 @@ digits_within (suc fuel) n = cond (ltb n 10) [] (digits_within fuel (n / 10)) ++
 | R234 | derived | `io.confined` |  |
 | R235 | derived | `call.resolved` | `examples/exprc/src/link.rt:67` |
 | R236 | derived | `call.other` | `examples/exprc/src/link.rt:67` |
-| R237 | derived | `call.ambiguous.one` | `examples/exprc/src/link.rt:68` |
+| R237 | derived | `call.resolved` | `examples/exprc/src/link.rt:68` |
 | R238 | derived | `call.resolved` | `examples/exprc/src/link.rt:68` |
 | R239 | derived | `call.resolved` | `examples/exprc/src/link.rt:68` |
 | R240 | derived | `call.other` | `examples/exprc/src/link.rt:68` |
-| R241 | derived | `call.ambiguous.one` | `examples/exprc/src/link.rt:69` |
+| R241 | derived | `call.resolved` | `examples/exprc/src/link.rt:69` |
 | R242 | derived | `call.resolved` | `examples/exprc/src/link.rt:69` |
 | R243 | derived | `call.resolved` | `examples/exprc/src/link.rt:69` |
-| R244 | derived | `call.ambiguous.one` | `examples/exprc/src/link.rt:70` |
+| R244 | derived | `call.resolved` | `examples/exprc/src/link.rt:70` |
 | R245 | derived | `call.resolved` | `examples/exprc/src/link.rt:70` |
 | R246 | derived | `call.resolved` | `examples/exprc/src/link.rt:70` |
 | R247 | derived | `claim.functional` |  |
@@ -3713,10 +3841,10 @@ digits_within (suc fuel) n = cond (ltb n 10) [] (digits_within fuel (n / 10)) ++
 | R268 | derived | `call.other` | `examples/exprc/src/link.rt:119` |
 | R269 | derived | `call.other` | `examples/exprc/src/link.rt:120` |
 | R270 | derived | `call.other` | `examples/exprc/src/link.rt:122` |
-| R271 | derived | `call.ambiguous.one` | `examples/exprc/src/link.rt:124` |
+| R271 | derived | `call.resolved` | `examples/exprc/src/link.rt:124` |
 | R272 | derived | `call.resolved` | `examples/exprc/src/link.rt:124` |
 | R273 | derived | `call.resolved` | `examples/exprc/src/link.rt:124` |
-| R274 | derived | `call.ambiguous.one` | `examples/exprc/src/link.rt:125` |
+| R274 | derived | `call.resolved` | `examples/exprc/src/link.rt:125` |
 | R275 | derived | `call.resolved` | `examples/exprc/src/link.rt:125` |
 | R276 | derived | `call.other` | `examples/exprc/src/link.rt:126` |
 | R277 | derived | `call.other` | `examples/exprc/src/link.rt:127` |
@@ -3733,14 +3861,14 @@ digits_within (suc fuel) n = cond (ltb n 10) [] (digits_within fuel (n / 10)) ++
 | R288 | derived | `call.resolved` | `examples/exprc/src/link.rt:160` |
 | R289 | derived | `call.other` | `examples/exprc/src/link.rt:160` |
 | R290 | derived | `call.other` | `examples/exprc/src/link.rt:160` |
-| R291 | derived | `call.ambiguous` | `examples/exprc/src/link.rt:160` |
-| R292 | derived | `call.ambiguous.one` | `examples/exprc/src/link.rt:161` |
+| R291 | derived | `call.resolved` | `examples/exprc/src/link.rt:160` |
+| R292 | derived | `call.resolved` | `examples/exprc/src/link.rt:161` |
 | R293 | derived | `claim.functional` |  |
 | R294 | derived | `behavior.total` |  |
 | R295 | derived | `io.confined` |  |
 | R296 | derived | `call.resolved` | `examples/exprc/src/link.rt:191` |
 | R297 | derived | `call.other` | `examples/exprc/src/link.rt:191` |
-| R298 | derived | `call.ambiguous` | `examples/exprc/src/link.rt:192` |
+| R298 | derived | `call.resolved` | `examples/exprc/src/link.rt:192` |
 | R299 | derived | `call.resolved` | `examples/exprc/src/link.rt:193` |
 | R300 | derived | `call.other` | `examples/exprc/src/link.rt:193` |
 | R301 | derived | `claim.functional` |  |
@@ -3762,11 +3890,11 @@ digits_within (suc fuel) n = cond (ltb n 10) [] (digits_within fuel (n / 10)) ++
 | R317 | derived | `call.resolved` | `examples/exprc/cli/src/main.rt:41` |
 | R318 | derived | `call.resolved` | `examples/exprc/cli/src/main.rt:44` |
 | R319 | derived | `call.other` | `examples/exprc/cli/src/main.rt:46` |
-| R320 | derived | `call.ambiguous.one` | `examples/exprc/cli/src/main.rt:48` |
+| R320 | derived | `call.resolved` | `examples/exprc/cli/src/main.rt:48` |
 | R321 | derived | `claim.safe` |  |
 | R322 | derived | `behavior.may-panic-may-not-end` |  |
 | R323 | derived | `io.unconfined` |  |
-| R324 | derived | `call.ambiguous` | `examples/exprc/cli/src/main.rt:55` |
+| R324 | derived | `call.resolved` | `examples/exprc/cli/src/main.rt:55` |
 | R325 | derived | `call.resolved` | `examples/exprc/cli/src/main.rt:56` |
 | R326 | derived | `call.other` | `examples/exprc/cli/src/main.rt:59` |
 | R327 | derived | `claim.safe` |  |
@@ -3775,41 +3903,41 @@ digits_within (suc fuel) n = cond (ltb n 10) [] (digits_within fuel (n / 10)) ++
 | R330 | derived | `call.resolved` | `examples/exprc/cli/src/parse.rt:10` |
 | R331 | derived | `call.resolved` | `examples/exprc/cli/src/parse.rt:11` |
 | R332 | derived | `call.resolved` | `examples/exprc/cli/src/parse.rt:14` |
-| R333 | derived | `call.ambiguous` | `examples/exprc/cli/src/parse.rt:15` |
-| R334 | derived | `call.ambiguous` | `examples/exprc/cli/src/parse.rt:17` |
+| R333 | derived | `call.resolved` | `examples/exprc/cli/src/parse.rt:15` |
+| R334 | derived | `call.resolved` | `examples/exprc/cli/src/parse.rt:17` |
 | R335 | derived | `call.resolved` | `examples/exprc/cli/src/parse.rt:17` |
 | R336 | derived | `call.ambiguous` | `examples/exprc/cli/src/parse.rt:17` |
 | R337 | derived | `call.resolved` | `examples/exprc/cli/src/parse.rt:18` |
 | R338 | derived | `call.resolved` | `examples/exprc/cli/src/parse.rt:19` |
-| R339 | derived | `call.ambiguous` | `examples/exprc/cli/src/parse.rt:24` |
-| R340 | derived | `call.ambiguous` | `examples/exprc/cli/src/parse.rt:25` |
+| R339 | derived | `call.resolved` | `examples/exprc/cli/src/parse.rt:24` |
+| R340 | derived | `call.resolved` | `examples/exprc/cli/src/parse.rt:25` |
 | R341 | derived | `call.resolved` | `examples/exprc/cli/src/parse.rt:29` |
 | R342 | derived | `claim.safe` |  |
 | R343 | derived | `behavior.may-panic-may-not-end` |  |
 | R344 | derived | `io.confined` |  |
 | R345 | derived | `call.other` | `examples/exprc/cli/src/parse.rt:35` |
 | R346 | derived | `call.resolved` | `examples/exprc/cli/src/parse.rt:35` |
-| R347 | derived | `call.ambiguous` | `examples/exprc/cli/src/parse.rt:36` |
+| R347 | derived | `call.resolved` | `examples/exprc/cli/src/parse.rt:36` |
 | R348 | derived | `call.resolved` | `examples/exprc/cli/src/parse.rt:39` |
-| R349 | derived | `call.ambiguous` | `examples/exprc/cli/src/parse.rt:40` |
+| R349 | derived | `call.resolved` | `examples/exprc/cli/src/parse.rt:40` |
 | R350 | derived | `call.other` | `examples/exprc/cli/src/parse.rt:40` |
 | R351 | derived | `call.other` | `examples/exprc/cli/src/parse.rt:41` |
 | R352 | derived | `call.resolved` | `examples/exprc/cli/src/parse.rt:41` |
-| R353 | derived | `call.ambiguous` | `examples/exprc/cli/src/parse.rt:42` |
+| R353 | derived | `call.resolved` | `examples/exprc/cli/src/parse.rt:42` |
 | R354 | derived | `call.resolved` | `examples/exprc/cli/src/parse.rt:45` |
 | R355 | derived | `call.resolved` | `examples/exprc/cli/src/parse.rt:46` |
-| R356 | derived | `call.ambiguous` | `examples/exprc/cli/src/parse.rt:47` |
+| R356 | derived | `call.resolved` | `examples/exprc/cli/src/parse.rt:47` |
 | R357 | derived | `call.other` | `examples/exprc/cli/src/parse.rt:47` |
 | R358 | derived | `call.other` | `examples/exprc/cli/src/parse.rt:48` |
 | R359 | derived | `call.resolved` | `examples/exprc/cli/src/parse.rt:48` |
-| R360 | derived | `call.ambiguous` | `examples/exprc/cli/src/parse.rt:49` |
+| R360 | derived | `call.resolved` | `examples/exprc/cli/src/parse.rt:49` |
 | R361 | derived | `call.other` | `examples/exprc/cli/src/parse.rt:49` |
 | R362 | derived | `claim.safe` |  |
 | R363 | derived | `behavior.may-panic-may-not-end` |  |
 | R364 | derived | `io.confined` |  |
 | R365 | derived | `call.resolved` | `examples/exprc/cli/src/parse.rt:57` |
-| R366 | derived | `call.ambiguous` | `examples/exprc/cli/src/parse.rt:57` |
-| R367 | derived | `call.ambiguous` | `examples/exprc/cli/src/parse.rt:57` |
+| R366 | derived | `call.resolved` | `examples/exprc/cli/src/parse.rt:57` |
+| R367 | derived | `call.resolved` | `examples/exprc/cli/src/parse.rt:57` |
 | R368 | derived | `claim.safe` |  |
 | R369 | derived | `behavior.may-panic-may-not-end` |  |
 | R370 | derived | `io.confined` |  |
@@ -3838,11 +3966,12 @@ digits_within (suc fuel) n = cond (ltb n 10) [] (digits_within fuel (n / 10)) ++
 | R393 | derived | `claim.safe` |  |
 | R394 | derived | `behavior.may-panic-may-not-end` |  |
 | R395 | derived | `io.confined` |  |
-| R396 | derived | `workspace.size` |  |
-| R397 | derived | `topdown.processes` |  |
-| R398 | derived | `prompt.D01` | `examples/exprc/src/expr.rt:75` |
-| R399 | derived | `prompt.D01` | `examples/exprc/cli/src/parse.rt:9` |
-| R400 | derived | `workspace.calls` |  |
+| R396 | derived | `workspace.sections` | `examples/exprc/README.md:11` |
+| R397 | derived | `workspace.size` |  |
+| R398 | derived | `topdown.processes` |  |
+| R399 | derived | `prompt.D01` | `examples/exprc/src/expr.rt:75` |
+| R400 | derived | `prompt.D01` | `examples/exprc/cli/src/parse.rt:9` |
+| R401 | derived | `workspace.calls` |  |
 | X1 | derived | `control.call` | `examples/exprc/src/assembler.rt:105` |
 | X2 | derived | `control.call` | `examples/exprc/src/assembler.rt:107` |
 | X3 | derived | `control.loop` | `examples/exprc/src/assembler.rt:106` |

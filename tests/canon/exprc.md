@@ -32,3 +32,18 @@ numbers are in `examples/stories/exprc/STORY.md`. [V: lines read from the commit
 | S6 | X174, X175 | **no** | **partial** :272 "is made of `evaluate::evaluate`, `link::link`"; that the theorem is their composition is not said |
 | S7 | A1 | **yes** :13 | |
 | S8 | A1 | **yes** :13 "This crate is proved safe, and has no contracts." | :42 "may panic, may not end, its IO is unconfined" |
+
+## P8a (filled after the build; evidence only, steering and the owner judge)
+
+Same legend. Line numbers are in `examples/stories/exprc/STORY.md` as committed by P8a. [V: lines read from the committed file]
+
+| # | Facts | First view | P7's first view |
+|---|---|---|---|
+| S1 | A9 (README), A7 | **yes** :7, :16 | yes |
+| S2 | C24, D24, A23, D23, D26, A24, D13, C22 | **yes** :25 "every fair run prints the text", with `text` = `twin.interpret expr`; :27 `interpret e` is `line (eval e)`: "The number, and a line feed.", and `eval` is what `expr::Expr::eval` returns | partial |
+| S3 | D23, F20, C23, A17 | **partial** :27 `twin.interpret` is what the function `interpret` returns, "What a compiled program should print."; the README's heading "The Top-Level Theorem" is listed with its line (:9); that the interpreter defines the language's meaning is not said | no |
+| S4 | A7, C24, D24, D23, F20 | **yes** :16 "The theorem is the contract of `compile`"; :25 the program prints `twin.interpret expr`; :27 which is what `interpret` returns | partial |
+| S5 | R207, R208 | **yes** :28 "ends on every run, and never panics" | no |
+| S6 | X174, X175 | **partial** :28 "It is made of `evaluate::evaluate`, `link::link`"; that the theorem is their composition is not said | no |
+| S7 | A1 | **yes** :15 | yes |
+| S8 | A1 | **yes** :15 | yes |

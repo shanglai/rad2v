@@ -97,6 +97,7 @@ main.iso .canvas svg { display:block; }
 #isosvg .ghost.lit { stroke-opacity:1; }
 #isosvg .ghost.sel, #isosvg .ghost.hl { stroke:var(--iso-sel); stroke-width:2; stroke-opacity:1; }
 #isosvg .pipe { fill:none; stroke:var(--iso-line); stroke-width:1.2; stroke-opacity:.6; }
+#isosvg .pipe.after { stroke-dasharray:7 3 1.5 3; }
 #isosvg .libpipe { fill:none; stroke:var(--iso-line); stroke-width:1; stroke-dasharray:5 3; stroke-opacity:.45; }
 #isosvg .shaft { fill:none; stroke:var(--iso-line); stroke-width:1; stroke-opacity:.45; }
 #isosvg .shaft.lit, #isosvg .pipe.lit, #isosvg .libpipe.lit { stroke:var(--iso-sel); stroke-opacity:.95; stroke-width:2; }
@@ -165,7 +166,7 @@ const RW = 56, RH = 22, RG = 24, MPAD = 12, CGAP = 18, SLAB = 6, CW = 30;
 // The notes' width follows the pane's, within limits.
 function noteW() { return Math.round(Math.max(200, Math.min(290, ISO.W * 0.41))); }
 // In a workspace with more rooms than this, a crate is one block with its status at far zoom, and its rooms come with the middle level.
-const MOST_ROOMS = 40;
+const MOST_ROOMS = 40, OUTW = 60;
 const MIDDLE_AT = 1.3, MIDDLE = 1.4, NEAR_ROOM = 225, NEAR_AT = 1.9;
 const CONTAINERS = new Set(['then', 'else', 'arm', 'block']);
 const FLOOR_NAMES = { promises: 'Level 4 · promises', processes: 'Level 3 · processes', parts: 'Level 2 · parts', slab: 'Level 1 · the system', foundation: 'Foundation' };
@@ -237,7 +238,7 @@ function isoLayout() {
   const pipes = [], seenEdge = new Set();
   for (const p of tree.processes) for (const e of p.edges || []) {
     const key = e.from + '>' + e.to; if (seenEdge.has(key) || !(rooms[e.from] || cubes[e.from]) || !(rooms[e.to] || cubes[e.to])) continue;
-    seenEdge.add(key); pipes.push({ from: e.from, to: e.to, fact: e.fact, key });
+    seenEdge.add(key); pipes.push({ from: e.from, to: e.to, fact: e.fact, key, after: e.after });
   }
   const promises = [], byPart = {};
   for (const t of D.insights.features) if (t.group === 'promises') (byPart[t.part] = byPart[t.part] || []).push(t);
@@ -251,13 +252,16 @@ function isoLayout() {
     const i = perFn[fn] = (perFn[fn] || 0) + 1;
     ghosts.push({ fact: f.id, fn, i: i - 1, kind: g.kind });
   }
+  // Crates outside the project that its functions call: a row beside the parts floor, where far zoom draws blocks.
+  const blocks = crates.length > 1 && order.length + unreached.size > MOST_ROOMS, outside = [];
+  if (blocks) { const n = (D.project.outside || []).length, w = Math.max(OUTW, Math.round((plan.x1 - plan.x0) * 0.07)), step = Math.max(w + CGAP, (plan.x1 - plan.x0) * 0.86 / Math.max(1, n)); let x = plan.x0 + (plan.x1 - plan.x0) * 0.12; for (const o of D.project.outside || []) { outside.push({ ...o, x, y: plan.y1 + 22, w, d: w, from: [...new Set((o.callers || []).filter(f => FUNS[f]).map(f => FUNS[f].crate))] }); x += step; } }
   // Each floor is as large as what stands on it.
   const square = (r, s) => [r.x, r.y, r.x + s, r.y + s], middle = [[(plan.x0 + plan.x1) / 2 - 20, (plan.y0 + plan.y1) / 2 - 20, (plan.x0 + plan.x1) / 2 + 20, (plan.y0 + plan.y1) / 2 + 20]];
   const entries = tree.processes.filter(p => rooms[p.entry]).map(p => square(rooms[p.entry], RW));
   const tiled = promises.map(t => square(rooms[t.part], RW));
   const base = [...Object.values(rooms).map(r => square({ x: r.x + 16, y: r.y + 16 }, RW - 32)), ...Object.values(cubes).map(c => square(c, CW)), ...machines.map(m => [m.x - 15, m.y - 15, m.x + 15, m.y + 15])];
   const ext = { slab: plan, parts: plan, processes: extent(entries.length ? entries : middle, 10), promises: extent(tiled.length ? tiled : middle, 8), foundation: extent(base.length ? base : middle, 10) };
-  return { crates, rooms, cubes, machines, libpipes, pipes, promises, ghosts, ext, cx: (plan.x0 + plan.x1) / 2, cy: (plan.y0 + plan.y1) / 2, order, unreached: [...unreached], crossed: Object.values(crossed), blocks: crates.length > 1 && order.length + unreached.size > MOST_ROOMS };
+  return { crates, rooms, cubes, machines, libpipes, pipes, promises, ghosts, ext, cx: (plan.x0 + plan.x1) / 2, cy: (plan.y0 + plan.y1) / 2, order, unreached: [...unreached], crossed: Object.values(crossed), blocks, outside };
 }
 
 // --- Projection: true isometric, rotation in quarter turns about the floor's center ---
@@ -414,7 +418,7 @@ function miniature(layer, fn) {
 function isoBuild() {
   const svg = $('isosvg'); if (!svg || !D) return;
   ISO.L = isoLayout(); const L = ISO.L, G = gap(), PHT = pillarH();
-  Object.assign(ISO, { els: {}, kinds: {}, floorOf: {}, skel: {}, sil: {}, mini: {}, mid: null, midIn: false, inIn: false, detail: {}, lvl: '', stale: new Set(), marks: { lit: new Set(), hl: new Set(), sel: null }, steps: {}, insideFor: null, bb: [Infinity, Infinity, -Infinity, -Infinity], measuring: true });
+  Object.assign(ISO, { els: {}, kinds: {}, floorOf: {}, skel: {}, sil: {}, mini: {}, mid: null, midIn: false, inIn: false, detail: null, opened: {}, lvl: '', stale: new Set(), marks: { lit: new Set(), hl: new Set(), sel: null }, steps: {}, insideFor: null, bb: [Infinity, Infinity, -Infinity, -Infinity], measuring: true });
   const world = $('isoworld'); world.replaceChildren();
   const floorEls = {}, slots = {};
   const fl = (name) => { const g = sv('g', { 'data-floor': name }); world.append(g); floorEls[name] = g; ISO.floorNow = name; return g; };
@@ -424,17 +428,8 @@ function isoBuild() {
   const fnd = fl('foundation'), baseZ = floorZ('foundation');
   plate(fnd, 'foundation', L.ext.foundation, baseZ, 0);
   const statusFact = {}; for (const f of D.signals.facts) if (f.kind === 'status' && f.subject) statusFact[f.subject] = f.id;
-  const pil = [...L.order, ...L.unreached].map(fn => { const b = boxOf(fn); return { fn, x: b.x + b.s / 2 - 5, y: b.y + b.s / 2 - 5 }; });
-  pil.sort((a, b) => depthOf(a.x, a.y) - depthOf(b.x, b.y));
-  // What far zoom leaves out in a large project: built once, and in the document from the middle level on.
-  const detail = (parent, name) => { slot(parent, name); return ISO.detail[name] = sv('g'); };
-  const pillars = detail(fnd, 'pillars');
-  for (const p of pil) {
-    const st = statusOf(p.fn);
-    const g = isoEl(pillars, 'pillar:' + p.fn, 'pillar', { class: 'pillar st-' + st, 'aria-label': 'proof of ' + titleOf('pillar:' + p.fn), 'data-fact': statusFact[FUNS[p.fn].item] || '' });
-    if (st === 'failed') { boxShape(g, p.x, p.y, -SLAB - PHT * 0.45, 10, 10, PHT * 0.45); boxShape(g, p.x + 2, p.y + 2, baseZ, 10, 10, PHT * 0.42); }
-    else boxShape(g, p.x, p.y, baseZ, 10, 10, PHT);
-  }
+  ISO.statusFact = statusFact;
+  slot(fnd, 'pillars');
   slot(fnd, 'libpipes');
   for (const m of L.machines.slice().sort((a, b) => depthOf(a.x, a.y) - depthOf(b.x, b.y))) {
     const g = isoEl(fnd, 'machine:' + m.name, 'machine', { class: 'machine ' + m.origin + ' st-' + leafStatus(m), 'aria-label': titleOf('machine:' + m.name) });
@@ -450,25 +445,22 @@ function isoBuild() {
   // Parts: the floor plate, crate and module zones, pipes and ghosts, rooms with their skeletons.
   const parts = fl('parts');
   plate(parts, 'parts', L.ext.parts, G, 0);
-  const zones = detail(parts, 'zones');
-  for (const c of L.crates) boxShape(isoEl(zones, 'crate:' + c.name, 'crate', { class: 'zone crate', 'aria-label': 'crate ' + c.name }), c.x, c.y, G, c.w, c.d, 0);
+  slot(parts, 'zones');
   if (L.blocks) {
     slot(parts, 'blocks'); ISO.blocks = sv('g'); const at = {}; for (const c of L.crates) at[c.name] = c;
     let d = {}; for (const x of L.crossed) { const a = at[x.from], b = at[x.to], ax = a.x + a.w / 2, ay = a.y + a.d / 2, bx = b.x + b.w / 2, by = b.y + b.d / 2; d[x.key] = pathOf([P(ax, ay, G + 1), P(bx, ay, G + 1), P(bx, by, G + 1)]); }
     for (const x of L.crossed) { const e = sv('path', { class: 'pipe', d: d[x.key], 'data-iso-kind': 'crossing', 'data-pipe': x.key }); ISO.blocks.append(e); reg('crossing:' + x.key, 'crossing', e); }
     for (const c of L.crates.slice().sort((p, q) => depthOf(p.x + p.w / 2, p.y + p.d / 2) - depthOf(q.x + q.w / 2, q.y + q.d / 2)))
       boxShape(isoEl(ISO.blocks, 'block:' + c.name, 'block', { class: 'room block st-' + crateStatus(c.name), 'aria-label': titleOf('block:' + c.name) }), c.x + 4, c.y + 4, G, c.w - 8, c.d - 8, RH);
+    // Code outside the project that its functions call: a box (a crate) or a drum (a library crate), outlined by its status.
+    for (const o of L.outside) for (const from of o.from) { const a = at[from]; if (!a) continue; const ax = a.x + a.w / 2, ay = a.y + a.d / 2, bx = o.x + o.w / 2, by = o.y + o.d / 2;
+      const e = sv('path', { class: 'pipe outpipe', d: pathOf([P(ax, ay, G + 1), P(bx, ay, G + 1), P(bx, by, G + 1)]), 'data-iso-kind': 'outpipe', 'data-pipe': from + '>' + o.crate }); ISO.blocks.append(e); reg('outpipe:' + from + '>' + o.crate, 'outpipe', e); }
+    for (const o of L.outside) { ISO.kinds['outside:' + o.crate] = 'outside';
+      const g = isoEl(ISO.blocks, 'outside:' + o.crate, 'outside', { class: 'machine outside ' + o.origin + ' st-' + leafStatus(o), 'aria-label': titleOf('outside:' + o.crate), 'data-fact': o.status });
+      if (o.origin === 'library') drumShape(g, o.x + o.w / 2, o.y + o.d / 2, G, o.w * 0.4, RH); else boxShape(g, o.x + 4, o.y + 4, G, o.w - 8, o.d - 8, RH); }
   }
   slot(parts, 'modules'); slot(parts, 'pipes'); slot(parts, 'ghosts');
-  const rooms = detail(parts, 'rooms');
-  const placed = [...L.order.map(fn => [fn, 'room']), ...L.unreached.map(fn => [fn, 'cube'])].map(([fn, kind]) => ({ fn, kind, b: boxOf(fn) }));
-  placed.sort((p, q) => depthOf(p.b.x + p.b.s / 2, p.b.y + p.b.s / 2) - depthOf(q.b.x + q.b.s / 2, q.b.y + q.b.s / 2));
-  for (const { fn, kind, b } of placed) {
-    const g = isoEl(rooms, fn, kind, { class: kind + ' st-' + statusOf(fn), 'aria-label': 'function ' + FUNS[fn].name + (kind === 'cube' ? ', reached by no process' : ', status ' + (FUNS[fn].status || 'not-run')) });
-    boxShape(g, b.x, b.y, b.z, b.s, b.s, b.h);
-  }
-  const sils = sv('g'); rooms.append(sils);
-  for (const { fn } of placed) silhouette(sils, fn);
+  slot(parts, 'rooms');
   slot(parts, 'minis');
   const inside = sv('g', { id: 'isoinside' }); parts.append(inside);
   // Processes: a prism above each entry room's far corner, and the shaft down to it.
@@ -477,38 +469,100 @@ function isoBuild() {
   const shaftLayer = fl('shaft'); procs.after(shaftLayer);
   ISO.floorNow = 'processes';
   const prismFloor = sv('g', { 'data-floor': 'prisms' }); world.append(prismFloor); floorEls.prisms = prismFloor;
-  const shafts = detail(shaftLayer, 'shafts'), prisms = detail(prismFloor, 'prisms');
-  for (const p of D.insights.tree.processes) {
-    const at = processAt(p); if (!at) continue;
-    const top = L.ext.promises, up = L.promises.some(t => t.part === p.entry) ? 3 * G : 2 * G;
-    const sh = sv('path', { class: 'shaft', d: pathOf([P(at[0], at[1], up), P(at[0], at[1], G + RH)]), 'data-iso-kind': 'shaft', 'data-proc': p.id });
-    shafts.append(sh); reg('shaft:' + p.id, 'shaft', sh);
-    prismShape(isoEl(prisms, 'process:' + p.id, 'process', { class: 'process st-' + statusOf(p.entry), 'aria-label': 'process ' + FUNS[p.entry].name }), at[0], at[1], 2 * G, 15, 14);
-  }
+  slot(shaftLayer, 'shafts'); slot(prismFloor, 'prisms');
   // Promises: what the entry points guarantee, as tiles above them.
   const prom = fl('promises');
   plate(prom, 'promises', L.ext.promises, 3 * G, 0);
-  const tiles = detail(prom, 'tiles');
-  for (const t of L.promises) { const at = tileAt(t);
-    boxShape(isoEl(tiles, 'promise:' + t.id, 'promise', { class: 'promise', 'aria-label': 'promise of ' + FUNS[t.part].name + ': ' + FEATURES[t.id].text }), at.x, at.y, at.z, RW - 4, 11, 3); }
-  // The keys of what the middle level adds, so that selection and Tab know them before they are drawn.
+  slot(prom, 'tiles');
+  // The keys of what is drawn later, so that selection and Tab know them before that.
+  for (const c of L.crates) ISO.kinds['crate:' + c.name] = 'crate';
+  for (const fn of [...L.order, ...L.unreached]) { ISO.kinds[fn] = L.rooms[fn] ? 'room' : 'cube'; ISO.kinds['pillar:' + fn] = 'pillar'; }
+  for (const p of D.insights.tree.processes) if (L.rooms[p.entry]) { ISO.kinds['process:' + p.id] = 'process'; ISO.kinds['shaft:' + p.id] = 'shaft'; }
+  for (const t of L.promises) ISO.kinds['promise:' + t.id] = 'promise';
   for (const c of L.crates) for (const m of c.mods) { ISO.kinds['module:' + c.name + ':' + m.name] = 'module'; }
   for (const gh of L.ghosts) ISO.kinds['ghost:' + gh.fact] = 'ghost';
   for (const p of L.pipes) ISO.kinds['pipe:' + p.key] = 'pipe';
   for (const p of L.libpipes) ISO.kinds['libpipe:' + p.key] = 'libpipe';
   ISO.floorEls = floorEls; ISO.slots = slots;
-  if (!L.blocks) detailOn(true); else slots.blocks.append(ISO.blocks);
+  if (!L.blocks) { ISO.detail = buildDetail(null); detailOn(true); }
+  else { slots.blocks.append(ISO.blocks); if (!L.crates.some(c => c.name === ISO.open)) ISO.open = crateOf(selKey()) || L.crates[0].name; }
   isoStoryOrder();
   ISO.measuring = false; ISO.ready = true;
   applyFloors();
 }
-// The middle level's own elements: built the first time they are needed, out of the document at far zoom.
-function buildMid() {
-  const L = ISO.L, G = gap(), baseZ = floorZ('foundation'), mid = ISO.mid = { modules: sv('g'), pipes: sv('g'), ghosts: sv('g'), minis: sv('g'), libpipes: sv('g') };
+// Whether a function's room can be in the picture: in a workspace drawn as blocks, only the open crate has rooms.
+function inCrate(fn, only) { return !only || FUNS[fn].crate === only; }
+function openFns() { const L = ISO.L; if (!L.blocks) return [...L.order, ...L.unreached]; if (!ISO.midIn) return []; if (ISO.fnsFor !== ISO.open || ISO.fnsL !== L) { ISO.fnsFor = ISO.open; ISO.fnsL = L; ISO.fns = [...L.order, ...L.unreached].filter(fn => FUNS[fn].crate === ISO.open); } return ISO.fns; }
+// The rooms with their silhouettes, the pillars under them, and the processes and promises above them: of the whole
+// project, or of one crate of a workspace.
+function buildDetail(only) {
+  const L = ISO.L, G = gap(), baseZ = floorZ('foundation'), PHT = pillarH(), out = { pillars: sv('g'), zones: sv('g'), rooms: sv('g'), shafts: sv('g'), prisms: sv('g'), tiles: sv('g') };
+  const fns = [...L.order.map(fn => [fn, 'room']), ...L.unreached.map(fn => [fn, 'cube'])].filter(([fn]) => inCrate(fn, only));
+  ISO.floorNow = 'foundation';
+  const pil = fns.map(([fn]) => { const b = boxOf(fn); return { fn, x: b.x + b.s / 2 - 5, y: b.y + b.s / 2 - 5 }; });
+  pil.sort((a, b) => depthOf(a.x, a.y) - depthOf(b.x, b.y));
+  for (const p of pil) {
+    const st = statusOf(p.fn);
+    const g = isoEl(out.pillars, 'pillar:' + p.fn, 'pillar', { class: 'pillar st-' + st, 'aria-label': 'proof of ' + titleOf('pillar:' + p.fn), 'data-fact': ISO.statusFact[FUNS[p.fn].item] || '' });
+    if (st === 'failed') { boxShape(g, p.x, p.y, -SLAB - PHT * 0.45, 10, 10, PHT * 0.45); boxShape(g, p.x + 2, p.y + 2, baseZ, 10, 10, PHT * 0.42); }
+    else boxShape(g, p.x, p.y, baseZ, 10, 10, PHT);
+  }
   ISO.floorNow = 'parts';
-  for (const c of L.crates) for (const m of c.mods) boxShape(isoEl(mid.modules, 'module:' + c.name + ':' + m.name, 'module', { class: 'zone', 'aria-label': 'module ' + m.name }), m.x, m.y, G, m.w, m.d, 0);
+  for (const c of L.crates) if (!only || c.name === only) boxShape(isoEl(out.zones, 'crate:' + c.name, 'crate', { class: 'zone crate', 'aria-label': 'crate ' + c.name }), c.x, c.y, G, c.w, c.d, 0);
+  const placed = fns.map(([fn, kind]) => ({ fn, kind, b: boxOf(fn) }));
+  placed.sort((p, q) => depthOf(p.b.x + p.b.s / 2, p.b.y + p.b.s / 2) - depthOf(q.b.x + q.b.s / 2, q.b.y + q.b.s / 2));
+  for (const { fn, kind, b } of placed) {
+    const g = isoEl(out.rooms, fn, kind, { class: kind + ' st-' + statusOf(fn), 'aria-label': 'function ' + FUNS[fn].name + (kind === 'cube' ? ', reached by no process' : ', status ' + (FUNS[fn].status || 'not-run')) });
+    boxShape(g, b.x, b.y, b.z, b.s, b.s, b.h);
+  }
+  const sils = sv('g'); out.rooms.append(sils);
+  for (const { fn } of placed) silhouette(sils, fn);
+  ISO.floorNow = 'processes';
+  for (const p of D.insights.tree.processes) {
+    const at = inCrate(p.entry, only) && processAt(p); if (!at) continue;
+    const up = L.promises.some(t => t.part === p.entry) ? 3 * G : 2 * G;
+    const sh = sv('path', { class: 'shaft', d: pathOf([P(at[0], at[1], up), P(at[0], at[1], G + RH)]), 'data-iso-kind': 'shaft', 'data-proc': p.id });
+    out.shafts.append(sh); reg('shaft:' + p.id, 'shaft', sh);
+    prismShape(isoEl(out.prisms, 'process:' + p.id, 'process', { class: 'process st-' + statusOf(p.entry), 'aria-label': 'process ' + FUNS[p.entry].name }), at[0], at[1], 2 * G, 15, 14);
+  }
+  ISO.floorNow = 'promises';
+  for (const t of L.promises) if (inCrate(t.part, only)) { const at = tileAt(t);
+    boxShape(isoEl(out.tiles, 'promise:' + t.id, 'promise', { class: 'promise', 'aria-label': 'promise of ' + FUNS[t.part].name + ': ' + FEATURES[t.id].text }), at.x, at.y, at.z, RW - 4, 11, 3); }
+  return out;
+}
+// The crate that an element belongs to, when it is one of the workspace's.
+function crateOf(key) {
+  if (!key) return null; const L = ISO.L, id = key.slice(key.indexOf(':') + 1); let name = null;
+  if (FUNS[key]) name = FUNS[key].crate;
+  else if (/^(crate|block):/.test(key)) name = id;
+  else if (key.startsWith('process:')) name = PROCS[id] && FUNS[PROCS[id].entry].crate;
+  else if (key.startsWith('ghost:')) { const g = L.ghosts.find(x => x.fact === id); name = g && FUNS[g.fn].crate; }
+  else if (key.startsWith('machine:')) { const m = L.machines.find(x => x.name === id); name = m && FUNS[m.from] && FUNS[m.from].crate; }
+  else if (key.startsWith('promise:')) name = FEATURES[id] && FUNS[FEATURES[id].part] && FUNS[FEATURES[id].part].crate;
+  else if (FUNS[key.split(':')[0]]) name = FUNS[key.split(':')[0]].crate;
+  return name && L.crates.some(c => c.name === name) ? name : null;
+}
+function crateAt(sx, sy) {
+  // The crate whose ground is under a point of the screen, on the parts floor.
+  const x = (sx - ISO.tx) / ISO.k, y = (sy - ISO.ty) / ISO.k, z = gap();
+  for (const c of ISO.L.crates) { const q = [[c.x, c.y], [c.x + c.w, c.y], [c.x + c.w, c.y + c.d], [c.x, c.y + c.d]].map(p => P(p[0], p[1], z)); let side = 0, inside = true;
+    for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4], t = Math.sign((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])); if (t && side && t !== side) inside = false; side = side || t; }
+    if (inside) return c.name; }
+  return null;
+}
+// A workspace's one open crate: its rooms stand in place of its block, from the middle level on.
+function openCrate(name) {
+  if (!ISO.L.blocks || !name || ISO.open === name) return false;
+  const shown = ISO.midIn; if (shown) midOn(false); ISO.open = name; if (shown) midOn(true); return true;
+}
+// The middle level's own elements: built the first time they are needed, out of the document at far zoom.
+function buildMid(only) {
+  const L = ISO.L, G = gap(), baseZ = floorZ('foundation'), mid = { modules: sv('g'), pipes: sv('g'), ghosts: sv('g'), minis: sv('g'), libpipes: sv('g') };
+  ISO.floorNow = 'parts';
+  for (const c of L.crates) if (!only || c.name === only) for (const m of c.mods) boxShape(isoEl(mid.modules, 'module:' + c.name + ':' + m.name, 'module', { class: 'zone', 'aria-label': 'module ' + m.name }), m.x, m.y, G, m.w, m.d, 0);
   // Pipes run on the floor, from wall to wall: along one side of the plan, then the other.
   for (const p of L.pipes) {
+    if (!inCrate(p.from, only) || !inCrate(p.to, only)) continue;
     const a = boxOf(p.from), b = boxOf(p.to), ax = a.x + a.s / 2, ay = a.y + a.s / 2, bx = b.x + b.s / 2, by = b.y + b.s / 2; let d;
     if (p.from === p.to) { const [x, y] = P(...farCorner(a.x, a.y, a.s, 0), a.z + a.h); d = `M${n1(x - 8)},${n1(y - 1)} a8,5 0 1 1 16,0`; }
     else {
@@ -516,26 +570,35 @@ function buildMid() {
       const line = Math.abs(bx - ax) < 1 ? [[ax, ay + oy * ea, za], [bx, by - oy * eb, zb]] : Math.abs(by - ay) < 1 ? [[ax + ox * ea, ay, za], [bx - ox * eb, by, zb]] : [[ax + ox * ea, ay, za], [bx, ay, za], [bx, by - oy * eb, zb]];
       d = pathOf(line.map(q => P(q[0], q[1], q[2])));
     }
-    const el = sv('path', { class: 'pipe', d, 'data-iso-kind': 'pipe', 'data-pipe': p.key, 'marker-end': 'url(#isoarr)' });
+    const el = sv('path', { class: p.after ? 'pipe after' : 'pipe', d, 'data-iso-kind': 'pipe', 'data-pipe': p.key, 'marker-end': 'url(#isoarr)' });
     mid.pipes.append(el); reg('pipe:' + p.key, 'pipe', el);
   }
   // Ghosts hover outside the two walls that face away, level with the room's top, so they never cover its skeleton.
   for (const gh of L.ghosts) {
+    if (!inCrate(gh.fn, only)) continue;
     const p = ghostAt(gh), g = { append(x) { this.d = (this.d || '') + (x.getAttribute('class') === 'wire' ? x.getAttribute('d') : ''); } };
     boxShape(g, p[0], p[1], p[2], 8, 8, 8);
     const el = sv('path', { class: 'ghost', d: g.d, 'data-k': 'ghost:' + gh.fact, 'data-iso-kind': 'ghost', tabindex: '-1', role: 'button', 'aria-label': (gh.kind === 'ambiguous' ? 'ambiguous call in ' : 'opaque step in ') + FUNS[gh.fn].name, 'data-fact': gh.fact });
     mid.ghosts.append(el); reg('ghost:' + gh.fact, 'ghost', el);
   }
-  for (const fn of [...L.order, ...L.unreached]) miniature(mid.minis, fn);
+  // Where the open crate's rooms call into another crate, or are called from one: a line between the room and that crate's block.
+  if (only) { const at = {}, seen = new Set(); for (const c of L.crates) at[c.name] = c;
+    for (const p of L.pipes) { const out = FUNS[p.from].crate === only, into = FUNS[p.to].crate === only; if (out === into) continue;
+      const fn = out ? p.from : p.to, c = at[FUNS[out ? p.to : p.from].crate], key = out ? fn + '>' + c.name : c.name + '>' + fn; if (seen.has(key)) continue; seen.add(key);
+      const b = boxOf(fn), x = b.x + b.s / 2, y = b.y + b.s / 2, cx = c.x + c.w / 2, cy = c.y + c.d / 2, z = b.z + 1, line = [[x, y], [cx, y], [cx, cy]].map(q => P(q[0], q[1], z));
+      const el = sv('path', { class: 'pipe way', d: pathOf(out ? line : line.reverse()), 'data-iso-kind': 'way', 'data-pipe': key }); mid.pipes.append(el); ISO.kinds['way:' + key] = 'way'; reg('way:' + key, 'way', el); } }
+  for (const fn of [...L.order, ...L.unreached]) if (inCrate(fn, only)) miniature(mid.minis, fn);
   ISO.floorNow = 'foundation';
   const machineOf = {}; for (const m of L.machines) machineOf[m.name] = m;
   for (const p of L.libpipes) {
+    if (!inCrate(p.from, only)) continue;
     const b = boxOf(p.from), m = machineOf[p.name], x = b.x + b.s / 2 + 9, y = b.y + b.s / 2 + 9;
     const el = sv('path', { class: 'libpipe', d: pathOf([P(x, y, b.z), P(x, y, baseZ + 8), P(m.x, y, baseZ + 8), P(m.x, m.y - 14, baseZ + 8)]), 'data-iso-kind': 'libpipe', 'data-pipe': p.key });
     mid.libpipes.append(el); reg('libpipe:' + p.key, 'libpipe', el);
   }
-  for (const k of [...ISO.marks.lit, ...ISO.marks.hl, ISO.marks.sel]) if (k) paintMarks(k);
+  return mid;
 }
+function repaint() { for (const k of [...ISO.marks.lit, ...ISO.marks.hl, ISO.marks.sel]) if (k) paintMarks(k); }
 function ghostAt(gh) {
   const b = boxOf(gh.fn), n = Math.floor((b.s + 2) / 11), layer = Math.floor(gh.i / (2 * n)), i = gh.i % (2 * n), far = farCorner(b.x, b.y, b.s, 0);
   const sx = far[0] === b.x ? 1 : -1, sy = far[1] === b.y ? 1 : -1, along = 2 + (i >> 1) * 11, off = 4;
@@ -546,15 +609,17 @@ function ghostAt(gh) {
 }
 function detailOn(on) {
   if (ISO.inIn === on) return; ISO.inIn = on;
-  for (const [name, g] of Object.entries(ISO.detail)) if (on) ISO.slots[name].append(g); else g.remove();
-  if (ISO.L.blocks) { if (on) ISO.blocks.remove(); else ISO.slots.blocks.append(ISO.blocks); }
+  for (const [name, g] of Object.entries(ISO.detail || {})) if (on) ISO.slots[name].append(g); else g.remove();
 }
 function midOn(on) {
-  if (ISO.L.blocks) detailOn(on);
-  if (on && !ISO.mid) buildMid();
-  if (ISO.midIn === on) return;
+  const blocks = ISO.L.blocks; if (ISO.midIn === on) return;
+  let fresh = false;
+  if (on && blocks) { let c = ISO.opened[ISO.open]; if (!c) { c = ISO.opened[ISO.open] = { detail: buildDetail(ISO.open), mid: buildMid(ISO.open) }; fresh = true; } ISO.detail = c.detail; ISO.mid = c.mid; }
+  else if (on && !ISO.mid) { ISO.mid = buildMid(null); fresh = true; }
+  if (blocks) { detailOn(on); const b = ISO.els['block:' + ISO.open]; if (b) b.style.display = on ? 'none' : ''; }
   ISO.midIn = on;
   for (const [name, g] of Object.entries(ISO.mid || {})) if (on) ISO.slots[name].append(g); else g.remove();
+  if (fresh) repaint();
 }
 
 // Keyboard order follows the story: the system, its promises, then each process and its parts in call order.
@@ -566,7 +631,7 @@ function isoStoryOrder() {
   const partStuff = (fn) => { add(fn); (ghosts[fn] || []).forEach(add); add('pillar:' + fn); (machines[fn] || []).forEach(add); };
   for (const p of D.insights.tree.processes) { add('process:' + p.id); p.parts.forEach(partStuff); }
   [...L.order, ...L.unreached].forEach(partStuff);
-  for (const [k, kind] of Object.entries(ISO.kinds)) if (!['pipe', 'libpipe', 'shaft', 'crossing'].includes(kind)) set.add(k);
+  for (const [k, kind] of Object.entries(ISO.kinds)) if (!['pipe', 'libpipe', 'shaft', 'crossing', 'outpipe', 'way'].includes(kind)) set.add(k);
   ISO.list = [...set];
 }
 // What Tab walks now: the elements in the document, the selected room followed by its steps and its notes.
@@ -587,15 +652,16 @@ function isoFit() {
   if (!ISO.ready) return; isoSize();
   const [x0, y0, x1, y1] = ISO.bb, mx = 20, top = 24, bottom = 18;
   const k = Math.min((ISO.W - 2 * mx) / (x1 - x0), (ISO.H - top - bottom) / (y1 - y0));
-  ISO.kFit = k; ISO.k = k; ISO.tx = ISO.W / 2 - (x0 + x1) / 2 * k; ISO.ty = top + (ISO.H - top - bottom) / 2 - (y0 + y1) / 2 * k;
+  ISO.kFit = k; ISO.k = k; if (ISO.L.blocks) ISO.midAt = Math.max(1.05, Math.min(MIDDLE_AT, ...ISO.L.crates.map(c => frameOpen(c.name)[0] / k * 0.98))); ISO.tx = ISO.W / 2 - (x0 + x1) / 2 * k; ISO.ty = top + (ISO.H - top - bottom) / 2 - (y0 + y1) / 2 * k;
   isoCamera(true);
 }
-function isoLevel() { const rel = ISO.k / ISO.kFit; return { name: rel >= NEAR_AT && RW * ISO.k >= NEAR_ROOM ? 'near' : rel >= MIDDLE_AT ? 'middle' : 'far' }; }
+function isoLevel() { const rel = ISO.k / ISO.kFit; return { name: rel >= NEAR_AT && RW * ISO.k >= NEAR_ROOM ? 'near' : rel >= (ISO.L.blocks ? ISO.midAt : MIDDLE_AT) ? 'middle' : 'far' }; }
 // Go to a level's default view: the whole building, or the selection at the middle or near scale, clear of the notes.
 function isoGo(level) {
   if (!ISO.ready) return; if (level === 'far') return isoFit();
   isoSize(); const key = selKey() || 'SYS', f = footOf(key); if (!f) return;
   const nearK = Math.min((ISO.W - 56) / (2 * RW * C30), ISO.H * 0.6 / (RW + RH));
+  if (level === 'middle' && ISO.L.blocks) { openCrate(crateOf(key)); const [k, x, y, c] = frameOpen(ISO.open); ISO.k = Math.max(k, ISO.kFit * ISO.midAt * 1.001); ISO.tx = x - c[0] * ISO.k; ISO.ty = y - c[1] * ISO.k; return isoCamera(true); }
   if (level === 'middle') { [ISO.k, ISO.tx, ISO.ty] = frameMiddle(key); return isoCamera(true); }
   ISO.k = Math.max(nearK, NEAR_ROOM / RW + 0.01, ISO.kFit * (NEAR_AT + 0.01));
   ISO.tx = ISO.W / 2 - f.c[0] * ISO.k; ISO.ty = ISO.H * 0.62 - f.c[1] * ISO.k;
@@ -618,6 +684,11 @@ function pathRooms(key) {
     for (const e of proc.edges) if (e.from === key) out.add(e.to);
   }
   return [...out].filter(fn => boxOf(fn));
+}
+// A workspace's middle view: the open crate as large as the pane allows beside the notes, still at the middle level.
+function frameOpen(name) {
+  const f = footOf('crate:' + name), free = ISO.W - noteW() - 14, top = 40, h = ISO.H - top - 60;
+  const k = Math.min((free - 40) / (2 * f.rx), h / (2 * f.ry + RH), 2.5); return [Math.max(k, ISO.kFit * 1.06), free / 2, top + h / 2, f.c];
 }
 // The middle level's default view. Of a fixed grid of places at three scales, the first best one: no room of the selected
 // path is cut by the pane's edge; as few of them as possible are outside or under the notes; the parts floor's name is in
@@ -657,9 +728,13 @@ function isoCamera(force) {
     isoReticle(); clearTimeout(ISO.timer); ISO.timer = setTimeout(isoPlace, 120);
   } else isoPlace();
 }
-function zoomAt(f, sx, sy) {
+function zoomAt(f, sx, sy, aimed) {
+  const from = isoLevel().name;
   const k = Math.max(ISO.kFit * 0.4, Math.min(Math.max(ISO.kFit * 40, 14), ISO.k * f));
-  ISO.tx = sx - (sx - ISO.tx) * (k / ISO.k); ISO.ty = sy - (sy - ISO.ty) * (k / ISO.k); ISO.k = k; isoCamera();
+  ISO.tx = sx - (sx - ISO.tx) * (k / ISO.k); ISO.ty = sy - (sy - ISO.ty) * (k / ISO.k); ISO.k = k;
+  // Zooming into a crate's block opens that crate.
+  if (aimed && ISO.L.blocks && from === 'far' && isoLevel().name !== 'far') openCrate(crateAt(sx, sy));
+  isoCamera();
 }
 function placeMarker() { const t = ISO.markerAt, m = $('isomarker'); if (!t || !m) return; const [x, y] = toScreen(t); m.style.transform = `translate(${n1(x)}px,${n1(y - 10)}px)`; }
 function toScreen(p) { return [p[0] * ISO.k + ISO.tx, p[1] * ISO.k + ISO.ty]; }
@@ -673,6 +748,7 @@ function footOf(key) {
   if (key === 'SYS') { const e = L.ext.slab; return { c: P((e.x0 + e.x1) / 2, (e.y0 + e.y1) / 2, 0), rx: 14, ry: 8 }; }
   if (key.startsWith('process:')) { const p = D.insights.tree.processes.find(x => x.id === id), at = p && processAt(p); return at && { c: P(at[0], at[1], 2 * G + 7), rx: 19, ry: 17 }; }
   if (key.startsWith('block:')) { const c = L.crates.find(x => x.name === id); return c && box(c.x + 4, c.y + 4, G, c.w - 8, c.d - 8, RH); }
+  if (key.startsWith('outside:')) { const o = L.outside.find(x => x.crate === id); return o && box(o.x + 4, o.y + 4, G, o.w - 8, o.d - 8, RH); }
   if (key.startsWith('crate:')) { const c = L.crates.find(x => x.name === id); return c && { ...box(c.x, c.y, G, c.w, c.d, 0), wide: true }; }
   if (key.startsWith('module:')) { for (const c of L.crates) for (const m of c.mods) if (id === c.name + ':' + m.name) return { ...box(m.x, m.y, G, m.w, m.d, 0), wide: true }; return null; }
   if (key.startsWith('floor:')) { const e = L.ext[id]; return e && { ...box(e.x0, e.y0, floorZ(id), e.x1 - e.x0, e.y1 - e.y0, 0), wide: true }; }
@@ -706,7 +782,8 @@ function isoMarks() {
     if (ISO.litFor !== proc.id || ISO.litL !== L) {
       const s = ISO.litSet = new Set(['process:' + proc.id, 'shaft:' + proc.id]), parts = new Set(proc.parts); ISO.litFor = proc.id; ISO.litL = L;
       for (const f of proc.parts) { s.add(f); s.add('pillar:' + f); if (L.blocks) s.add('block:' + FUNS[f].crate); }
-      for (const e of proc.edges || []) { s.add('pipe:' + e.from + '>' + e.to); if (L.blocks && FUNS[e.from] && FUNS[e.to]) s.add('crossing:' + FUNS[e.from].crate + '>' + FUNS[e.to].crate); }
+      for (const e of proc.edges || []) { s.add('pipe:' + e.from + '>' + e.to); if (L.blocks && FUNS[e.from] && FUNS[e.to]) { const a = FUNS[e.from].crate, b = FUNS[e.to].crate; s.add('crossing:' + a + '>' + b); s.add('way:' + e.from + '>' + b); s.add('way:' + a + '>' + e.to); } }
+      for (const o of L.outside) for (const f of o.callers || []) if (parts.has(f)) { s.add('outside:' + o.crate); s.add('outpipe:' + FUNS[f].crate + '>' + o.crate); }
       for (const l of proc.leaves || []) { s.add('machine:' + l.name); s.add('libpipe:' + l.from + '>' + l.name); }
       for (const t of L.promises) if (t.part === proc.entry) s.add('promise:' + t.id);
       for (const gh of L.ghosts) if (parts.has(gh.fn)) s.add('ghost:' + gh.fact);
@@ -740,6 +817,9 @@ function isoSelect() {
   if (!target) { let key = sel; if (state.unit) for (const n of UNITS[state.unit].nodes || []) if (footOf(n)) key = n;
     const f = footOf(key || 'SYS'); target = f && [f.c[0] - (f.wide ? 0 : f.rx), f.c[1] - (f.wide ? 0 : f.ry * 0.25)]; }
   ISO.markerAt = target;
+  // A workspace opens the crate of what is selected: the step or element that the story is at, else the selection.
+  if (ISO.L.blocks) { const u = state.unit && UNITS[state.unit], at = [...hl.steps][0] || (u && (u.nodes || []).filter(n => crateOf(n)).pop()) || sel, now = crateOf(at) || crateOf(sel);
+    if (ISO.openFor !== at) { ISO.openFor = at; if (openCrate(now) && ISO.lvl === 'middle') { const [k, x, y, c] = frameOpen(now); ISO.k = Math.max(k, ISO.kFit * ISO.midAt * 1.001); ISO.tx = x - c[0] * ISO.k; ISO.ty = y - c[1] * ISO.k; isoCamera(true); } } }
   isoInside(); isoNotes();
   isoPlace();
   $('isomarker').classList.add('move'); placeMarker();
@@ -755,7 +835,7 @@ function isoKeyOf(node) {
 }
 // Near: the selected function's full skeleton, in the places its miniature has; its text is in the overlay.
 function isoInside() {
-  const box = $('isoinside'), fn = state.fn, near = ISO.lvl === 'near' && fn, sk = near ? skeleton(fn) : null, hl = highlighted();
+  const box = $('isoinside'), fn = state.fn, near = ISO.lvl === 'near' && fn && (!ISO.L.blocks || FUNS[fn].crate === ISO.open), sk = near ? skeleton(fn) : null, hl = highlighted();
   const key = sk ? fn + '|' + [...hl.steps].join() : '';
   if (ISO.insideFor === key) return;
   ISO.insideFor = key;
@@ -871,23 +951,24 @@ function isoLabels() {
   const r = ISO.ring;
   if (sel && r) { const name = FUNS[sel] ? FUNS[sel].name : sel === 'SYS' ? D.project.title : sel.startsWith('ghost:') ? (FACTS[sel.slice(6)] || {}).text : sel.startsWith('process:') ? 'process ' + FUNS[PROCS[sel.slice(8)].entry].name : sel.startsWith('promise:') ? promiseWords(FEATURES[sel.slice(8)]) : sel.slice(sel.indexOf(':') + 1);
     add(sel, short(name, 34), 1, 'name', [[r.x, r.y - r.ry - 10, 'middle'], [r.x - r.rx * 0.6, r.y - r.ry - 10, 'end'], [r.x, r.y - r.ry - 25, 'middle'], [r.x - r.rx - 12, r.y, 'end'], [r.x, r.y + r.ry + 60, 'middle'], [r.x, 16, 'middle']], name, 20); }
-  const show = (key) => key !== sel && onScreen(key), onFloor = (f) => floorShown(f);
+  const show = (key) => key !== sel && onScreen(key), only = L.blocks ? ISO.open : null, onFloor = (f) => floorShown(f);
   if (near && state.fn && onFloor('parts')) { const sk = skeleton(state.fn); if (sk) for (const s of sk.steps) {
     const [x, y] = toScreen(sk.at[s.id]), u = sk.size * ISO.k, m = markOf(s), words = stepWords(state.fn, s), low = y + u * ((s.calls || []).length ? 2 + 0.6 * Math.floor((s.calls.length - 1) / 4) : 1.1) + 12;
     add(state.fn + ':' + s.id, short(words, 30), m === 'ring' || m === 'diamond' ? 2 : (s.calls || []).length ? 3 : 4, 'steptext', [[x, low, 'middle'], [x, y - u * 1.2 - 6, 'middle'], [x + u * 1.4 + 5, y + 4, 'start'], [x - u * 1.4 - 5, y + 4, 'end']], hoverText(state.fn, s), 15); } }
   if (far && !L.blocks) for (const t of L.promises) { const k = 'promise:' + t.id; if (onFloor('promises') && show(k)) add(k, short(promiseWords(FEATURES[t.id]), 26), 2, 'promise', around(footOf(k), true), FEATURES[t.id].text, 13); }
   if (!far) {
-    if (onFloor('processes')) for (const p of D.insights.tree.processes) { const k = 'process:' + p.id; if (L.rooms[p.entry] && show(k)) add(k, 'process ' + short(FUNS[p.entry].name, 24), 5, lit.has(k) ? 'on' : '', around(footOf(k)), 'process ' + FUNS[p.entry].name, 18); }
-    if (onFloor('parts')) for (const fn of [...L.order, ...L.unreached]) if (show(fn)) add(fn, short(FUNS[fn].name, 26), lit.has(fn) ? 6 : 8, lit.has(fn) ? 'on' : '', around(footOf(fn)), FUNS[fn].name);
+    if (onFloor('processes')) for (const p of D.insights.tree.processes) { const k = 'process:' + p.id; if (inCrate(p.entry, only) && L.rooms[p.entry] && show(k)) add(k, 'process ' + short(FUNS[p.entry].name, 24), 5, lit.has(k) ? 'on' : '', around(footOf(k)), 'process ' + FUNS[p.entry].name, 18); }
+    if (onFloor('parts')) for (const fn of openFns()) if (show(fn)) add(fn, short(FUNS[fn].name, 26), lit.has(fn) ? 6 : 8, lit.has(fn) ? 'on' : '', around(footOf(fn)), FUNS[fn].name);
     if (onFloor('foundation')) for (const m of L.machines) { const k = 'machine:' + m.name; if (show(k)) add(k, short(m.name, 26), lit.has(k) ? 7 : 9, '', around(footOf(k)).reverse(), m.name); }
-    if (!near && onFloor('promises')) for (const t of L.promises) { const k = 'promise:' + t.id; if (show(k)) add(k, short(promiseWords(FEATURES[t.id]), 26), 10, 'promise', around(footOf(k), true), FEATURES[t.id].text, 13); }
+    if (!near && onFloor('promises')) for (const t of L.promises) { const k = 'promise:' + t.id; if (inCrate(t.part, only) && show(k)) add(k, short(promiseWords(FEATURES[t.id]), 26), 10, 'promise', around(footOf(k), true), FEATURES[t.id].text, 13); }
   }
   if (onFloor('parts')) for (const c of L.crates) {
     const zone = (key, text, z) => { if (key === sel) return; const top = toScreen(P(...(z.w ? cornerOf(z) : [0, 0]), G)); add(key, text, 11, 'zl', [[top[0], top[1] - 4, 'middle'], [top[0] + 8, top[1] + 4, 'start'], [top[0] - 8, top[1] + 4, 'end']]); };
-    if (far && L.blocks) { const k = 'block:' + c.name; if (show(k)) add(k, short(crateLabel(c.name), 24), lit.has(k) ? 2 : 3, lit.has(k) ? 'on' : '', around(footOf(k), true), 'crate ' + c.name, 10); continue; }
+    if (L.blocks && (far || c.name !== only)) { const k = 'block:' + c.name; if (show(k)) add(k, short(crateLabel(c.name), 24), lit.has(k) ? 2 : 3, lit.has(k) ? 'on' : '', around(footOf(k), true), 'crate ' + c.name, 10); continue; }
     zone('crate:' + c.name, 'crate ' + short(crateLabel(c.name), 24), c);
     if (!far) for (const m of c.mods) zone('module:' + c.name + ':' + m.name, short(m.name, 28), m);
   }
+  if (L.blocks && onFloor('parts')) for (const o of L.outside) { const k = 'outside:' + o.crate; if (show(k)) add(k, short('outside: ' + (o.origin === 'library' ? o.name : o.crate.split('/').pop()), 28), lit.has(k) ? 2 : 3, lit.has(k) ? 'on' : '', around(footOf(k)).reverse(), titleOf(k), 12); }
   return out.sort((a, b) => a.prio - b.prio || a.n - b.n);
 }
 function cornerOf(z) { const c = [[z.x, z.y], [z.x + z.w, z.y], [z.x + z.w, z.y + z.d], [z.x, z.y + z.d]]; return c.reduce((a, b) => depthOf(b[0], b[1]) < depthOf(a[0], a[1]) - 1e-6 ? b : a); }
@@ -916,11 +997,11 @@ function isoPlace() {
   // Two things a label only avoids: a name beside or under its room must not reach another room (it would read as
   // that room's name), and a step's words should not cover another mark, while there is any other place.
   const feet = [], marks = [];
-  if (ISO.lvl !== 'far') for (const fn of [...ISO.L.order, ...ISO.L.unreached]) { const f = footOf(fn), [x, y] = toScreen(f.c), rx = f.rx * ISO.k, ry = f.ry * ISO.k; if (x + rx > 0 && x - rx < ISO.W && y + ry > 0 && y - ry < ISO.H) feet.push([x - rx, y - ry, x + rx, y + ry, fn]); }
+  if (ISO.lvl !== 'far') for (const fn of openFns()) { const f = footOf(fn), [x, y] = toScreen(f.c), rx = f.rx * ISO.k, ry = f.ry * ISO.k; if (x + rx > 0 && x - rx < ISO.W && y + ry > 0 && y - ry < ISO.H) feet.push([x - rx, y - ry, x + rx, y + ry, fn]); }
   if (ISO.openRoom) { const sk = skeleton(ISO.openRoom), u = sk.size * ISO.k; for (const s of sk.steps) { const [x, y] = toScreen(sk.at[s.id]); marks.push([x - u, y - u * 0.8, x + u, y + u * 0.8]); } }
   const meets = (q, list, own = null) => list.some(t => t[4] !== own && q[0] < t[2] && q[2] > t[0] && q[1] < t[3] && q[3] > t[1]);
   // What a floor's name must never cover: the rooms, cubes and pillars that reach the left margin, and the axes in the corner.
-  const solid = [[8, ISO.H - 54, 62, ISO.H]]; for (const fn of [...ISO.L.order, ...ISO.L.unreached]) for (const key of [fn, 'pillar:' + fn]) { const f = footOf(key), [x, y] = toScreen(f.c), rx = f.rx * ISO.k + 2, ry = f.ry * ISO.k + 2; if (x - rx < 190 && x + rx > 0 && y + ry > 0 && y - ry < ISO.H) solid.push([x - rx, y - ry, x + rx, y + ry]); }
+  const solid = [[8, ISO.H - 54, 62, ISO.H]]; for (const fn of openFns()) for (const key of [fn, 'pillar:' + fn]) { const f = footOf(key), [x, y] = toScreen(f.c), rx = f.rx * ISO.k + 2, ry = f.ry * ISO.k + 2; if (x - rx < 190 && x + rx > 0 && y + ry > 0 && y - ry < ISO.H) solid.push([x - rx, y - ry, x + rx, y + ry]); }
   ISO.hidden = 0;
   for (const it of isoLabels()) {
     let done = false;
@@ -961,7 +1042,8 @@ function activate(key) {
     if (u) { selectUnit(u, true); scrollToUnit([u]); } else showFact((FEATURES[id].basis || [])[0]); }
   else if (ISO.steps && ISO.steps[key]) { selectStep(key); }
   else if (key.startsWith('crate:')) { selectNode(key, true); }
-  else if (key.startsWith('block:')) { selectNode('crate:' + key.slice(6), true); }
+  else if (key.startsWith('block:')) { selectNode('crate:' + key.slice(6), true); isoGo('middle'); }
+  else if (key.startsWith('outside:')) { const o = ISO.L.outside.find(x => 'outside:' + x.crate === key); showFact(o.status); }
 }
 
 function isoSetup() {
@@ -978,7 +1060,7 @@ function isoSetup() {
   svg.addEventListener('pointermove', (ev) => {
     if (!pointers.has(ev.pointerId)) return; pointers.set(ev.pointerId, [ev.clientX, ev.clientY]);
     if (pointers.size === 2 && pinch) { const [a, b] = [...pointers.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); const r = svg.getBoundingClientRect();
-      zoomAt(d / pinch, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); pinch = d; if (drag) drag.moved = true; return; }
+      zoomAt(d / pinch, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top, true); pinch = d; if (drag) drag.moved = true; return; }
     if (!drag) return; const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
     if (Math.abs(dx) + Math.abs(dy) > 3) { drag.moved = true; svg.classList.add('dragging'); }
     if (drag.moved) { ISO.tx = drag.tx + dx; ISO.ty = drag.ty + dy; isoCamera(); } });
@@ -992,7 +1074,7 @@ function isoSetup() {
     const r = g.getBoundingClientRect(), o = $('iso').getBoundingClientRect(); tip.style.left = Math.max(6, Math.min(r.left - o.left - 310, o.width - 310)) + 'px'; tip.style.top = Math.max(40, Math.min(r.top - o.top, o.height - tip.offsetHeight - 8)) + 'px'; });
   svg.addEventListener('focusout', () => { $('isotip').style.display = 'none'; });
   svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
-  svg.addEventListener('wheel', (ev) => { ev.preventDefault(); const r = svg.getBoundingClientRect(); zoomAt(Math.exp(-ev.deltaY * 0.0015), ev.clientX - r.left, ev.clientY - r.top); }, { passive: false });
+  svg.addEventListener('wheel', (ev) => { ev.preventDefault(); const r = svg.getBoundingClientRect(); zoomAt(Math.exp(-ev.deltaY * 0.0015), ev.clientX - r.left, ev.clientY - r.top, true); }, { passive: false });
   svg.addEventListener('keydown', (ev) => {
     const k = ev.key;
     if (k === '+' || k === '=') { zoomAt(1.25, ISO.W / 2, ISO.H / 2); ev.preventDefault(); }
@@ -1025,6 +1107,7 @@ function titleOf(key) {
   if (kind === 'pillar') { const r = PROOFROW[id]; return FUNS[id].name + ' · ' + (r ? UNITS[r].cells[1].replace(/`/g, '') : FUNS[id].status || 'not-run'); }
   if (kind === 'machine') { const m = ISO.L.machines.find(x => x.name === id), f = FACTS[m.status]; return m.origin + ' · ' + id + (f ? ' · ' + f.text.replace(/`/g, '') : ''); }
   if (kind === 'block' || key.startsWith('block:')) { const n = D.signals.functions.filter(f => f.crate === id).length, f = FACTS[(CRATES[id] || {}).status]; return 'crate ' + id + ' · ' + n + ' functions' + (f ? ' · ' + f.text.replace(/`/g, '') : ''); }
+  if (kind === 'outside' || key.startsWith('outside:')) { const o = ISO.L.outside.find(x => x.crate === id), f = FACTS[o.status]; return 'outside this project · ' + (f ? f.text.replace(/`/g, '') : id); }
   if (kind === 'ghost') return FACTS[id].text.slice(0, 220);
   if (kind === 'process') return 'process ' + FUNS[PROCS[id].entry].name + ' (' + PROCS[id].kind + ')';
   if (kind === 'promise') return FEATURES[id].text;
@@ -1036,7 +1119,7 @@ function isoRebuild(fit) { const rel = ISO.k / ISO.kFit; isoBuild(); isoFit(); i
 function isoLoad() { if (!$('isosvg')) return; ISO.focus = null; ISO.lastSel = selKey(); isoBuild(); isoFit(); isoSelect(); }
 // For checks: every element's place in picture coordinates, in a fixed order, drawn at this level or not.
 function isoDump() { const out = []; for (const k of Object.keys(ISO.kinds).sort()) { const a = anchorOf(k); out.push([k, ISO.kinds[k], a ? [n1(a[0]), n1(a[1])] : null]); } return out; }
-window.rad2vIso = { drawn: drawnIn, path: pathRooms, foot: footOf, screen: toScreen, dump: isoDump, state: () => ISO, level: isoLevel, fit: isoFit, go: isoGo, settle: isoPlace, zoomAt, activate };
+window.rad2vIso = { drawn: drawnIn, path: pathRooms, open: () => ISO.L.blocks ? ISO.open : null, openCrate, foot: footOf, screen: toScreen, dump: isoDump, state: () => ISO, level: isoLevel, fit: isoFit, go: isoGo, settle: isoPlace, zoomAt, activate };
 """
 
 LEGEND = """
@@ -1051,11 +1134,13 @@ LEGEND = """
 <tr><td>Added at middle zoom</td><td>Dot = a call; dashed line around steps = a loop's circuit, with a tick where it leaves</td></tr>
 <tr><td>Added at near zoom</td><td>The selected room only: each condition, call and end in words, the same marks in the same places</td></tr>
 <tr><td>Foundation: drums / boxes</td><td>Library functions / dependency functions the project calls</td></tr>
-<tr><td>Crate blocks</td><td>In a workspace of several crates and more than 40 functions, far zoom shows each crate as one block with its verdict build's outline, and lines where a process crosses crates; the rooms appear at the middle level</td></tr>
+<tr><td>Crate blocks</td><td>In a workspace of several crates and more than 40 functions, each crate is one block with its verdict build's outline, and lines where a process crosses crates. Select a crate or zoom into it to open it: its rooms take its block's place, one crate at a time</td></tr>
+<tr><td>Outside blocks, beside the parts floor</td><td>Code outside the project that its functions call: a box is a crate, a drum is a crate of Rattle's library. The outline is its status, as below: dotted = no verdict build was captured</td></tr>
 <tr><td>Their outline</td><td>What the project's own evidence says of them: solid = a verdict of its own; long dashes = built as part of this build, no separate verdict captured; dotted = the build record doesn't mention its crate, or the library lists its module as <code>unproved</code></td></tr>
 <tr><td>Foundation: pillars</td><td>Proof status of each function: solid lit = <code>verdict</code>, hollow dotted = <code>not-run</code>, dashed = <code>assumed</code>, broken = <code>build-failed</code> or another failure</td></tr>
 <tr><td>Vertical shaft</td><td>A process: from its prism down to its entry function. Lit = the selected process; the marker is where the story is</td></tr>
 <tr><td>Pipes between rooms</td><td>Calls that rad2v resolved; dashed pipes down = calls to the foundation</td></tr>
+<tr><td>A pipe of dashes and dots</td><td>A call that comes after an ambiguous one in the same function: that earlier call may lead somewhere the map doesn't show</td></tr>
 <tr><td>Small dashed cubes behind a room</td><td>Ambiguous calls and opaque steps: not known statically</td></tr>
 <tr><td>Floating cubes beside the stack</td><td>Parts no process reaches</td></tr>
 <tr><td>Notes at the right margin</td><td>The selected part's features, each a link to its sentence; hover or Tab to one for its full text and fact ids</td></tr>

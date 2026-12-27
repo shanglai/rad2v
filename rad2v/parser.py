@@ -51,6 +51,8 @@ class FileParser:
         self.root = scope
         self.items, self.modules, self.ghosts, self.diagnostics = [], [], [], []
         self.inner_attributes, self.uses, self.imports = [], [], []
+        # Item-level macro calls, `macro_rules!` definitions and `type` names, for `rad2v.macros` and `rad2v.receivers`.
+        self.macro_calls, self.macro_rules, self.aliases = [], [], []
         self._joined = set()
 
     # Tokens
@@ -308,12 +310,16 @@ class FileParser:
             })
             return end
         if word in ("type", "extern"):
-            return self.until_semicolon(token.end)
+            end = self.until_semicolon(token.end)
+            if word == "type" and not scope.container:
+                self.aliases.append({"name": self.after(token).text, "text": self.text[self.after(token).end:end - 1]})
+            return end
         if word == "macro_rules" and self.after(token).text == "!":
             name = self.after(self.after(token))
             opener = self.after(name)
             end = self.group_end(opener.start)
             self.add("macro", name.text, about, scope, end, name.end)
+            self.macro_rules.append({"name": name.text, "start": opener.end, "end": end - 1})
             self.macro_items(opener.end, end - 1, scope.inner(macro="rules"))
             return self.past_semicolon(end, opener.text)
         if token.kind == "word" or token.text == "::":
@@ -344,6 +350,7 @@ class FileParser:
         if opener.text not in _OPENERS:
             self.fail("expected a macro's arguments", opener.start)
         end = self.group_end(opener.start)
+        self.macro_calls.append({"name": "".join(name).split("::")[-1], "start": opener.end, "end": end - 1, "scope": scope})
         self.macro_items(opener.end, end - 1, scope.inner(macro="call"))
         return self.past_semicolon(end, opener.text)
 
@@ -539,7 +546,7 @@ class FileParser:
 
     def container(self, kind, position, about, scope, name, **more):
         """An `impl`, `trait` or `extern` block, whose brace opens at `position`."""
-        described = {"kind": kind, "name": name, "trait": "", "subject": "", **more}
+        described = {"kind": kind, "name": name, "trait": "", "subject": "", "attributes": [it["text"] for it in about["attributes"]], **more}
         if kind == "extern":
             described["abi"] = about.get("abi")
             inner = scope.inner(container=described)

@@ -170,6 +170,18 @@ def readme_file(workspace, path, words):
     return {"file": path, "paragraphs": chosen[:README_PARAGRAPHS], "left_out": max(0, len(chosen) - README_PARAGRAPHS)}
 
 
+def readme_sections(workspace, path):
+    """[(heading, line)] of a README's own sections, in order: every heading but the title, outside code blocks."""
+    found, fenced = [], False
+    for number, line in enumerate(workspace.read(path).split("\n"), 1):
+        if line.strip().startswith(("```", "~~~")):
+            fenced = not fenced
+        heading = None if fenced else re.match(r"(#{1,6})\s+(.*?)\s*#*\s*$", line)
+        if heading and (len(heading.group(1)) > 1 or found):
+            found.append((heading.group(2), number))
+    return found
+
+
 def first_sentences(text, limit=320):
     """A paragraph's first sentence, and the next while they fit in `limit`; `…` marks a cut. The
     rest of the paragraph stays in the README, at the line the fact names."""

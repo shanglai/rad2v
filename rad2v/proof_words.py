@@ -8,12 +8,16 @@ name of a definition, this module says in its place, in this order:
 2. `author`: the author's comment on the definition, quoted and labelled (the compiler checked the
    definition, not the words);
 3. `template`, one level further: the words of the body, each definition in it unfolded the same way;
+   A predicate by cases, a record of statements and a predicate of a log's last call are worded too (P8a);
 4. `original`: the text as it is, marked "no plain wording yet". This is a gap, counted and listed.
 
 The name stays in the sentence, and links to Definitions. A definition that stands for a value inside a
-relation (`result ≡ specs.sum self.now`) keeps its place in the code, and its words follow in brackets.
+relation (`result ≡ specs.sum self.now`) keeps its place in the code, and its words follow in brackets: the
+author's comment, or which function returns it, by that function's contract, or what makes it true.
 `Said.names` records how each name was worded: `[name, definition id or None, how]`.
 """
+
+import re
 
 from . import antt_words
 from . import templates as tpl
@@ -21,6 +25,7 @@ from .lexer import antt_tokens
 
 DEEPEST = 3
 LONGEST_NOTE = 110  # A comment longer than this goes under the row, not into the sentence.
+LONGEST_WORDS = 240  # The words of a definition longer than this go under the row too.
 NO_WORDS = "no plain wording yet"
 # `Own Claim io.log` says that Claim holds of the calls after each step: the clause's lead says it.
 CLAIM_OF_LOG = "Own"
@@ -46,10 +51,17 @@ class Said:
 
     def __init__(self):
         self.templates, self.ids, self.names, self.notes = [], [], [], []
+        self.open = []  # The definitions whose words are being written, outermost first.
+        self.below = {}  # {what the sentence says of a definition whose words are under the row: (those words, their note)}
+        self.item = None  # The function whose clause this is.
 
     def add(self, name, ident, how):
         if [name, ident, how] not in self.names:
             self.names.append([name, ident, how])
+
+
+def strip(argument):
+    return argument[1:-1].strip() if argument.startswith("(") and argument.endswith(")") else argument
 
 
 class Unfolder(antt_words.Worder):
@@ -113,11 +125,129 @@ class Unfolder(antt_words.Worder):
 class ProofWords:
     """Mixed into `Pack`: `said_by(clause)` is a clause in the Proof tab's words."""
 
+    def twins(self):
+        """{definition: (function, clause)} for each value that a function's contract says it returns: an `ensures` clause
+        that is only `result ≡ F a b` (or `f result ≡ F a b`), where a and b are the function's own parameters."""
+        if self._twins is None:
+            self._twins = {}
+            for item in self.part_items:
+                own = [it.split(":")[0].split()[-1].lstrip("&") if it.strip() else "" for it in re.split(r",(?![^(<\[]*[)>\]])", self.items[item]["parameters"] or "")]
+                own = {it for it in own if it} | {"self"}
+                for clause in self.clauses.get(self.rows[item]["contract_item"] or item, []):
+                    found = re.fullmatch(r"(?:([\w.-]+) )?result ≡ ([\w.-]+)((?: [\w-]+(?:\.now|\.old)?)+)", " ".join(clause["text"].split()))
+                    given = [it.partition(".")[0] for it in found.group(3).split()] if found else []
+                    if clause["kind"] != "ensures" or not found or len(set(given)) != len(given) or not set(given) <= own:
+                        continue
+                    for key in self.clause_definitions.get(clause["id"], []):
+                        if self.definitions[key]["name"] == last_part(found.group(2)):
+                            self._twins.setdefault(key, []).append((item, clause, found.group(1)))
+        return self._twins
+
+    _twins = None
+
+    def twin_words(self, name, key, said):
+        """What a definition stands for, when a function's contract says that it returns it."""
+        found = self.twins().get(key, [])
+        if not found:
+            return None
+        item, clause, through = next((it for it in found if it[0] == said.item), None) or self.returned_by(key, name)
+        said.ids += [self.fid(item), self.clause_fact(clause)]
+        if item == said.item:
+            return tpl.render("proof.note.twin.self", name=name)
+        words = self.comments_of(item)
+        text = tpl.render("proof.note.twin", name=name, function=self.name(item), through=tpl.render("proof.note.twin.through", value=through) if through else "")
+        if words and len(words[0]["text"]) <= LONGEST_NOTE:
+            said.ids.append(self.comment_fact(words[0]))
+            text += tpl.render("proof.note.twin.author", text=" ".join(words[0]["text"].split()))
+        return text
+
+    def theorem(self, clause):
+        """[(sentence, ids, source)] that link a promise to what its values are: what its definition is applied to, which
+        function returns each value it names, by that function's contract, and how that value is defined."""
+        text = " ".join(clause["text"].split())
+        names = {self.definitions[key]["name"]: key for key in self.clause_definitions.get(clause["id"], [])}
+        cid, out, application = self.clause_fact(clause), [], antt_words.application(text)
+        key = names.get(last_part(application[0])) if application else None
+        comments = self.comments_of(key) if key else []
+        if key and comments and not self.definitions[key]["logic"]:
+            row = self.definitions[key]
+            parameters = re.findall(r"[\w-]+", " ".join(re.findall(r"\(([^():]+):", " ".join(row["text"].split()).partition(" = ")[0])))
+            parsed = antt_words.definition_body(row["text"], row["name"])
+            parameters = parsed[0] if parsed else parameters
+            said = tpl.render("proof.author", text=" ".join(comments[0]["text"].split()), name=row["name"], given="").rstrip(".") + "."
+            if len(parameters) == len(application[1]):
+                given = " and ".join(f"`{a}` is `{b}`" for a, b in zip(parameters, (strip(it) for it in application[1])) if a != b)
+                said += " " + tpl.render("theorem.given", given=given) if given else ""
+            out.append((said, [cid, self.definition_fact(key), self.comment_fact(comments[0])], "author"))
+        told, waiting = set(), [names[last_part(it)] for it, _, _ in dotted_words(text) if last_part(it) in names]
+        written = {last_part(it): it for it, _, _ in reversed(dotted_words(text))}
+        for key in dict.fromkeys(waiting):
+            found = self.twins().get(key, [])
+            if not found or key in told or found[0][0] == clause["item"]:
+                continue
+            out += self.returns(key, written.get(self.definitions[key]["name"], self.definitions[key]["name"]), told)
+        return out
+
+    def returns(self, key, written, told):
+        """Which function returns a value, and the value's definition by its one equation, with the names in it explained."""
+        told.add(key)
+        name, row = self.definitions[key]["name"], self.definitions[key]
+        item, clause, through = self.returned_by(key, name)
+        words = self.comments_of(item)
+        ids = [self.definition_fact(key), self.fid(item), self.clause_fact(clause)] + ([self.comment_fact(words[0])] if words else [])
+        through = tpl.render("proof.note.twin.through", value=through) if through else ""
+        comment = f" (\"{' '.join(words[0]['text'].split())}\", author's words)" if words else ""
+        sentence = tpl.render("theorem.returns", name=written, function=self.name(item), through=through, comment=comment)
+        parsed = antt_words.definition_body(row["text"], row["name"])
+        if parsed and len(parsed[1]) <= LONGEST_NOTE:
+            uses, explained = {it["key"] for it in row["uses"]}, []
+            for other in dict.fromkeys(it[0] for it in dotted_words(parsed[1])):
+                target = next((it for it in uses if it in self.definitions and self.definitions[it]["name"] == last_part(other)), None)
+                if not target or target == key:
+                    continue
+                comments = self.comments_of(target)
+                if comments:
+                    explained.append(f"`{other}` is \"{' '.join(comments[0]['text'].split())}\" (author's words)")
+                    ids += [self.definition_fact(target), self.comment_fact(comments[0])]
+                elif self.twins().get(target):
+                    inner, own, way = self.returned_by(target, last_part(other))
+                    way = tpl.render("proof.note.twin.through", value=way) if way else ""
+                    explained.append(f"`{other}` is what the function `{self.name(inner)}` returns{way}, by its contract")
+                    ids += [self.definition_fact(target), self.fid(inner), self.clause_fact(own)]
+            sentence += " " + tpl.render("theorem.defined", value=" ".join([name] + list(parsed[0])), body=parsed[1],
+                                         comments=", where " + ", and ".join(explained) if explained else "")
+        return [(sentence, list(dict.fromkeys(ids)), "author" if words else "template")]
+
+    def returned_by(self, key, name):
+        """(function, clause, reading): the function of the definition's own name and crate first, since another one may
+        return the same value."""
+        file = self.definitions[key]["file"]
+        return min(self.twins()[key], key=lambda it: (self.name(it[0]).split("::")[-1] != name, not file.startswith(self.items[it[0]]["crate"] + "/"), it[0]))
+
+    def truth_words(self, name, key, said):
+        """What makes a truth value true, from its definition's one equation."""
+        row = self.definitions[key]
+        parsed = antt_words.definition_body(row["text"], row["name"])
+        worded = antt_words.word(parsed[1]) if parsed and antt_words.is_statement(row["text"], row["name"]) else None
+        if not worded:
+            return None
+        said.templates += [it for it in worded[1] if it not in said.templates]
+        return tpl.render("proof.note.truth", application=" ".join([name] + list(parsed[0])), words=worded[0])
+
     def note_on(self, name, key, said):
         """The bracket after a value that a definition computes, or None when its words go under the row."""
         ident = self.definition_fact(key)
         said.ids.append(ident)
         comments = self.comments_of(key)
+        text = None if comments else self.twin_words(name, key, said) or self.truth_words(name, key, said)
+        if text:
+            said.add(name, ident, "template")
+            if len(text) <= LONGEST_NOTE:
+                return text
+            note = text[0].upper() + text[1:] + "."
+            if note not in said.notes:
+                said.notes.append(note)
+            return None
         if not comments:
             said.add(name, ident, "original")
             return tpl.render("proof.note.none", name=name)
@@ -136,20 +266,35 @@ class ProofWords:
         application = antt_words.application(text)
         arguments = application[1] if application else []
         parsed = antt_words.definition_body(row["text"], row["name"])
-        body = None
-        if parsed and len(parsed[0]) == len(arguments):
-            body = antt_words.substitute(parsed[1], parsed[0], arguments)
         inner = dict(names)
         inner.update({last_part(it["name"]): it["key"] for it in row["uses"] if it["key"] in self.definitions})
-        trial = Unfolder(body, self, inner, None, depth + 1) if body else None
-        structured = trial and trial.words() if antt_words.is_statement(row["text"], row["name"]) else None
         comments = self.comments_of(key)
-        if structured and (not trial.bare or not comments) and depth < DEEPEST and trial.used != ["body.holds"]:
-            full = Unfolder(body, self, inner, said, depth + 1)
-            words = full.words()
-            said.templates += full.used
+        if key in said.open:
+            return antt_words.TEMPLATES["body.holds"][0].format(text=text)  # Within its own words: they say it already.
+        if depth >= DEEPEST and not comments:
+            # Too deep for the sentence: the name stays, and its definition's words go under the row.
+            self.note_argument(name, key, names, said, depth)
+            if [name, ident, "template"] in said.names:
+                return antt_words.TEMPLATES["body.holds"][0].format(text=text)
+            return tpl.render("proof.no_words", text=text)
+        said.open.append(key)
+        before = len(said.notes)
+        words = self.body_words(row, arguments, inner, said, depth, bool(comments))
+        said.open.pop()
+        if words:
             said.add(name, ident, "template")
-            return tpl.render("proof.unfolded", words=words + "".join(f" ({it})" for it in full.brackets), name=name)
+            if words in said.below:
+                # The body only names another definition, whose words are under the row: they are this one's words.
+                words, note = said.below[words]
+                said.notes[before:] = [it for it in said.notes[before:] if it != note]
+            elif len(words) <= LONGEST_WORDS:
+                return tpl.render("proof.unfolded", words=words, name=name)
+            note = tpl.render("proof.note.long", text=text, words=words)
+            if note not in said.notes:
+                said.notes.append(note)
+            sentence = tpl.render("proof.unfolded.below", text=text)
+            said.below[sentence] = (words, note)
+            return sentence
         if comments:
             said.add(name, ident, "author")
             said.ids.append(self.comment_fact(comments[0]))
@@ -159,6 +304,66 @@ class ProofWords:
             return tpl.render("proof.author", text=" ".join(comments[0]["text"].split()), name=name, given=given)
         said.add(name, ident, "original")
         return tpl.render("proof.no_words", text=text)
+
+    def body_words(self, row, arguments, inner, said, depth, commented):
+        """The words of a definition's body applied to its arguments, or None. A body is worded whole or not at all: a
+        part with no words, or a record's field that isn't a statement, leaves the definition as its original text."""
+        if not antt_words.is_statement(row["text"], row["name"]):
+            return None
+        record = antt_words.record_fields(row["text"], row["name"])
+        if record:
+            if len(record[0]) != len(arguments):
+                return None
+            fields = [(field, antt_words.substitute(body, record[0], arguments)) for field, body in record[1]]
+            if any(body is None or not self.says_something(body, inner) for _, body in fields):
+                return None
+        else:
+            found = antt_words.equations(row["text"], row["name"])
+            if not found:
+                return None
+            if len(found) > 1:
+                body = antt_words.by_cases(found, arguments) if len(found[0][0]) == len(arguments) else None
+            else:
+                parsed = antt_words.definition_body(row["text"], row["name"])
+                missing = len(arguments) - len(parsed[0]) if parsed else -1
+                if missing > 0 and antt_words.application(parsed[1]):
+                    # `F = G a`: F of x is G a of x.
+                    parsed = (parsed[0], parsed[1] + " " + " ".join(arguments[len(parsed[0]):]))
+                    arguments = arguments[:len(parsed[0])]
+                body = antt_words.substitute(parsed[1], parsed[0], arguments) if parsed and len(parsed[0]) == len(arguments) else None
+            if not body:
+                return None
+            fields = [(None, body)]
+        trials = [Unfolder(body, self, inner, None, depth + 1) for _, body in fields]
+        if not all(it.words() for it in trials):
+            return None
+        if any(it.bare for it in trials) and commented:
+            return None  # The author's comment says more than a body that only names other definitions.
+        only_name = not record and trials[0].used == ["body.holds"]
+        if only_name and not self.says_something(fields[0][1], inner):
+            return None
+        kept = (list(said.ids), list(said.names), list(said.notes), list(said.templates))
+        words = []
+        for field, body in fields:
+            full = Unfolder(body, self, inner, said, depth + 1)
+            sentence = full.words() + "".join(f" ({it})" for it in full.brackets)
+            said.templates += [it for it in full.used if it not in said.templates]
+            words.append(f"(`{field}`) {sentence}" if field else sentence)
+        if only_name and NO_WORDS in words[0]:
+            said.ids, said.names, said.notes, said.templates = kept
+            return None
+        if record:
+            said.templates.append("body.record")
+            return antt_words.TEMPLATES["body.record"][0].format(fields="; ".join(words))
+        return words[0]
+
+    def says_something(self, body, names):
+        """Whether a body is a statement: it has a structure to word, or applies a definition that gives a statement."""
+        if antt_words.word(body):
+            return True
+        application = antt_words.application(body)
+        key = names.get(last_part(application[0])) if application else None
+        return bool(key) and antt_words.is_statement(self.definitions[key]["text"], self.definitions[key]["name"])
 
     @staticmethod
     def given(parsed, arguments):
@@ -175,16 +380,15 @@ class ProofWords:
             return
         ident = self.definition_fact(key)
         said.ids.append(ident)
-        parsed = antt_words.definition_body(row["text"], row["name"])
         inner = {last_part(it["name"]): it["key"] for it in row["uses"] if it["key"] in self.definitions}
-        if parsed and antt_words.is_statement(row["text"], row["name"]):
-            trial = Unfolder(parsed[1], self, inner, None, 1)
-            if trial.words() and trial.used != ["body.holds"] and not trial.bare:
-                full = Unfolder(parsed[1], self, inner, said, 1)
-                words = full.words()
-                said.templates += full.used
+        parsed = antt_words.record_fields(row["text"], row["name"]) or antt_words.definition_body(row["text"], row["name"])
+        if parsed and not self.comments_of(key):
+            said.open.append(key)
+            words = self.body_words(row, list(parsed[0]), inner, said, DEEPEST - 1, False)
+            said.open.pop()
+            if words:
                 said.add(name, ident, "template")
-                said.notes.append(tpl.render("proof.note.words", name=name, words=words + "".join(f" ({it})" for it in full.brackets)))
+                said.notes.append(tpl.render("proof.note.words", name=" ".join([name] + list(parsed[0])), words=words))
                 return
         bracket = self.note_on(name, key, said)
         if bracket:
@@ -193,6 +397,7 @@ class ProofWords:
     def said_by(self, clause, lead):
         """(sentence, Said) of a clause: its lead, then its words."""
         said = Said()
+        said.item = clause["item"]
         names = {}
         for key in self.clause_definitions.get(clause["id"], []):
             names.setdefault(self.definitions[key]["name"], key)

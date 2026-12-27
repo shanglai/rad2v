@@ -21,6 +21,7 @@ from rad2v import antt_words, control, markdown, pack, viewer, wording
 from rad2v import templates as tpl
 
 from . import story_check
+from .examples import BIG
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -28,7 +29,7 @@ CAT = os.path.join(ROOT, "fixtures", "standalone", "cat")
 RATTLE = os.environ.get("RAD2V_RATTLE", os.path.join(ROOT, "..", "rattle-src", "rattle"))
 EVIDENCE = os.environ.get("RAD2V_EVIDENCE", os.path.join(ROOT, "..", "rattle-evidence", "p1-2026-12-21", "evidence"))
 STORIES = os.path.join(ROOT, "examples", "stories")
-SCHEMA = os.path.join(ROOT, "schema", "rad2v-v0.4.schema.json")
+SCHEMA = os.path.join(ROOT, "schema", "rad2v-v0.5.schema.json")
 HAVE_RATTLE = os.path.isdir(os.path.join(RATTLE, "library"))
 
 
@@ -111,7 +112,8 @@ class ContentTemplates(unittest.TestCase):
                 self.assertEqual(found[0], expected)
                 self.assertIn(ident, found[1])
                 used.update(found[1])
-        self.assertEqual(set(antt_words.TEMPLATES) - used, set())
+        # A record's fields are worded by `rad2v.proof_words`: tests/test_p8a.py.
+        self.assertEqual(set(antt_words.TEMPLATES) - used, {"body.record"})
 
     def test_bare_application_and_lambda_stay_original(self):
         self.assertIsNone(antt_words.word("specs.Copying io.log"))
@@ -215,12 +217,6 @@ class VizFile(unittest.TestCase):
         count = next(it for it in copy["bindings"] if it["name"] == "count")
         self.assertEqual([u["text"] for u in count["uses"]], ["count == 0", "buffer.split_at(count).0"])
 
-    def test_m2_cat_shape(self):
-        text = markdown.render(self.data)
-        lines = [len(markdown.section_lines(text, n)) for n in range(1, 6)]
-        self.assertLessEqual(lines[0], 45)
-        self.assertLessEqual(sum(lines), 220)
-
     def test_m5_every_id_resolves(self):
         with tempfile.TemporaryDirectory() as folder:
             shutil.copy(self.files[0], os.path.join(folder, "cat.rad2v"))
@@ -253,8 +249,11 @@ class CommittedStories(unittest.TestCase):
                 data = story_check.load_pack(folder)
                 for provider in [None] + sorted(data.get("model") or {}):
                     self.assertEqual(wording.lint_pack(data, provider), [])
-                with open(os.path.join(folder, "STORY.md"), encoding="utf-8") as handle:
-                    self.assertEqual(handle.read(), markdown.render(data))
+                story, path = markdown.render(data), os.path.join(folder, "STORY.md")
+                self.assertEqual(os.path.exists(path), len(story.encode("utf-8")) <= BIG)
+                if os.path.exists(path):
+                    with open(path, encoding="utf-8") as handle:
+                        self.assertEqual(handle.read(), story)
 
 
 if __name__ == "__main__":

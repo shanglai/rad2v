@@ -44,7 +44,7 @@ Each stage reads only what the one before it wrote, and renderings read only the
    span, its clauses verbatim, its marks, the names of `specs` its clauses use, and its *calls*.
    `ingest` ([rad2v/ingest.py](../rad2v/ingest.py)) reads what a build left behind.
 2. **Process.** Calls are *resolved* by path or `self`'s type, *by type* when the receiver's type
-   is written in the source, *by name* when only one function anywhere has that name, and
+   can be read from the source (see below), *by name* when only one function anywhere has that name, and
    otherwise *ambiguous*, with every candidate listed ([rad2v/metrics.py](../rad2v/metrics.py)).
    Each function gets two *axes*, *claim* and *behavior*, plus *deductions* and *review prompts*;
    each value names its rule and the line of Rattle's `docs/REFERENCE.md` it rests on. `ingest`
@@ -59,6 +59,21 @@ Each stage reads only what the one before it wrote, and renderings read only the
    `rad2v html FILE` writes the viewer with the file inside ([rad2v/viewer.py](../rad2v/viewer.py));
    the empty viewer opens any `.rad2v`.
 
+## How a method call finds its function
+
+`it.len()` names no crate. rad2v reads the receiver's type where the source states it: a parameter, a `let` with a type, a
+struct's field, a cast, a literal, or the declared result of a function that it has already resolved
+([rad2v/receivers.py](../rad2v/receivers.py)). Then it looks the method up in the order that Rattle's compiler uses
+(`compiler/typeck/src/checker/methods/search.rt`): what a reference points to, the type by value, by shared and by unique
+reference, and last the slice that an array or a `Vec` lends. Methods of a dialect's second version hide the first ones, as in
+`compiler/resolve/src/definitions.rt:554`.
+
+Most methods of integers and slices are written by `macro_rules!` in `library/core`. [rad2v/macros.py](../rad2v/macros.py)
+expands those item-level macros from their text (no compiler runs), and each function keeps the file and line of the macro's
+text that defines it. If the type isn't readable, or two functions fit, or a trait's blanket impl may apply, the call stays
+*ambiguous* with its candidates listed: a name alone never decides between two. Every step after an ambiguous call in the
+same function is marked in the story and on the map.
+
 ## The control skeleton
 
 A tolerant parser reads each body into an ordered tree of steps: sequences, `if`/`else` (with
@@ -72,7 +87,7 @@ it derives, as facts:
   spawned, and its arguments' text;
 - **each way the function ends**: a tail value, a `return`, a `?` (which ends it with the
   error), a panic macro, or running off its closing brace, each with its guard, and the count
-  ("has no other end: 3 in all");
+  ("has no other end: 3 in all, each listed above; a call in it may still panic or never return");
 - **each loop's exits**: its condition, a `break`, a `return`, a `?`; a loop with none is said to
   have no exit;
 - **values**: a literal is shown as it is, a constant is resolved to its value and line, and
@@ -111,8 +126,8 @@ but not unfolded.
 shape of fact it words and a tested example. **Content templates**
 ([rad2v/antt_words.py](../rad2v/antt_words.py)) word the commonest shapes of clause *bodies*
 (`a ≡ b`, `a ≤ b`, `A × B`, `A → B`, `(x : T) → P`, `elim result [ Ok … | Err … ]`, …), measured
-over the corpus's 1,936 project clauses; they cover 64.6% of them (P2's exact forms covered
-1.4%). A bare application such as `specs.Copying io.log` is not worded by rule: a named
+over the corpus's 1,936 project clauses; they cover 64.7% of them (P2's exact forms covered
+1.4%; `python -m tests.shapes CORPUS.json` counts the shapes). A bare application such as `specs.Copying io.log` is not worded by rule: a named
 definition whose body is itself a worded shape is unfolded once and worded (marked
 "`Copying` unfolded once").
 
@@ -137,8 +152,8 @@ author's comment is flagged "stated by the author, not backed by a contract" in 
    Proved?), needs and guarantees (plain words, original clause, definitions), calls (callee,
    when, how the result is used, resolution), ends (value, when), values and data flow.
 3. **Proof, in plain English** ([rad2v/proof.py](../rad2v/proof.py), templates only, no model). Four short
-   blocks per crate: *what was checked* (who checked what against what, and the result); *what that means,
-   function by function* (first what all its functions share, once; then a row for each: at most two sentences of what is
+   blocks per crate: *what was checked* (who checked what against what, and the result); *function by
+   function* (first what all its functions share, once; then a row for each: at most two sentences of what is
    proved and one of what it needs, the rest folded; and what the contract does not claim: its result, that it ends, that
    it does not panic, its IO); *what the proof rests on* (library contracts and what the evidence says of their crates,
    contracts of crates outside the project, axioms, one build per crate); *what it does not tell you*. Six sentences quoted

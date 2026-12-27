@@ -12,6 +12,8 @@
     python -m tests.iso_gates views PAGE.html ... # the same, on any written page; --turns=[0] for one rotation
     python -m tests.iso_gates size                # page sizes, network requests, CSP
     python -m tests.iso_gates perf PAGE [...]     # load, and scripted pan, zoom and select timings; run it alone
+    python -m tests.iso_gates perf --middle PAGE  # P8a: the same, staying at middle zoom; --unlimited lets frames run as
+                                                  # fast as the work allows, so the display's refresh rate doesn't count
 
 It opens only the self-contained `index.html` pages (`RAD2V_STORIES` names another folder of
 them); nothing is fetched. The projects are independent, so they may run at the same time, except
@@ -69,12 +71,14 @@ def shots(b, out, keep=False):
     return {"folder": out, "shots": made, "all_levels_reached": all(it["level"] in it["file"] for it in made)}
 
 
-SITE = {"cat": ("map", "story", "proof"), "exprc": ("map", "story", "proof"), "zlib": ("map", "story", "proof"), "cat-broken": ("proof",)}
+SITE = {"cat": ("map", "story", "proof"), "exprc": ("map", "crate", "story", "proof"), "zlib": ("map", "crate", "story", "proof"), "cat-broken": ("proof",)}
+OPENED = {"exprc": "examples/exprc", "zlib": "examples/zlib/inflate"}  # The crate that a "crate" picture opens.
 SITE_LIMIT = 600_000
 
 
 def site(b):
-    """The map at middle zoom, the Story tab and the Proof tab (both beside the map at far zoom), 1600x1000. A picture
+    """The map (a workspace's as blocks, at far zoom; one crate's at middle), a workspace with one crate opened at
+    middle zoom, the Story tab and the Proof tab (both beside the map at far zoom), 1600x1000. A picture
     over the limit is written again with a palette of 256 colors, which needs Pillow."""
     out = os.path.join(ROOT, "docs", "img", "site")
     os.makedirs(out, exist_ok=True)
@@ -85,9 +89,15 @@ def site(b):
                 b.open(page(project), "#light" if theme == "light" else "")
                 # The first program's `main`, where the viewer itself starts.
                 start = GO.replace("processes.map(", "processes.filter(p => p.kind === 'main').map(")
-                b.js(f"{start}('{'middle' if view == 'map' else 'far'}')")
-                if view != "map":
+                if view == "crate":
+                    start = GO.replace("processes.map(", f"processes.filter(p => p.crate === '{OPENED[project]}').map(")
+                b.js(f"{start}('{'middle' if view == 'crate' or view == 'map' and project not in OPENED else 'far'}')")
+                if view == "crate" and b.js("rad2vIso.open()") != OPENED[project]:
+                    raise SystemExit(f"{project}: the picture's crate is not the open one")
+                if view in ("story", "proof"):
                     b.js(f"document.querySelector('[data-tab={'proof' if view == 'proof' else 'topdown'}]').click()")
+                if view in ("story", "proof"):  # From its first line, not from the selection's.
+                    b.js("for (let e = document.getElementById('doc'); e; e = e.parentElement) e.scrollTop = 0")
                 time.sleep(0.4)
                 target = os.path.join(out, f"{project}-{view}-{theme}.png")
                 b.screenshot(target)
@@ -97,6 +107,35 @@ def site(b):
                     Image.open(target).convert("RGB").quantize(256, dither=Image.Dither.NONE).save(target, optimize=True)
                 made.append({"file": os.path.basename(target), "bytes": os.path.getsize(target), "palette": palette, "errors": len(b.errors())})
     return {"shots": made, "all_under_limit": all(it["bytes"] < SITE_LIMIT for it in made)}
+
+
+FLAT = """(async () => {
+  document.getElementById('twod').click();
+  for (let i = 0; i < 4; i++) await new Promise(r => requestAnimationFrame(r));
+  await new Promise(r => setTimeout(r, 300));
+  const out = [];
+  for (const e of document.querySelectorAll('body *')) {
+    if (e.closest('#iso, #legend, script, style') || e.closest('defs, marker')) continue;
+    const r = e.getBoundingClientRect(); if (!r.width && !r.height) continue;
+    out.push([e.tagName, r.left, r.top, r.width, r.height].join(' ').replace(/\\d+\\.\\d+/g, n => (+n).toFixed(1)));
+  }
+  return out;
+})()"""
+
+
+def flat(b, folder, names):
+    """P5's R6: the "2D only" layout, in pixels. `folder` holds pages that an earlier viewer made of the same viz files
+    as `<name>-old.html` and today's as `<name>-new.html`; the box of every visible element outside the map must agree
+    to 0.1 px."""
+    found = {}
+    for name in names:
+        boxes = []
+        for which in ("old", "new"):
+            b.open(os.path.join(folder, f"{name}-{which}.html"))
+            boxes.append(b.js(FLAT))
+        differ = [(x, y) for x, y in zip(*boxes) if x != y]
+        found[name] = {"elements": [len(it) for it in boxes], "different": len(differ) + abs(len(boxes[0]) - len(boxes[1])), "first": differ[:3]}
+    return found
 
 
 def load_file(project):
@@ -328,14 +367,20 @@ def size(b):
 PERF = """(async () => {
   const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r())));
   const time = async (f) => { const t = performance.now(); f(); await frame(); return performance.now() - t; };
-  const out = {pan: [], zoom: [], select: []};
-  rad2vIso.fit(); await frame();
+  const out = {pan: [], zoom: [], select: [], settle: [], idle: []}, middle = LEVEL === 'middle', levels = new Set();
+  if (middle) rad2vIso.go('middle'); else rad2vIso.fit(); await frame();
+  // Two frames with nothing to do: the least that this script can read on this display.
+  for (let i = 0; i < 20; i++) out.idle.push(await time(() => {}));
   for (let i = 0; i < 30; i++) out.pan.push(await time(() => { ISO.tx += (i % 2 ? -40 : 40); ISO.ty += 15; isoCamera(); }));
-  for (let i = 0; i < 30; i++) out.zoom.push(await time(() => rad2vIso.zoomAt(i < 15 ? 1.15 : 1 / 1.15, ISO.W / 2, ISO.H / 2)));
-  const fns = Object.keys(FUNS).filter(f => ISO.els[f]).slice(0, 30);
+  // At far zoom the script zooms in through the levels and back; at middle it stays there, a little in and out in turn.
+  for (let i = 0; i < 30; i++) { out.zoom.push(await time(() => rad2vIso.zoomAt(middle ? (i % 2 ? 1 / 1.08 : 1.08) : i < 15 ? 1.15 : 1 / 1.15, ISO.W / 2, ISO.H / 2))); levels.add(rad2vIso.level().name); }
+  // Labels are placed again when a pan or a zoom rests: the cost of that, on its own.
+  for (let i = 0; i < 10; i++) out.settle.push(await time(() => rad2vIso.settle()));
+  const all = Object.keys(FUNS).filter(f => ISO.kinds[f]), step = Math.max(1, Math.floor(all.length / 30));
+  const fns = all.filter((f, i) => i % step === 0).slice(0, 30);
   for (const f of fns) out.select.push(await time(() => rad2vIso.activate(f)));
   const paint = performance.getEntriesByType('paint').map(e => [e.name, e.startTime]);
-  return JSON.stringify({...out, paint, elements: document.querySelectorAll('#isosvg *').length,
+  return JSON.stringify({...out, paint, levels: [...levels], elements: document.querySelectorAll('#isosvg *').length,
                          ready: (performance.getEntriesByName('rad2v-ready')[0] || {}).startTime,
                          load: performance.getEntriesByType('navigation')[0].loadEventEnd});
 })()"""
@@ -347,7 +392,7 @@ def summary(values):
             "p95_ms": round(ordered[max(0, int(len(ordered) * 0.95) - 1)], 1), "max_ms": round(max(values), 1)}
 
 
-def perf(b, pages):
+def perf(b, pages, level="far"):
     found = {}
     for path in pages:
         runs = []
@@ -355,7 +400,7 @@ def perf(b, pages):
             start = time.time()
             b.open(path)
             opened = time.time() - start
-            got = json.loads(b.js(PERF))
+            got = json.loads(b.js(PERF.replace("LEVEL", json.dumps(level))))
             got["open_s"] = round(opened, 2)
             runs.append(got)
         last = runs[-1]
@@ -366,7 +411,8 @@ def perf(b, pages):
             # Since P5 the page unpacks its file after the load event: this is when the map is drawn.
             "map_drawn_ms": [round(r["ready"]) for r in runs if r.get("ready")], "open_s": [r["open_s"] for r in runs],
             "pan": summary([v for r in runs for v in r["pan"]]), "zoom": summary([v for r in runs for v in r["zoom"]]),
-            "select": summary([v for r in runs for v in r["select"]]), "errors": len(b.errors()),
+            "select": summary([v for r in runs for v in r["select"]]), "labels_settle": summary([v for r in runs for v in r["settle"]]),
+            "idle": summary([v for r in runs for v in r["idle"]]), "level": level, "zoom_levels": last["levels"], "errors": len(b.errors()),
         }
     return found
 
@@ -431,12 +477,12 @@ def main():
     names = [it for it in rest if it in PROJECTS] or list(PROJECTS)
     folder = next((it for it in rest if it not in PROJECTS and not it.startswith("--")), None)
     keep = "--keep" in rest
-    b = browser.Browser(1600, 1000)
+    b = browser.Browser(1600, 1000, ["--disable-frame-rate-limit", "--disable-gpu-vsync"] if "--unlimited" in rest else [])
     try:
         result = {"site": lambda: site(b), "shots": lambda: shots(b, os.path.join(ROOT, "docs", "img") if keep else folder or os.path.join(ROOT, "out", "img"), keep),
                   "rooms": lambda: rooms(b, names), "fit": lambda: fit(b, names), "labels": lambda: labels(b, names),
-                  "column": lambda: column(b, names, folder), "linking": lambda: linking(b, names), "size": lambda: size(b), "views": lambda: views(b, [it for it in rest if it in PROJECTS or it.endswith(".html")] or names, *[it[8:] for it in rest if it.startswith("--turns=")]),
-                  "perf": lambda: perf(b, [os.path.abspath(p) for p in rest] or [page("vec")])}[gate]()
+                  "flat": lambda: flat(b, folder, names), "column": lambda: column(b, names, folder), "linking": lambda: linking(b, names), "size": lambda: size(b), "views": lambda: views(b, [it for it in rest if it in PROJECTS or it.endswith(".html")] or names, *[it[8:] for it in rest if it.startswith("--turns=")]),
+                  "perf": lambda: perf(b, [os.path.abspath(p) for p in rest if not p.startswith("--")] or [page("vec")], "middle" if "--middle" in rest else "far")}[gate]()
     finally:
         b.close()
     print(json.dumps(result, indent=1, ensure_ascii=False))

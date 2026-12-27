@@ -15,7 +15,8 @@ from unittest import mock
 
 from rad2v import claims, llm, markdown, pack, proof
 
-from . import browser, prose
+from . import browser, prose, words
+from .examples import BIG
 from .test_p3 import ROOT, SCHEMA, STORIES
 from .test_p6 import FILES, example
 
@@ -33,27 +34,6 @@ def workspace(name):
 def proof_units(data):
     units = data["renderings"]["units"]
     return [(b, units[u]) for b in data["renderings"]["documents"]["proof"] for u in ([b["u"]] if "u" in b else []) + b.get("rows", [])]
-
-
-def visible(lines):
-    """The words a reader sees before opening a fold: no ids, no link targets."""
-    text = re.sub(r"<details>.*?</details>", "", "\n".join(lines), flags=re.S)
-    text = re.sub(r"\]\(#[^)]*\)", "]", re.sub(r"\[([A-Z]\d+(, )?)+\]", "", text))
-    text = re.sub(r"[|#-]+", " ", re.sub(r"\| [A-Z]\d+(, [A-Z]\d+)* \|$", "|", text, flags=re.M))
-    return len(re.findall(r"\S*\w\S*", text))
-
-
-def shown_lines(lines):
-    """A Markdown section's lines that show before any fold is opened."""
-    count, depth = 0, 0
-    for line in lines:
-        if line.strip() == "<details>":
-            count, depth = count + (depth == 0), depth + 1
-        elif line.strip() == "</details>":
-            depth -= 1
-        elif depth == 0:
-            count += 1
-    return count
 
 
 class ProofTab(unittest.TestCase):
@@ -96,8 +76,7 @@ class ProofTab(unittest.TestCase):
                 self.assertNotEqual(unit.get("source"), "model")
 
     def test_cats_words_and_lines(self):
-        lines = markdown.section_lines(markdown.render(example("cat")), 3)
-        self.assertLessEqual(visible(lines), 400)
+        self.assertLessEqual(words.measure(example("cat"))["proof"]["visible"], 400)
 
     def test_rows_are_short(self):
         """At most two sentences of what is proved, then the needs."""
@@ -271,14 +250,18 @@ class Workspace(unittest.TestCase):
             with self.subTest(project=name):
                 self.assertIsNotNone(data)
                 self.assertEqual([it.message[:200] for it in validator.iter_errors(data)], [])
-                with open(os.path.join(STORIES, name, "STORY.md"), encoding="utf-8", newline="") as file:
-                    self.assertEqual(markdown.render(data), file.read())
+                story, path = markdown.render(data), os.path.join(STORIES, name, "STORY.md")
+                if len(story.encode("utf-8")) > BIG:
+                    self.assertFalse(os.path.exists(path), "too large to commit")  # The README has the command.
+                    continue
+                with open(path, encoding="utf-8", newline="") as file:
+                    self.assertEqual(story, file.read())
 
     def test_the_top_down_story_is_short_and_names_every_crate(self):
         for name in WORKSPACES:
             data = workspace(name)
             lines = markdown.section_lines(markdown.render(data), 1)
-            self.assertLessEqual(shown_lines(lines), 90, name)
+            self.assertLessEqual(words.shown_lines(lines), 90, name)
             text = "\n".join(lines)
             for crate in data["project"]["crates"]:
                 self.assertIn(f"`{data['project']['labels'][crate]}` (", text)
@@ -296,7 +279,7 @@ class Workspace(unittest.TestCase):
         for name in WORKSPACES:
             data = workspace(name)
             first = proof_units(data)[0][1]["text"]
-            self.assertRegex(first, rf"^Proof: \d+ of {len(data['project']['crates'])} crates proved")
+            self.assertRegex(first, rf"^Proof: of this workspace's {len(data['project']['crates'])} crates, \d+ have a verdict and \d+ do not\.")
 
 
 class QuotedWords(unittest.TestCase):
