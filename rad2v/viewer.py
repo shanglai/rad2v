@@ -65,12 +65,18 @@ pre { background:var(--code); padding:.5rem; border-radius:6px; overflow:auto; f
 .chip { display:inline-block; font:11px/1.3 ui-monospace, Consolas, monospace; background:var(--chip); color:var(--chipink); padding:0 4px; border-radius:8px; cursor:pointer; border:none; }
 .src { font-size:.72rem; color:var(--muted); margin-left:4px; border:1px solid var(--line); border-radius:6px; padding:0 4px; }
 .src.unsure { color:var(--assumed); border-color:var(--assumed); }
+.src.against { color:var(--failed); border-color:var(--failed); }
 .src.model { color:var(--end); border-color:var(--end); }
 table { border-collapse:collapse; margin:.3rem 0 .6rem; font-size:.82rem; width:100%; }
 th, td { border:1px solid var(--line); padding:.2rem .35rem; vertical-align:top; text-align:left; }
 th { background:var(--code); font-weight:600; }
 details.fold { margin:.4rem 0; color:var(--muted); }
 details.fold summary { cursor:pointer; }
+details.fold.group { color:inherit; border-left:2px solid var(--line); padding-left:.6rem; }
+details.fold.group > summary { padding:.15rem 0; }
+td details.more, li details.more { margin:.15rem 0 0; font-size:.95em; }
+.deflink { border:none; padding:0; background:none; font:inherit; color:var(--accent); text-decoration:underline; }
+.deflink code { color:var(--accent); }
 caption { text-align:left; font-weight:600; font-size:.8rem; color:var(--muted); padding:.2rem 0; }
 #right { display:grid; grid-template-rows:42% 58%; min-height:0; }
 .pane { position:relative; min-height:0; display:flex; flex-direction:column; }
@@ -111,7 +117,7 @@ SCRIPT = r"""
 'use strict';
 let D = null, UNITS = {}, FACTS = {}, FUNS = {}, FEATURES = {}, CTL = {};
 // Indexes from an id to what it names, so that a selection never scans the whole file.
-let ITEMFN = {}, PROCS = {}, FEATS = {}, IOFNS = new Set(), ABOUT = {}, PROOFROW = {}, DOCEL = {}, MARKED = { ids: [], els: [] };
+let CRATES = {}, ITEMFN = {}, PROCS = {}, FEATS = {}, IOFNS = new Set(), ABOUT = {}, PROOFROW = {}, DOCEL = {}, MARKED = { ids: [], els: [] };
 let state = { tab: 'topdown', part: null, fn: null, process: null, unit: null, step: null, walk: [], at: -1 };
 const $ = (id) => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
@@ -129,21 +135,38 @@ function sv(tag, attrs, ...kids) {
   return e;
 }
 // Inline text: `code` and **bold**, nothing else; all text is set as text, never as HTML.
-function inline(text) {
+// The name of a definition that a sentence words (`names`: name -> its fact) is a link to Definitions.
+function inline(text, names) {
   const frag = document.createDocumentFragment();
   const re = /(\*\*[^*]+\*\*|``\s?.+?\s?``|`[^`]+`)/g;
   let last = 0, m;
   while ((m = re.exec(text)) !== null) {
     if (m.index > last) frag.append(text.slice(last, m.index));
     const t = m[0];
-    if (t.startsWith('**')) frag.append(el('strong', {}, inline(t.slice(2, -2))));
+    if (t.startsWith('**')) frag.append(el('strong', {}, inline(t.slice(2, -2), names)));
     else if (t.startsWith('``')) frag.append(el('code', {}, t.slice(2, -2).trim()));
+    else if (names && names[t.slice(1, -1)]) frag.append(defLink(t.slice(1, -1), names[t.slice(1, -1)]));
     else frag.append(el('code', {}, t.slice(1, -1)));
     last = m.index + t.length;
   }
   if (last < text.length) frag.append(text.slice(last));
   return frag;
 }
+function namesOf(u) { if (!u.names) return null; const found = {}; for (const [name, id] of u.names) if (id) found[name] = id; return found; }
+function defLink(name, id) {
+  const b = el('button', { class: 'deflink', type: 'button', title: 'show the definition of ' + name }, el('code', {}, name));
+  b.addEventListener('click', (ev) => { ev.stopPropagation(); showTab('definitions'); const at = document.getElementById('def-' + id); if (at) at.scrollIntoView({ block: 'start' }); });
+  return b;
+}
+// The longer material of a sentence or row, folded under it.
+function moreEl(u) {
+  if (!u.more) return null;
+  const d = el('details', { class: 'fold more' }, el('summary', {}, 'More')), names = namesOf(u);
+  for (const t of u.more) d.append(el('p', {}, inline(t, names)));
+  d.addEventListener('click', (ev) => ev.stopPropagation());
+  return d;
+}
+function openFolds(node) { for (let d = node.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true; }
 function chips(ids) {
   const box = el('span', { class: 'chips' });
   for (const id of ids || []) {
@@ -163,6 +186,7 @@ function load(data) {
   ITEMFN = {}; PROCS = {}; FEATS = {}; IOFNS = new Set(); ABOUT = {}; PROOFROW = {}; MARKED = { ids: [], els: [] };
   // The Proof tab has one row per function: what is proved about it, in plain words.
   for (const b of D.renderings.documents.proof || []) if (b.t === 'table') for (const r of b.rows) PROOFROW[UNITS[r].nodes[0]] = r;
+  CRATES = {}; for (const p of D.insights.parts) if (p.kind === 'crate') CRATES[p.name] = p;
   for (const f of D.signals.functions) ITEMFN[f.item] = f.id;
   for (const f of D.insights.features) { FEATURES[f.id] = f; (FEATS[f.part] = FEATS[f.part] || []).push(f); }
   for (const p of D.insights.tree.processes) PROCS[p.id] = p;
@@ -170,10 +194,12 @@ function load(data) {
   for (const [id, u] of Object.entries(UNITS)) for (const k of new Set([...(u.steps || []), ...(u.nodes || [])])) (ABOUT[k] = ABOUT[k] || []).push(id);
   Object.assign(state, { unit: null, step: null, nodeSel: null });
   $('title').textContent = 'rad2v: ' + D.project.title;
-  $('sub').textContent = D.format + ' · crates ' + D.project.crates.join(', ') + ' · ' + D.signals.facts.length + ' facts · ' + Object.keys(UNITS).length + ' units';
+  $('sub').textContent = D.format + (D.project.crates.length > 4 ? ' · ' + D.project.crates.length + ' crates' : ' · crates ' + D.project.crates.join(', ')) + ' · ' + D.signals.facts.length + ' facts · ' + Object.keys(UNITS).length + ' units';
   const procs = D.insights.tree.processes;
-  state.process = procs.length ? procs[0].id : null;
-  const first = procs.length ? procs[0].entry : (D.signals.functions[0] || {}).id;
+  // A workspace starts at its first program.
+  const start = procs.find(p => p.kind === 'main') || procs[0];
+  state.process = start ? start.id : null;
+  const first = start ? start.entry : (D.signals.functions[0] || {}).id;
   setPart(first); drawAll();
   setupModel();
   showTab('topdown');
@@ -200,33 +226,51 @@ function unitEl(id, tag) {
   const node = el(tag, { class: 'u', 'data-u': id, tabindex: '0' });
   (DOCEL[id] = DOCEL[id] || []).push(node);
   const worded = modelText(u);
-  node.append(inline(worded ? worded.text : (u.text || '')));
+  node.append(inline(worded ? worded.text : (u.text || ''), namesOf(u)));
   if (worded) node.append(el('span', { class: 'src model', title: 'worded by ' + worded.model + '; checked for citations, contradicting words and claims against the facts; not proved' }, 'model-worded · ' + worded.provider));
   if (worded && worded.unsure.length) node.append(el('span', { class: 'src unsure', title: worded.unsure.join('\n') }, worded.unsure.length + ' sentence(s) not established by the facts cited'));
+  if (worded && worded.against.length) node.append(el('span', { class: 'src against', title: worded.against.join('\n') }, worded.against.length + ' sentence(s) that the claim check reads as contradicted (the check is on trial)'));
   if (u.source === 'author') node.append(el('span', { class: 'src', title: "the author's words: nothing checks them" }, "author's words"));
   node.append(chips(worded ? [...new Set([...(u.ids || []), ...worded.ids])] : u.ids));
+  const more = moreEl(u); if (more) node.append(more);
   node.addEventListener('click', () => selectUnit(id, true));
   node.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') selectUnit(id, true); });
   return node;
+}
+// A cell's text; with "Model wording" on, a model's words stand where the contract has no plain ones, labelled.
+function cellParts(u, text) {
+  const names = namesOf(u), section = state.model && D.model && D.model[state.model];
+  for (const [feature, own] of (section && u.slots) || []) {
+    const row = (section.features || {})[feature], i = text.indexOf(own);
+    if (!row || row.verdict !== 'accepted' || i < 0) continue;
+    return [inline(text.slice(0, i), names), inline(row.text, names), el('span', { class: 'src model', title: 'worded by ' + section.model + '; not proved' }, 'model-worded · ' + state.model), inline(text.slice(i + own.length), names)];
+  }
+  return [inline(text, names)];
 }
 function renderDoc(key) {
   const box = $('doc'); box.replaceChildren(); DOCEL = {}; MARKED = { ids: [], els: [] };
   const blocks = (D.renderings.documents[key] || []);
   box.classList.toggle('long', blocks.length > 600);
-  let list = null;
+  let list = null, at = box;
   for (const b of blocks) {
     if (b.t !== 'li') list = null;
-    if (b.t === 'h') {
-      const h = el('h' + Math.min(6, b.level + 0), { 'data-node': b.node || null }, inline(b.text));
+    if (b.t === 'fold') {
+      const d = el('details', { class: 'fold group', 'data-node': b.node || null }, el('summary', {}, inline(b.text)));
+      if (b.node) d.firstChild.addEventListener('click', () => selectNode(b.node, false));
+      at.append(d); at = d;
+    } else if (b.t === 'end') {
+      at = at.parentElement;
+    } else if (b.t === 'h') {
+      const h = el('h' + Math.min(6, b.level + 0), { 'data-node': b.node || null, id: b.anchor || null }, inline(b.text));
       if (b.node) h.addEventListener('click', () => selectNode(b.node, true));
-      box.append(h);
+      at.append(h);
     } else if (b.t === 'li') {
-      if (!list) { list = el('ul'); box.append(list); }
+      if (!list) { list = el('ul'); at.append(list); }
       list.append(unitEl(b.u, 'li'));
     } else if (b.t === 'p') {
-      if (b.fold) { const d = el('details', { class: 'fold' }, el('summary', {}, b.fold), unitEl(b.u, 'p')); box.append(d); } else box.append(unitEl(b.u, 'p'));
+      if (b.fold) { const d = el('details', { class: 'fold' }, el('summary', {}, b.fold), unitEl(b.u, 'p')); at.append(d); } else at.append(unitEl(b.u, 'p'));
     } else if (b.t === 'code') {
-      const pre = el('pre', {}, b.text); box.append(pre); box.append(chips(b.ids));
+      const pre = el('pre', {}, b.text); at.append(pre); at.append(chips(b.ids));
     } else if (b.t === 'table') {
       const t = el('table');
       if (b.caption) t.append(el('caption', {}, b.caption));
@@ -239,16 +283,18 @@ function renderDoc(key) {
         const u = UNITS[r];
         const tr = el('tr', { class: 'u', 'data-u': r, tabindex: '0' });
         (DOCEL[r] = DOCEL[r] || []).push(tr);
+        const moreAt = u.more ? Math.min(1, u.cells.length - 1) : -1;
         u.cells.forEach((c, i) => {
           const td = el('td');
-          if (b.cols[i] === 'Basis') td.append(chips(u.ids)); else td.append(inline(String(c)));
+          if (b.cols[i] === 'Basis') td.append(chips(u.ids)); else td.append(...cellParts(u, String(c)));
+          if (i === moreAt) td.append(moreEl(u));
           tr.append(td);
         });
         if (withIds) { const td = el('td'); td.append(chips(u.ids)); tr.append(td); }
         tr.addEventListener('click', () => selectUnit(r, true));
         body.append(tr);
       }
-      t.append(body); box.append(t);
+      t.append(body); at.append(t);
     }
   }
 }
@@ -294,7 +340,7 @@ function selectPart(fn) { setPart(fn); drawAll(); }
 function scrollToUnit(ids) {
   for (const id of ids) {
     const node = (DOCEL[id] || [])[0];
-    if (node) { node.scrollIntoView({ block: 'nearest' }); return; }
+    if (node) { openFolds(node); node.scrollIntoView({ block: 'nearest' }); return; }
   }
   // Not on this tab: switch to the first tab that has one.
   for (const [key] of TABS) {
@@ -310,7 +356,7 @@ function markUnits(related) {
   MARKED = { ids: related, els: [] };
   for (const id of new Set(related)) for (const node of DOCEL[id] || []) { node.classList.add(id === state.unit ? 'sel' : 'rel'); MARKED.els.push(node); }
   const sel = state.unit && (DOCEL[state.unit] || [])[0];
-  if (sel) sel.scrollIntoView({ block: 'nearest' });
+  if (sel) { openFolds(sel); sel.scrollIntoView({ block: 'nearest' }); }
 }
 function highlighted() {
   const steps = new Set(), nodes = new Set();
@@ -720,8 +766,8 @@ function modelText(u) {
   if (!row || row.verdict !== 'accepted' || u.text === undefined) return null;
   const feature = FEATURES[u.label]; const own = feature ? feature.text.replace(/\.$/, '') : '';
   const text = own && u.text.includes(own) ? u.text.replace(own, row.text.replace(/\.$/, '')) : u.text + ' Model-worded: ' + row.text;
-  const unsure = (D.prose_checks || []).filter(c => c.provider === state.model && c.feature === u.label && c.verdict === 'not-established').map(c => c.sentence);
-  return { text, unsure, ids: row.ids || [], provider: state.model, model: section.model };
+  const checked = (verdict) => (D.prose_checks || []).filter(c => c.provider === state.model && c.feature === u.label && c.verdict === verdict).map(c => c.sentence);
+  return { text, unsure: checked('not-established'), against: checked('contradicted'), ids: row.ids || [], provider: state.model, model: section.model };
 }
 function setTheme(dark) {
   document.documentElement.classList.toggle('dark', dark);

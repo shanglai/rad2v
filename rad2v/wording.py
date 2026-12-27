@@ -283,6 +283,7 @@ Rules:
 
 Answer with one JSON object only: {"features": {"<feature id>": "<sentences>", ...}}."""
 
+MOST_SENTENCES = 3
 _CITED = re.compile(r"\s*\[[A-Za-z]+\d+(?:\s*[,;]\s*[A-Za-z]+\d+)*\]")
 
 
@@ -323,7 +324,7 @@ def model_features(pack, provider, cache, budget):
     """The viz file's `model` section for one provider: each model slot's text with its verdict.
 
     One call per project and provider, cached by the SHA-256 of model, system text and prompt. Each
-    sentence passes the citation check and the contradiction lint, or the feature is rejected and
+    feature's text, three sentences at most, passes the citation check and the contradiction lint, or the feature is rejected and
     every rendering shows its original text instead (once, with no second try).
     """
     slots = [f for f in pack.features if f.get("model_slot")]
@@ -349,7 +350,14 @@ def model_features(pack, provider, cache, budget):
             section["features"][feature["id"]] = {"verdict": "missing", "text": "", "ids": []}
             continue
         problems, cited = [], []
-        for sentence in llm.sentences(given):
+        said = llm.sentences(given)
+        # One citation at the end of a feature's text covers all its sentences, three at most (owner, P7).
+        last = llm.CITATION.findall(said[-1]) if said else []
+        if len(said) > MOST_SENTENCES:
+            problems.append({"sentence": given, "rule": "length", "why": f"{len(said)} sentences; a feature's text has {MOST_SENTENCES} at most"})
+        for sentence in said:
+            if last and not llm.CITATION.search(sentence):
+                sentence += f" [{last[-1]}]"
             _, reason = guard.sentence(sentence, feature["basis"])
             check = llm.check_citations(sentence, guard.ids)
             cited += check["rows"][0]["cited"] if check["rows"] else []
@@ -421,8 +429,14 @@ def lint_pack(data, provider=None):
                 if not cited:
                     continue
                 originals = [facts[it].get("original") for it in cited if it in facts]
-                # A verbatim quote about Rattle itself says nothing of this project's functions.
+                # A verbatim quote about Rattle itself says nothing of this project's functions, and an author's
+                # quoted words are theirs, labelled so, not rad2v's wording or a model's.
                 words = sentence
+                for it in cited:
+                    if it.startswith("A") and it in facts and re.search(r"author's (?:words|comment)", cell, re.I):
+                        said = " ".join((facts[it].get("original") or "").split())
+                        for piece in sorted([said, *llm.sentences(said)], key=len, reverse=True):
+                            words = words.replace(f'"{piece}' if f'"{piece}' in words else f'{piece}"', "") if piece else words
                 for it in cited:
                     if it.startswith("Q") and it in facts:
                         words = words.replace(facts[it]["original"], "")
@@ -435,6 +449,28 @@ def lint_pack(data, provider=None):
 
 
 model_features.clients = []
+
+
+def estimate(pack, providers, budget):
+    """USD per provider and step, before any call and with no request: about one token per 3 characters, 250 output
+    tokens per feature, and for the claim check two calls per ten sentences with the same facts."""
+    slots = [f for f in pack.features if f.get("model_slot")]
+    if not slots:
+        return []
+    size = (len(FEATURE_SYSTEM) + len(features_prompt(pack, slots))) / 3
+    rows = []
+    for writer in providers:
+        about = llm.prices(writer)
+        rows.append({"provider": writer, "model": about["model"], "for": f"wording {len(slots)} feature(s)",
+                     "usd": min(budget, (size * about["input"] + 250 * len(slots) * about["output"]) / 1e6)})
+        from . import claims
+        import os
+        labeller = claims.labeller_for(writer, providers, os.environ)
+        about = llm.prices(labeller, tier="fast")
+        batches = -(-2 * len(slots) // claims.BATCH)
+        rows.append({"provider": labeller, "model": about["model"], "for": f"checking {writer}'s sentences",
+                     "usd": min(budget, 2 * batches * ((size + 1500) * about["input"] + 1500 * about["output"]) / 1e6)})
+    return rows
 
 
 def ledger():

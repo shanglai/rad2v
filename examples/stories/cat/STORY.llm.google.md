@@ -1,6 +1,6 @@
 # The story of `cat`
 
-Rendered by rad2v 0.6.0 from the viz file, with feature texts worded by `gemini-3.8-flash` (google) where no template and no author's comment words them: 0 accepted, 0 rejected (shown as original text), 0 sentence(s) kept but marked "not established by the facts it cites". Every other line is the same as `STORY.md`. Model-worded lines are labelled.
+Rendered by rad2v 0.6.0 from the viz file, with feature texts worded by `gemini-3.8-flash` (google) where no template and no author's comment words them: 0 accepted, 0 rejected (shown as original text), 0 sentence(s) kept but marked "not established by the facts it cites", and 0 kept but marked "read as contradicted by the claim check, which is on trial". Every other line is the same as `STORY.md`. Model-worded lines are labelled.
 
 ## 1. The story, top-down
 
@@ -9,11 +9,10 @@ Rendered by rad2v 0.6.0 from the viz file, with feature texts worded by `gemini-
 - It promises: after each system call: "The output is a prefix of the input, and at most one buffer behind." (author's words, on `Copying`). [C9, A3, D2, D3]
 - It promises: of its system calls, once it returns: either both the result is `0` and `IsDone (specs.all_calls io.log)` holds, or both the result is `1` and `HasFailed (specs.all_calls io.log)` holds (`Exits` unfolded once). [C10, D6, D7]
 - Crate `.` is marked `#![never_panics]`: by default its functions don't panic; rad2v reads `main`'s behavior as `may-not-end`: it never panics, but it may run forever (rule behavior.may-not-end). [M1, R19]
-- Proof: Proved (crate verdict): the verdict build of crate `.` succeeded, so every function in it that the build covers is proved against its contract. [S4]
+- Proof: Proved (crate verdict): the verdict build of crate `.` succeeded, so every function in it that the build covers is proved against its contract. [S7]
 - To do that it has 1 process(es): `main`. [R21, R22]
 
 ### Process `main`
-
 - `main` is made of `copy`. [X18]
 - `main` calls `copy()` once, unguarded, as the scrutinee of `match copy()`. [X18]
 - `main` ends with `0` on arm `Ok(())` of `match copy()`. [X19]
@@ -51,7 +50,6 @@ Rendered by rad2v 0.6.0 from the viz file, with feature texts worded by `gemini-
 ## 2. Parts
 
 ### `main` (`src/main.rt:41`, crate `.`)
-
 `main` calls `copy`, and ends with `0` or `1`. [X18, X19, X20]
 
 **Features**
@@ -86,7 +84,6 @@ Rendered by rad2v 0.6.0 from the viz file, with feature texts worded by `gemini-
 | `1` | on arm `Err(_)` of `match copy()` | tail | X20 |
 
 ### `copy` (`src/main.rt:26`, crate `.`)
-
 `copy` calls `io::read`, `split_at`, `write_all`, and ends with `Ok(())`. [X9, X10, X11, X13, X14, X15]
 
 **Features**
@@ -134,7 +131,6 @@ Rendered by rad2v 0.6.0 from the viz file, with feature texts worded by `gemini-
 | `INPUT` | `INPUT` is `0` (`src/main.rt:10`). | V6 |
 
 ### `write_all` (`src/main.rt:14`, crate `.`)
-
 "A write may take only some of the bytes." (author's words) [A2]
 
 **Features**
@@ -187,43 +183,34 @@ Rendered by rad2v 0.6.0 from the viz file, with feature texts worded by `gemini-
 ### Crate `.`
 
 #### What was checked
-
-Rattle's compiler checked the functions of crate `.` against their contracts, and accepted the proof: 3 of 3 are proved. [S4, S1, S2, S3]
+Rattle's compiler checked the functions of crate `.` against their contracts, and accepted the proof: 3 of 3 are proved. [S7, S1, S2, S3]
 
 #### What that means, function by function
+- All 3 functions: After each system call: "The output is a prefix of the input, and at most one buffer behind." (author's words, on [`Copying`](#copying-specslibantt26)). It never panics. It does no IO beyond its contract. [C3, D2, A3, C7, C9, R6, R13, R19, R7, R14, R20, S1, S2, S3]
+- Of the author's words quoted here, the compiler checked the definitions, not the words. [G1]
 
-| Function | What is proved about it, in plain words | What is not claimed | Ids |
+| Function | What is proved about it | What is not claimed | Ids |
 |---|---|---|---|
-| `write_all` | Proved: After each system call: "The output is a prefix of the input, and at most one buffer behind." (author's words, on `Copying`). Of its system calls, once it returns: on success, `specs.Behind io.new []` holds; on failure, `specs.HasFailed io.new` holds. It never panics. It does no IO beyond what its contract allows. This holds only for a caller that gives what it needs. Before the call, of the system calls so far: `specs.Behind io.old bytes.now` holds, and `length bytes.now` is at most `4096`. | That it ends (it may run forever). | F1, S1, C3, A3, D2, D3, C4, D1, D4, C2, R5, R6, R7 |
-| `copy` | Proved: After each system call: "The output is a prefix of the input, and at most one buffer behind." (author's words, on `Copying`). Of its system calls, once it returns: on success, `specs.IsDone io.new` holds; on failure, `specs.HasFailed io.new` holds. It never panics. It does no IO beyond what its contract allows. This holds only for a caller that gives what it needs. Before the call, of the system calls so far: `Lags io.old []` holds, and `all has_succeeded io.old` is `true` (`Behind` unfolded once). | That it ends (it may run forever). | F2, S2, C7, A3, D2, D3, C8, D4, D5, C6, D1, R12, R13, R14 |
-| `main` | Proved: After each system call: "The output is a prefix of the input, and at most one buffer behind." (author's words, on `Copying`). Of its system calls, once it returns: either both the result is `0` and `IsDone (specs.all_calls io.log)` holds, or both the result is `1` and `HasFailed (specs.all_calls io.log)` holds (`Exits` unfolded once). It never panics. It does no IO beyond what its contract allows. | That it ends (it may run forever). | F3, S3, C9, A3, D2, D3, C10, D6, D7, R18, R19, R20 |
-
-Where a cell quotes the author's words, the compiler checked the definition they describe, not the words. [G1]
+| `write_all` | Proved: When it returns: on success, "No call has failed either. After a failure, a read can give 0 before the input's end." (author's words, on [`Behind`](#behind-specslibantt33), with `waiting` = `[]`); on failure, `specs.HasFailed io.new` (no plain wording yet). It needs, before the call: the same of [`Behind`](#behind-specslibantt33), with `waiting` = `bytes.now`, and `length bytes.now` is at most `4096`. | That it ends. | F1, S1, C4, D1, A4, D4, C2, R5, R6, R7 |
+| `copy` | Proved: When it returns: on success, "The input has ended, and the output is all of it." (author's words, on [`IsDone`](#isdone-specslibantt45)); on failure, `specs.HasFailed io.new` (no plain wording yet). It needs, before the call: "No call has failed either. After a failure, a read can give 0 before the input's end." (author's words, on [`Behind`](#behind-specslibantt33), with `waiting` = `[]`). | That it ends. | F2, S2, C8, D5, A5, D4, C6, D1, A4, R12, R13, R14 |
+| `main` | Proved: When it returns: either both the result is `0` and "The input has ended, and the output is all of it." (author's words, on [`IsDone`](#isdone-specslibantt45)), or both the result is `1` and `HasFailed (specs.all_calls io.log)` (no plain wording yet) (from [`Exits`](#exits-specslibantt50)). | That it ends. | F3, S3, C10, D6, D5, A5, D4, R18, R19, R20 |
 
 #### What the proof rests on
-
-- It uses the contracts of 2 function(s) of Rattle's library: `io::read`, `io::write`. rad2v reads those contracts but has not read whether they are proved. [S5, S6]
-- The captured evidence has no list of axioms for this crate; the build writes one only when the crate's rule allows axioms. [S4, G2]
-- One build covers the whole crate: it proves every function in it or none. [G3]
-- Rattle's authors say: "Rattle is not security audited, so it should not be used for deployment or verification of untrusted or malicious code." (`README.md:6`) [Q1]
-- Rattle's authors say: "AnTT and Rattle both have known holes, and there may be more." (`README.md:72`) [Q2]
-- Rattle's authors say: "Our proofs end at a model of x86 and Linux, whose match with the real ones is tested, not proved." (`README.md:74`) [Q3]
-- Rattle's authors say: "Its kernel and elaborator are new, and no person has read the kernel line by line." (`rattle/docs/THREAT_MODEL.md:21`) [Q4]
-- Rattle's authors say: "Proofs are about MIR, so a bug in lowering source to MIR or in reading a contract means that we verify the wrong program or statement." (`rattle/docs/THREAT_MODEL.md:22`) [Q5]
-- Rattle's authors say: "A verified program can still abort by running out of a resource, such as stack, heap or threads, and the backend's theorem allows a stack overflow at any call." (`rattle/docs/THREAT_MODEL.md:15`) [Q6]
+- It uses the contracts of 2 library function(s): `io::read`, `io::write`. The captured build record does not mention their crate `std`, so nothing captured says whether they are proved. [S4, S5, S6, M3] <details><summary>More</summary>The `BUILD.bazel` of library crate `std` lists 5 module(s) as `unproved`: `error-unproved`, `object-unproved`, `rc-object-counts-unproved`, `string-unproved`, `sync-arc-object-counts-unproved`. (`@rattle/rattle/library/std/BUILD.bazel:12`)</details>
+- No list of axioms was captured; the build writes one only when the crate's rule allows axioms. [S7, G2]
+- One build proves every function of its crate, or none. [G3]
 
 #### What it does not tell you
+- Whether the contract asks for what you wanted: nothing checks that. [G4]
+- What happens in one run: its values, its time and its memory. [G5]
+- Anything about code outside this crate. [G6]
 
-- Whether the contract is the one you wanted: the compiler checks the code against what the contract says, and nobody checks what it should say. [G4]
-- What happens in one particular run: which values arrive, how long it takes and how much memory it uses. [G5]
-- Anything about code outside this crate, such as a program that calls it. [G6]
+Evidence: <details><summary>Show evidence</summary>Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-cat/verdict/bep.json //:cat`. Exit status: 0. Captured in: `verdict/bep.json` (sha256 `6aaa3392c875`). [S7]</details>
 
-<details>
-<summary>Show evidence</summary>
-
-Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-cat/verdict/bep.json //:cat`. Exit status: 0. Captured in: `verdict/bep.json` (sha256 `6aaa3392c875`). [S4]
-
-</details>
+### What Rattle's authors say about its guarantees
+- "Rattle is not security audited, so it should not be used for deployment or verification of untrusted or malicious code." (`README.md:6`) [Q1]
+- "AnTT and Rattle both have known holes, and there may be more." (`README.md:72`) [Q2]
+- And: <details><summary>Show 4 more</summary>"Our proofs end at a model of x86 and Linux, whose match with the real ones is tested, not proved." (`README.md:74`) [Q3] "Its kernel and elaborator are new, and no person has read the kernel line by line." (`rattle/docs/THREAT_MODEL.md:21`) [Q4] "Proofs are about MIR, so a bug in lowering source to MIR or in reading a contract means that we verify the wrong program or statement." (`rattle/docs/THREAT_MODEL.md:22`) [Q5] "A verified program can still abort by running out of a resource, such as stack, heap or threads, and the backend's theorem allows a stack overflow at any call." (`rattle/docs/THREAT_MODEL.md:15`) [Q6]</details>
 
 ## 4. Where to look
 
@@ -271,7 +258,7 @@ abbrev pub Own {κ} : (Claim : List Exchange → Type κ) → Log → Type κ
 Own Claim = OfLastStep (OwnStep Claim)
 ```
 
-Author's comment: "For `always io`: the last call went through no `File`, and the function's own calls now meet the claim. So on `main` the claim is of all the program's calls (`Lemmas/Claims`)." [A5, D3]
+Author's comment: "For `always io`: the last call went through no `File`, and the function's own calls now meet the claim. So on `main` the claim is of all the program's calls (`Lemmas/Claims`)." [A6, D3]
 
 #### `HasFailed` (`specs/Lib.antt:40`)
 
@@ -280,8 +267,6 @@ abbrev pub HasFailed : List Exchange → Type 0
 HasFailed calls =
     EndsWith calls λ last. (is_copying last ≡ true) × (error : ℕ) × (last.result ≡ negsuc error)
 ```
-
-In words: `EndsWith calls λ last. (is_copying last ≡ true)` holds, and `error : ℕ` holds, and `last.result` is `negsuc error`. [D4]
 
 #### `IsDone` (`specs/Lib.antt:45`)
 
@@ -292,7 +277,7 @@ IsDone calls =
     × Behind calls []
 ```
 
-Author's comment: "The input has ended, and the output is all of it." [A6, D5]
+Author's comment: "The input has ended, and the output is all of it." [A5, D5]
 
 In words: `EndsWith calls (λ last. (is_transfer "read" 0 last ≡ true) × (last.result ≡ pos 0))` holds, and `Behind calls []` holds. [D5]
 
@@ -334,7 +319,7 @@ EndsWith calls Holds =
     (earlier : List Exchange) × (last : Exchange) × (earlier ++ [ last ] ≡ calls) × Holds last
 ```
 
-In words: for some `earlier` of `List Exchange`, `last : Exchange` holds, and `earlier ++ [ last ]` is `calls`, and `Holds last` holds. [D10]
+In words: for some `earlier` of `List Exchange`, for some `last` of `Exchange`, `earlier ++ [ last ]` is `calls`, and `Holds last` holds. [D10]
 
 #### `is_copying` (`specs/Lib.antt:17`)
 
@@ -406,8 +391,8 @@ output_of file call =
 | A2 | comment | `comment.item` | `src/main.rt:13` |
 | A3 | comment | `comment.definition` | `specs/Lib.antt:25` |
 | A4 | comment | `comment.definition` | `specs/Lib.antt:32` |
-| A5 | comment | `comment.definition` | `@rattle/rattle/library/std/specs/System/Io.antt:29` |
-| A6 | comment | `comment.definition` | `specs/Lib.antt:44` |
+| A5 | comment | `comment.definition` | `specs/Lib.antt:44` |
+| A6 | comment | `comment.definition` | `@rattle/rattle/library/std/specs/System/Io.antt:29` |
 | A7 | comment | `comment.definition` | `specs/Lib.antt:20` |
 | A8 | comment | `comment.definition` | `@rattle/rattle/library/std/specs/System/Io.antt:34` |
 | A9 | comment | `comment.definition` | `@rattle/rattle/library/std/specs/System/Io.antt:84` |
@@ -424,6 +409,7 @@ output_of file call =
 | C10 | contract | `clause.ensures io` | `src/main.rt:44` |
 | M1 | contract | `crate_mark.never_panics` | `src/main.rt` |
 | M2 | contract | `mark.never_panics` | `src/main.rt:41` |
+| M3 | contract | `library.unproved` | `@rattle/rattle/library/std/BUILD.bazel:12` |
 | D1 | contract | `definition` | `specs/Lib.antt:33` |
 | D2 | contract | `definition` | `specs/Lib.antt:26` |
 | D3 | contract | `definition` | `@rattle/rattle/library/std/specs/System/Io.antt:31` |
@@ -444,9 +430,10 @@ output_of file call =
 | S1 | status | `status.verdict` | `verdict/bep.json`, sha256 `6aaa3392c875` |
 | S2 | status | `status.verdict` | `verdict/bep.json`, sha256 `6aaa3392c875` |
 | S3 | status | `status.verdict` | `verdict/bep.json`, sha256 `6aaa3392c875` |
-| S4 | status | `crate_status.success` | `verdict/bep.json`, sha256 `6aaa3392c875` |
-| S5 | status | `status.library` |  |
-| S6 | status | `status.library` |  |
+| S4 | status | `crate_status.library-no-record` | `verdict/bep.json`, sha256 `6aaa3392c875` |
+| S5 | status | `status.library-no-record` |  |
+| S6 | status | `status.library-no-record` |  |
+| S7 | status | `crate_status.success` | `verdict/bep.json`, sha256 `6aaa3392c875` |
 | F1 | derived | `function.where` | `src/main.rt:14` |
 | F2 | derived | `function.where` | `src/main.rt:26` |
 | F3 | derived | `function.where` | `src/main.rt:41` |

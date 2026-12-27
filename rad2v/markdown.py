@@ -17,6 +17,8 @@ SECTIONS = [
     ("definitions", "Appendix A. Definitions"),
 ]
 NOT_ESTABLISHED = "not established by the facts it cites"
+CONTRADICTED = "read as contradicted by the claim check, which is on trial"
+MARKS = {"not-established": NOT_ESTABLISHED, "contradicted": CONTRADICTED}
 KIND_ORDER = "ACMDSFKRXVGQ"
 
 
@@ -28,19 +30,52 @@ def cell(text):
     return str(text).replace("|", "\\|").replace("\n", " ")
 
 
-def marked(text, sentence):
+def marked(text, sentence, mark=NOT_ESTABLISHED):
     """`text` with a mark after `sentence`, whose citations `text` doesn't have."""
     bare = re.sub(r"\s*\[[A-Z]\d+(?:,\s*[A-Z]\d+)*\]", "", sentence).strip().rstrip(".!?")
-    return text.replace(bare, f"{bare} ({NOT_ESTABLISHED})", 1) if bare in text else f"{text} ({NOT_ESTABLISHED})"
+    return text.replace(bare, f"{bare} ({mark})", 1) if bare in text else f"{text} ({mark})"
+
+
+def slug(heading):
+    """The anchor that GitHub gives a heading: lower case, without punctuation, spaces as hyphens."""
+    return re.sub(r"[^\w\- ]", "", heading.lower()).strip().replace(" ", "-")
+
+
+def linked(text, unit, anchors):
+    """The name of each definition that a unit words, where it stands alone as code, as a link to Definitions."""
+    for name, ident, _ in unit.get("names", []):
+        if ident in anchors:
+            text = re.sub(rf"(?<![\[`])`{re.escape(name)}`(?!\])", lambda m: f"[{m.group()}](#{anchors[ident]})", text)
+    return text
+
+
+def as_html(text):
+    """A fold's title: GitHub reads no Markdown inside `<summary>`, so code is written as a tag."""
+    text = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    return re.sub(r"`([^`]*)`", r"<code>\1</code>", text)
+
+
+def folded_line(lead, summary, lines):
+    """A fold on one line. It starts with text: a line that starts with a tag isn't read as Markdown."""
+    return f"{lead}<details><summary>{as_html(summary)}</summary>{' '.join(lines)}</details>"
+
+
+def more_text(unit, anchors):
+    """The longer material of a unit, folded, on the same line, so that it works inside a table's cell too."""
+    if not unit.get("more"):
+        return ""
+    return f" <details><summary>More</summary>{' '.join(linked(it, unit, anchors) for it in unit['more'])}</details>"
 
 
 class Renderer:
     def __init__(self, data, provider=None):
         self.data = data
         self.units = data["renderings"]["units"]
+        self.anchors = {b["anchor"][4:]: slug(b["text"]) for b in data["renderings"]["documents"].get("definitions", [])
+                        if b["t"] == "h" and (b.get("anchor") or "").startswith("def-")}
         self.provider = provider
         self.model = {}
-        self.rejected = self.unsure = 0
+        self.rejected = self.unsure = self.against = 0
         if provider:
             section = (data.get("model") or {}).get(provider)
             if section is None:
@@ -51,12 +86,13 @@ class Renderer:
                 else:
                     self.rejected += 1
             self.section = section
-            # The claim check's sentences that their cited facts don't establish: their words stay, marked.
+            # The claim check's verdicts replace nothing: a sentence keeps its words, marked.
             for row in data["prose_checks"]:
-                if row["provider"] == provider and row["verdict"] == "not-established" and row["feature"] in self.model:
+                if row["provider"] == provider and row["verdict"] in MARKS and row["feature"] in self.model:
                     worded = self.model[row["feature"]]
-                    self.model[row["feature"]] = {**worded, "text": marked(worded["text"], row["sentence"])}
-                    self.unsure += 1
+                    self.model[row["feature"]] = {**worded, "text": marked(worded["text"], row["sentence"], MARKS[row["verdict"]])}
+                    self.unsure += row["verdict"] == "not-established"
+                    self.against += row["verdict"] == "contradicted"
         self.features = {f["id"]: f for f in data["insights"]["features"]}
 
     def text_of(self, unit):
@@ -75,24 +111,50 @@ class Renderer:
         ids = unit["ids"]
         if self.provider and unit.get("label") in self.model:
             ids = list(dict.fromkeys(ids + self.model[unit["label"]]["ids"]))
-        return f"{text} {ids_text(ids)}".rstrip()
+        text = linked(text, unit, self.anchors)
+        return f"{text} {ids_text(ids)}".rstrip() + more_text(unit, self.anchors)
+
+    def only_items(self, blocks, at):
+        """The lines of the list items between a fold at `at` and its end, when it holds nothing else."""
+        lines = []
+        for block in blocks[at + 1:]:
+            if block["t"] == "end":
+                return lines
+            if block["t"] != "li":
+                return None
+            lines.append(self.line(block["u"]))
+        return None
 
     def blocks(self, blocks):
-        out = []
-        for block in blocks:
+        out, skip = [], 0
+        for number, block in enumerate(blocks):
             kind = block["t"]
+            if skip:
+                skip -= 1
+                continue
             if kind == "h":
                 if out and out[-1] != "":
                     out.append("")
-                out += ["#" * block["level"] + " " + block["text"], ""]
+                out.append("#" * block["level"] + " " + block["text"])
+            elif kind == "fold" and (lines := self.only_items(blocks, number)):
+                # A fold of plain list items is one more item, on one line.
+                out.append("- " + folded_line("And: ", block["text"], lines))
+                skip = len(lines) + 1
+            elif kind == "fold":
+                if out and out[-1] != "":
+                    out.append("")
+                out += ["<details>", f"<summary>{as_html(block['text'])}</summary>", ""]
+            elif kind == "end":
+                if out and out[-1] != "":
+                    out.append("")
+                out += ["</details>", ""]
             elif kind == "li":
                 out.append("- " + self.line(block["u"]))
             elif kind == "p":
                 if out and out[-1].startswith("- "):
                     out.append("")
                 if block.get("fold"):
-                    # Folded where the reader's Markdown can fold; the text is one line either way.
-                    out += ["<details>", f"<summary>{block['fold']}</summary>", "", self.line(block["u"]), "", "</details>", ""]
+                    out += [folded_line("Evidence: ", block["fold"], [self.line(block["u"])]), ""]
                 else:
                     out += [self.line(block["u"]), ""]
             elif kind == "code":
@@ -120,6 +182,12 @@ class Renderer:
                         at = next((n for n, it in enumerate(cells) if it.rstrip(".").startswith(own)), None)
                         if at is not None:
                             cells[at] = self.model[label]["text"] + " (model-worded)"
+                    for feature, own in unit.get("slots", []):
+                        if feature in self.model:
+                            cells = [it.replace(own, self.model[feature]["text"] + " (model-worded)") for it in cells]
+                    cells = [linked(str(it), unit, self.anchors) for it in cells]
+                    if unit.get("more"):
+                        cells[1 if len(cells) > 1 else 0] += more_text(unit, self.anchors)
                     if with_ids:
                         cells.append(", ".join(unit["ids"]))
                     out.append("| " + " | ".join(cell(it) for it in cells) + " |")
@@ -137,7 +205,8 @@ class Renderer:
             section = self.section
             out += [f"Rendered by rad2v {data['generator']['version']} from the viz file, with feature texts worded by "
                     f"`{section['model']}` ({self.provider}) where no template and no author's comment words them: "
-                    f"{len(self.model)} accepted, {self.rejected} rejected (shown as original text), {self.unsure} sentence(s) kept but marked \"{NOT_ESTABLISHED}\". Every other line is "
+                    f"{len(self.model)} accepted, {self.rejected} rejected (shown as original text), {self.unsure} sentence(s) kept but marked \"{NOT_ESTABLISHED}\", "
+                    f"and {self.against} kept but marked \"{CONTRADICTED}\". Every other line is "
                     "the same as `STORY.md`. Model-worded lines are labelled.", ""]
         else:
             out += [f"Rendered by rad2v {data['generator']['version']} from the viz file (`{data['format']}`), from facts alone: "

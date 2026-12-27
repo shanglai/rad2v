@@ -2,6 +2,7 @@
 
     python -m tests.iso_gates shots [FOLDER]      # all 18 pictures, iso-<project>-<level>-<theme>.png (default out/img)
     python -m tests.iso_gates shots --keep        # the six kept in git, into docs/img
+    python -m tests.iso_gates site                # P7: the site's pictures, <project>-<view>-<theme>.png, into docs/img/site
     python -m tests.iso_gates rooms [PROJECT ...] # P5 R1: skeleton marks drawn = derived from the file, text height
     python -m tests.iso_gates fit [PROJECT ...]   # P5 R2: the building against its pane, 4 rotations, exploded or not
     python -m tests.iso_gates labels [PROJECT ..] # P5 R3: overlaps, leaders, cut notes, the name and the ring
@@ -66,6 +67,36 @@ def shots(b, out, keep=False):
                 b.screenshot(target)
                 made.append({"file": os.path.basename(target), "level": got, "bytes": os.path.getsize(target), "errors": len(b.errors())})
     return {"folder": out, "shots": made, "all_levels_reached": all(it["level"] in it["file"] for it in made)}
+
+
+SITE = {"cat": ("map", "story", "proof"), "exprc": ("map", "story", "proof"), "zlib": ("map", "story", "proof"), "cat-broken": ("proof",)}
+SITE_LIMIT = 600_000
+
+
+def site(b):
+    """The map at middle zoom, the Story tab and the Proof tab (both beside the map at far zoom), 1600x1000. A picture
+    over the limit is written again with a palette of 256 colors, which needs Pillow."""
+    out = os.path.join(ROOT, "docs", "img", "site")
+    os.makedirs(out, exist_ok=True)
+    made = []
+    for project, views in SITE.items():
+        for theme in ("dark", "light"):
+            for view in views:
+                b.open(page(project), "#light" if theme == "light" else "")
+                # The first program's `main`, where the viewer itself starts.
+                start = GO.replace("processes.map(", "processes.filter(p => p.kind === 'main').map(")
+                b.js(f"{start}('{'middle' if view == 'map' else 'far'}')")
+                if view != "map":
+                    b.js(f"document.querySelector('[data-tab={'proof' if view == 'proof' else 'topdown'}]').click()")
+                time.sleep(0.4)
+                target = os.path.join(out, f"{project}-{view}-{theme}.png")
+                b.screenshot(target)
+                palette = os.path.getsize(target) >= SITE_LIMIT
+                if palette:
+                    from PIL import Image
+                    Image.open(target).convert("RGB").quantize(256, dither=Image.Dither.NONE).save(target, optimize=True)
+                made.append({"file": os.path.basename(target), "bytes": os.path.getsize(target), "palette": palette, "errors": len(b.errors())})
+    return {"shots": made, "all_under_limit": all(it["bytes"] < SITE_LIMIT for it in made)}
 
 
 def load_file(project):
@@ -402,7 +433,7 @@ def main():
     keep = "--keep" in rest
     b = browser.Browser(1600, 1000)
     try:
-        result = {"shots": lambda: shots(b, os.path.join(ROOT, "docs", "img") if keep else folder or os.path.join(ROOT, "out", "img"), keep),
+        result = {"site": lambda: site(b), "shots": lambda: shots(b, os.path.join(ROOT, "docs", "img") if keep else folder or os.path.join(ROOT, "out", "img"), keep),
                   "rooms": lambda: rooms(b, names), "fit": lambda: fit(b, names), "labels": lambda: labels(b, names),
                   "column": lambda: column(b, names, folder), "linking": lambda: linking(b, names), "size": lambda: size(b), "views": lambda: views(b, [it for it in rest if it in PROJECTS or it.endswith(".html")] or names, *[it[8:] for it in rest if it.startswith("--turns=")]),
                   "perf": lambda: perf(b, [os.path.abspath(p) for p in rest] or [page("vec")])}[gate]()

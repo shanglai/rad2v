@@ -1,0 +1,370 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/shanglai/rad2v/schema/rad2v-v0.4.schema.json",
+  "title": "rad2v viz file, format rad2v/0.4",
+  "description": "One compact file with everything a viewer shows about a Rattle project: deterministic signals, insights built from them, and renderings that point back to fact ids. See docs/FORMAT.md.",
+  "type": "object",
+  "required": ["format", "generator", "project", "files", "runs", "templates", "signals", "insights", "renderings", "prose_checks"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {"const": "rad2v/0.4"},
+    "generator": {"type": "object", "required": ["name", "version"], "properties": {"name": {"const": "rad2v"}, "version": {"type": "string"}}},
+    "project": {
+      "type": "object",
+      "required": ["title", "path", "crates"],
+      "properties": {
+        "title": {"type": "string"},
+        "path": {"type": "string"},
+        "crates": {"type": "array", "items": {"type": "string"}},
+        "uses": {
+          "type": "object",
+          "description": "a workspace: for each crate, the workspace's crates that it uses (0.4)",
+          "additionalProperties": {"type": "array", "items": {"type": "string"}}
+        },
+        "labels": {"type": "object", "description": "a workspace: each crate's short name, without the workspace's folder (0.4)", "additionalProperties": {"type": "string"}},
+        "calls": {"type": "object", "description": "a workspace: how many calls lead where (0.4)", "additionalProperties": {"type": "integer"}}
+      }
+    },
+    "files": {
+      "description": "Source files the facts cite; a fact's `at` is [index into this list, line].",
+      "type": "array",
+      "items": {"type": "object", "required": ["path", "sha256"], "properties": {"path": {"type": "string"}, "sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"}}}
+    },
+    "runs": {
+      "description": "Compiler runs whose captured output gives statuses, by run name.",
+      "type": "object",
+      "additionalProperties": {"type": "object", "required": ["command"], "properties": {"command": {"type": "string"}, "exit": {"type": ["integer", "null"]}}}
+    },
+    "templates": {"description": "Text of every sentence template the file uses, by template id.", "type": "object", "additionalProperties": {"type": "string"}},
+    "signals": {
+      "type": "object",
+      "required": ["facts", "functions", "control"],
+      "properties": {
+        "facts": {"type": "array", "items": {"$ref": "#/$defs/fact"}},
+        "functions": {"type": "array", "items": {"$ref": "#/$defs/function"}},
+        "control": {
+          "description": "Control skeleton of each function body, by part id (F1, F2, ...).",
+          "type": "object",
+          "propertyNames": {"pattern": "^F[0-9]+$"},
+          "additionalProperties": {"$ref": "#/$defs/skeleton"}
+        }
+      }
+    },
+    "insights": {
+      "type": "object",
+      "required": ["parts", "features", "tree", "findings"],
+      "properties": {
+        "parts": {"type": "array", "items": {"$ref": "#/$defs/part"}},
+        "features": {"type": "array", "items": {"$ref": "#/$defs/feature"}},
+        "tree": {"$ref": "#/$defs/tree"},
+        "findings": {"type": "array", "items": {"type": "object", "required": ["kind", "ids"], "properties": {"kind": {"type": "string"}, "ids": {"$ref": "#/$defs/ids"}}}}
+      }
+    },
+    "renderings": {
+      "type": "object",
+      "required": ["units", "documents"],
+      "properties": {
+        "units": {
+          "description": "Every sentence or table row, once, by unit id (u1, u2, ...).",
+          "type": "object",
+          "propertyNames": {"pattern": "^u[0-9]+$"},
+          "additionalProperties": {"$ref": "#/$defs/unit"}
+        },
+        "documents": {
+          "description": "The sections of the story, in order, as blocks that refer to units.",
+          "type": "object",
+          "required": ["topdown", "parts", "proof", "look", "howto", "definitions"],
+          "additionalProperties": {"type": "array", "items": {"$ref": "#/$defs/block"}}
+        }
+      }
+    },
+    "prose_checks": {
+      "description": "Verdict of the claim-label check on each sentence of model wording (0.3): a model gives the labels, code compares them with the facts. Empty when the file has no model wording.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/prose_check"}
+    },
+    "model": {
+      "description": "Optional and droppable: model wording by provider. Removing it leaves a valid, fully deterministic file.",
+      "type": "object",
+      "additionalProperties": {"$ref": "#/$defs/model"}
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Z][0-9]+$"},
+    "ids": {"type": "array", "items": {"$ref": "#/$defs/id"}},
+    "fact": {
+      "type": "object",
+      "required": ["id", "kind", "template", "text"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "kind": {"type": "string"},
+        "template": {"type": "string"},
+        "text": {"type": "string"},
+        "at": {"type": "array", "prefixItems": [{"type": "integer", "minimum": 0}, {"type": ["integer", "null"]}], "minItems": 2, "maxItems": 2},
+        "original": {"type": "string"},
+        "code": {
+          "type": "string",
+          "description": "the compiler's diagnostic: crate::Enum::Variant, or function@file for text built outside an enum; `unclassified` when no pattern of the catalog fits (0.3)"
+        },
+        "steps": {"type": "array", "items": {"type": "string", "pattern": "^F[0-9]+:[a-z][0-9]+$"}},
+        "proof": {
+          "type": "object",
+          "required": ["file"],
+          "properties": {"run": {"type": ["string", "null"]}, "file": {"type": "string"}, "sha256": {"type": ["string", "null"]}, "line": {"type": ["integer", "null"]}}
+        }
+      }
+    },
+    "function": {
+      "type": "object",
+      "required": ["id", "item", "name", "crate", "module", "kind", "at", "behavior", "io", "origin"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^F[0-9]+$"},
+        "item": {"type": "string"},
+        "name": {"type": "string", "description": "the source name, such as Vec::push (0.2); the item id is in item"},
+        "crate": {"type": "string"},
+        "module": {"type": "string", "description": "the Rattle module path, empty at the crate root (0.2)"},
+        "kind": {"type": "string"},
+        "at": {"type": "array", "minItems": 2, "maxItems": 2},
+        "status": {"type": ["string", "null"]},
+        "behavior": {"type": "string"},
+        "panics": {"type": ["string", "null"]},
+        "io": {"type": "string"},
+        "claim": {"type": ["string", "null"]},
+        "origin": {"type": "string"},
+        "made_of": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "skeleton": {
+      "type": "object",
+      "required": ["steps", "calls", "ends", "loops", "bindings", "values", "opaque", "facts"],
+      "properties": {
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "kind", "line", "span"],
+            "properties": {
+              "id": {"type": "string", "pattern": "^s[0-9]+$"},
+              "kind": {
+                "enum": ["let", "else", "if", "then", "match", "arm", "loop", "block", "return", "break", "continue", "assign", "expr", "value", "end", "opaque", "item", "prove"]
+              },
+              "parent": {"type": "string"},
+              "children": {"type": "array", "items": {"type": "string"}},
+              "calls": {"type": "array", "items": {"type": "string"}},
+              "line": {"type": "integer"},
+              "span": {"type": "array", "minItems": 2, "maxItems": 2},
+              "text": {"type": "string"}
+            }
+          }
+        },
+        "calls": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "callee", "step", "text", "line"],
+            "properties": {
+              "id": {"type": "string", "pattern": "^c[0-9]+$"},
+              "callee": {"type": "string"},
+              "step": {"type": "string"},
+              "guard": {"type": "array"},
+              "checked": {"type": "string"},
+              "awaited": {"type": "boolean"},
+              "spawned": {"type": "boolean"}
+            }
+          }
+        },
+        "ends": {"type": "array", "items": {"type": "object", "required": ["id", "kind", "value", "step"], "properties": {"kind": {"enum": ["try", "return", "tail", "panic"]}}}},
+        "loops": {"type": "array", "items": {"type": "object", "required": ["id", "step", "exits"]}},
+        "bindings": {"type": "array", "items": {"type": "object", "required": ["id", "name"]}},
+        "values": {"type": "array", "items": {"type": "object", "required": ["id", "kind", "text"]}},
+        "opaque": {"type": "array", "items": {"type": "string"}},
+        "facts": {"description": "Fact id of each call, end, loop, binding and value, by its local id.", "type": "object", "additionalProperties": {"$ref": "#/$defs/id"}}
+      }
+    },
+    "part": {
+      "type": "object",
+      "required": ["id", "kind", "name"],
+      "properties": {
+        "id": {"type": "string"},
+        "kind": {"enum": ["system", "crate", "function"]},
+        "name": {"type": "string"},
+        "features": {"type": "array", "items": {"type": "string", "pattern": "^T[0-9]+$"}}
+      }
+    },
+    "feature": {
+      "type": "object",
+      "required": ["id", "part", "group", "text", "how", "basis", "source", "status"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^T[0-9]+$"},
+        "part": {"type": "string"},
+        "group": {"enum": ["does", "promises", "needs", "may", "status"]},
+        "text": {"type": "string"},
+        "how": {"type": "string"},
+        "basis": {"$ref": "#/$defs/ids"},
+        "source": {"enum": ["template", "content", "unfolded", "author", "original", "model"]},
+        "status": {"type": ["string", "null"]},
+        "templates": {"type": "array", "items": {"type": "string"}},
+        "steps": {"type": "array", "items": {"type": "string"}},
+        "model_slot": {"type": "boolean"},
+        "flag": {"type": "string"}
+      }
+    },
+    "tree": {
+      "type": "object",
+      "required": ["system", "processes"],
+      "properties": {
+        "system": {"type": "string"},
+        "processes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "entry", "parts", "edges"],
+            "properties": {
+              "id": {"type": "string", "pattern": "^P[0-9]+$"},
+              "entry": {"type": "string"},
+              "parts": {"type": "array", "items": {"type": "string"}},
+              "edges": {"type": "array"},
+              "leaves": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["from", "name", "origin", "status"],
+                  "properties": {
+                    "from": {"type": "string"},
+                    "name": {"type": "string"},
+                    "origin": {"type": "string"},
+                    "status": {"type": "string", "pattern": "^S[0-9]+$", "description": "the leaf's status fact: the map's outline and the Proof tab's sentence both read it (0.4)"}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "unreached": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "unit": {
+      "type": "object",
+      "required": ["ids"],
+      "properties": {
+        "ids": {"$ref": "#/$defs/ids"},
+        "text": {"type": "string"},
+        "cells": {"type": "array", "items": {"type": "string"}},
+        "steps": {"type": "array", "items": {"type": "string", "pattern": "^F[0-9]+:[a-z][0-9]+$"}},
+        "nodes": {"type": "array", "items": {"type": "string"}},
+        "source": {"type": "string"},
+        "label": {"type": "string", "pattern": "^T[0-9]+$"},
+        "more": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "string"},
+          "description": "longer material, shown folded under the sentence or row; the unit's ids cover it (0.4)"
+        },
+        "names": {
+          "type": "array",
+          "description": "the definitions that the unit unfolds: [name, its D fact or null, how it is worded] (0.4)",
+          "items": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "prefixItems": [{"type": "string"}, {"type": ["string", "null"], "pattern": "^D[0-9]+$"}, {"enum": ["template", "author", "original"]}]
+          }
+        },
+        "slots": {
+          "type": "array",
+          "description": "[feature, its text here]: where a model's wording of that feature may stand when a viewer's Model wording switch is on (0.4)",
+          "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "string"}}
+        }
+      },
+      "oneOf": [{"required": ["text"]}, {"required": ["cells"]}]
+    },
+    "block": {
+      "type": "object",
+      "required": ["t"],
+      "properties": {
+        "t": {"enum": ["h", "li", "p", "code", "table", "fold", "end"], "description": "`fold` opens a folded group titled `text`, `end` closes the innermost one (0.4)"},
+        "u": {"type": "string", "pattern": "^u[0-9]+$"},
+        "text": {"type": "string"},
+        "level": {"type": "integer"},
+        "anchor": {"type": "string"},
+        "node": {"type": "string"},
+        "ids": {"$ref": "#/$defs/ids"},
+        "fold": {"type": "string", "description": "a viewer shows this block closed, under this title (0.3)"},
+        "caption": {"type": "string"},
+        "cols": {"type": "array", "items": {"type": "string"}},
+        "rows": {"type": "array", "items": {"type": "string", "pattern": "^u[0-9]+$"}}
+      }
+    },
+    "prose_check": {
+      "type": "object",
+      "required": ["provider", "feature", "sentence", "ids", "verdict", "claims", "labelled_by"],
+      "additionalProperties": false,
+      "properties": {
+        "provider": {"type": "string", "description": "the writer: a key of `model`"},
+        "feature": {"type": "string", "pattern": "^T[0-9]+$"},
+        "sentence": {"type": "string"},
+        "ids": {"$ref": "#/$defs/ids"},
+        "verdict": {"enum": ["supported", "not-established", "contradicted"]},
+        "labelled_by": {"type": "string", "description": "the model that gave the labels, never the verdict"},
+        "claims": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["label", "subject", "verdict", "why"],
+            "properties": {
+              "label": {
+                "enum": [
+                  "terminates",
+                  "may-not-terminate",
+                  "never-panics",
+                  "may-panic",
+                  "is-proved",
+                  "is-assumed",
+                  "does-io",
+                  "does-no-io",
+                  "fails-when",
+                  "succeeds-when",
+                  "returns",
+                  "calls",
+                  "requires",
+                  "guarantees",
+                  "other"
+                ]
+              },
+              "subject": {"type": ["string", "null"]},
+              "verdict": {"enum": ["supported", "not-established", "contradicted"]},
+              "why": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "model": {
+      "type": "object",
+      "required": ["provider", "model", "asked", "features"],
+      "properties": {
+        "provider": {"type": "string"},
+        "model": {"type": "string"},
+        "asked": {"type": "integer"},
+        "usd": {"type": "number"},
+        "cached": {"type": "boolean"},
+        "usage": {"type": "object"},
+        "failed": {"type": "boolean", "description": "the call failed after its retries; no feature is worded (0.2)"},
+        "failures": {
+          "type": "array",
+          "description": "each failed attempt, with its error (0.2)",
+          "items": {"type": "object", "required": ["attempt", "error"], "properties": {"attempt": {"type": "integer"}, "error": {"type": "string"}}}
+        },
+        "features": {
+          "type": "object",
+          "propertyNames": {"pattern": "^T[0-9]+$"},
+          "additionalProperties": {
+            "type": "object",
+            "required": ["verdict", "text", "ids"],
+            "properties": {"verdict": {"enum": ["accepted", "rejected", "missing"]}, "text": {"type": "string"}, "ids": {"$ref": "#/$defs/ids"}, "problems": {"type": "array"}}
+          }
+        }
+      }
+    }
+  }
+}

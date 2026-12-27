@@ -138,11 +138,17 @@ author's comment is flagged "stated by the author, not backed by a contract" in 
    when, how the result is used, resolution), ends (value, when), values and data flow.
 3. **Proof, in plain English** ([rad2v/proof.py](../rad2v/proof.py), templates only, no model). Four short
    blocks per crate: *what was checked* (who checked what against what, and the result); *what that means,
-   function by function* (what is proved, and what the contract does not claim: its result, that it ends, that
-   it does not panic, its IO); *what the proof rests on* (library contracts, axioms, one build per crate, and at
-   most six sentences quoted from Rattle's own documents); *what it does not tell you*. The evidence (command,
+   function by function* (first what all its functions share, once; then a row for each: at most two sentences of what is
+   proved and one of what it needs, the rest folded; and what the contract does not claim: its result, that it ends, that
+   it does not panic, its IO); *what the proof rests on* (library contracts and what the evidence says of their crates,
+   contracts of crates outside the project, axioms, one build per crate); *what it does not tell you*. Six sentences quoted
+   from Rattle's own documents come once per project, after the crates. A definition that a promise names is worded one level
+   deep: by a content template if its body names no further definition; else by its author's comment, labelled "author's
+   words"; else by a template that leaves the inner names; else it stays as its original text, marked "no plain wording
+   yet". No model writes in this section unless the viewer's "Model wording" toggle is on, and then it is labelled. The evidence (command,
    exit status, files with their hash) comes once per crate, folded. When a build failed, block 1 shows the
-   compiler's own line with its kind, and block 2 marks the function that the line names.
+   compiler's own line with its kind, the name of the missing item, and, beside it, any step of the named function whose
+   call or keyword is in that name: two facts side by side, never a cause. Block 2 marks the function that the line names.
 4. **Where to look**: ambiguous calls, author-only features, opaque steps, review prompts.
 5. **How to read this**.
 - Appendix A, definitions (original, author's comment); Appendix B, the fact index.
@@ -174,7 +180,27 @@ Content-Security-Policy `default-src 'none'`: it loads nothing.
 
 Every output is byte-identical across runs and across `PYTHONHASHSEED` values (gate M5).
 
+## A workspace of several crates
+
+`rad2v build` on a folder with several crates (or `--crate` for each) writes one viz file. The story
+([rad2v/workspace_view.py](../rad2v/workspace_view.py)) starts with the README's words, the crates with their authors' words and
+which one uses which, how many are proved, the programs with the crates that each one goes through, and what the functions
+promise that the programs call in other crates. Each crate's processes follow, folded; a function is told once, in its own
+crate. A call into another crate is resolved through the workspace's own crates before Rattle's library, following a re-export
+(`pub use zlib::decode;`) and, for an alias in a build file, its default choice, which "Where to look" names. A source file
+that no build rule has is named and left out. "Where to look" also counts every call by where it leads.
+
+## Rattle's library
+
+rad2v reads the contracts of Rattle's library, and from the captured build only what it holds: a library crate with a target
+of its own has a verdict or not; one that appears only among what the build made is "built as part of this build; no separate
+verdict captured"; one that the record doesn't mention is said to be so. What the library's own `BUILD.bazel` lists as
+`unproved` is quoted beside it, with file and line. The map's foundation draws the same fact as an outline.
+
 ## The model, if you bring one
+
+Nothing is sent without `--llm`. Before the first call rad2v prints which provider and model, what is sent and the estimated
+cost, and waits for Enter (`--yes` skips the wait). See "What leaves your machine" in the [README](../README.md).
 
 `rad2v build … --llm anthropic,google` ([rad2v/wording.py](../rad2v/wording.py)) asks a model
 to word only the features that no template and no author's comment words: in P3, 5 features in
@@ -218,8 +244,10 @@ code span or a "(rule …)" reference is quoted, not worded, so the lint skips i
 Then each sentence's **claims** are checked ([rad2v/claims.py](../rad2v/claims.py)). A labelling model, of the
 other provider when both keys are present, says which of fifteen labels the sentence carries (`terminates`,
 `never-panics`, `is-proved`, `returns`, `guarantees`, …) and about what; code compares each label with the
-facts. *Contradicted*: the feature shows its original text. *Not established by the facts it cites*: the words
-stay, marked so. *Supported*: they stay. The verdicts are in the viz file's `prose_checks`. The labelling
+facts. *Contradicted* and *not established by the facts it cites*: the words stay, marked so. *Supported*: they stay.
+The check is **on trial** since P7: on P6's fresh sample all its "contradicted" verdicts were false alarms, so it marks and
+never replaces. A name in a contract (a clause's or a definition's) is no longer read as a call or as IO. 200 sentences in
+`tests/claims/blind/` wait for labels by hand, with the word lint's verdicts beside it as a baseline. The verdicts are in the viz file's `prose_checks`. The labelling
 model never sees or gives a verdict. On 54 labelled sentences, 28 of them wrong, 25 were caught with either
 provider's labels; the misses were a wrong adjective ("positive" for a value that may be 0), "if" for "only
 if", and a claim about raw memory that no label covers ([REPORT-P6](../reports/REPORT-P6.md)).
@@ -244,6 +272,6 @@ definitions is not checked by L1.
 - A proof per function. A verdict is per crate; a per-function trial is not a verdict.
 - Whether the evidence came from the source you are looking at. It records hashes of the
   evidence files, not of the source the build used.
-- Anything about code that no captured build covers (`not-run`), or about Rattle's library's
-  own proofs.
+- Anything about code that no captured build covers (`not-run`), or, beyond what the build file and
+  the build's record say, about Rattle's library's own proofs.
 - Types. Calls it cannot resolve soundly stay ambiguous, so a process may miss steps after one.

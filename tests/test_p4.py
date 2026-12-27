@@ -100,7 +100,7 @@ class SourceNames(unittest.TestCase):
 
     def test_vec_story_uses_source_names_and_keeps_ids(self):
         data = pack.read_pack(os.path.join(STORIES, EXAMPLES["vec"]))
-        self.assertEqual(data["format"], "rad2v/0.3")
+        self.assertEqual(data["format"], "rad2v/0.4")
         push = next(f for f in data["signals"]["functions"] if f["item"] == "vec|impl-Vec-T-push")
         self.assertEqual(push["name"], "Vec::push")
         with open(os.path.join(STORIES, "vec", "STORY.md"), encoding="utf-8") as handle:

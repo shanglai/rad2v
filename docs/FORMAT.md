@@ -1,12 +1,13 @@
-# The rad2v viz file, format `rad2v/0.3`
+# The rad2v viz file, format `rad2v/0.4`
 
 A `.rad2v` file is the product of rad2v's **Pack** stage: one compact file with everything a
-viewer shows about one Rattle project. Every rendering (the interactive viewer, the self-contained
+viewer shows about one Rattle project, of one crate or a workspace of several. Every rendering (the interactive viewer, the self-contained
 `index.html`, `STORY.md`) is made from this file alone: no source tree, no evidence folder and no
-network are needed to read it. The JSON Schema is [`schema/rad2v-v0.3.schema.json`](../schema/rad2v-v0.3.schema.json) (0.1's and 0.2's are kept beside it).
+network are needed to read it. The JSON Schema is [`schema/rad2v-v0.4.schema.json`](../schema/rad2v-v0.4.schema.json) (0.1's to 0.3's are kept beside it).
 
 ```
-rad2v build <project> --evidence <folder> --out cat.rad2v [--gzip] [--readme <path>] [--llm anthropic,google|vertex]
+rad2v build <project> --evidence <folder> --out cat.rad2v [--gzip] [--readme <path>] [--llm anthropic,google|vertex [--yes]]
+rad2v build --crate <path> --crate <path> --evidence <folder> --out workspace.rad2v
 rad2v html  cat.rad2v --out index.html
 rad2v story cat.rad2v --out STORY.md [--provider anthropic]
 ```
@@ -17,7 +18,7 @@ rad2v story cat.rad2v --out STORY.md [--provider anthropic]
   input gives the same bytes: no timestamps, no absolute paths, no hash-ordered collections.
 - `--gzip` wraps the same bytes in gzip with `mtime=0`, so the gzip file is byte-identical too.
   Readers detect gzip by its magic bytes `1f 8b`.
-- `format` is `"rad2v/0.3"`. A reader refuses a file whose `format` does not start with `rad2v/`,
+- `format` is `"rad2v/0.4"`. A reader refuses a file whose `format` does not start with `rad2v/`,
   and should refuse a major version it does not know.
 
 ## Ids
@@ -39,19 +40,19 @@ Facts are numbered per prefix in order of first use, and sorted by the prefix or
 | Key | Stage | Content |
 |---|---|---|
 | `format`, `generator` | | format version; rad2v's name and version |
-| `project` | Fetch | title, path relative to the workspace, crates in scope |
+| `project` | Fetch | title, path relative to the workspace, crates in scope; for a workspace of several crates also `labels` (each crate's short name), `uses` (which crates of the workspace each one uses) and `calls` (every call of its own functions, counted by where it leads: `own`, `across`, `below`, `library`, `ambiguous`, `external`) |
 | `files` | Fetch | each source file a fact cites, with its SHA-256; a fact's `at` is `[file index, line]` |
 | `runs` | Fetch | each compiler run whose captured output gives a status: command and exit code |
 | `templates` | | the text of every sentence template the file uses, by template id |
-| `signals.facts` | Process | every fact once: `id`, `kind`, `template`, `text` (the template's reading), and, as they apply, `at`, `original` (the source text verbatim), `subject`, `value`, `rule`, `steps`, `proof` (run, captured file, its SHA-256, line), `code` (the compiler's diagnostic, on a failure) |
+| `signals.facts` | Process | every fact once: `id`, `kind`, `template`, `text` (the template's reading), and, as they apply, `at`, `original` (the source text verbatim), `subject`, `value`, `rule`, `steps`, `proof` (run, captured file, its SHA-256, line), `code` (the compiler's diagnostic, on a failure), `clause_name` (the name a clause is given, which is no claim about code) |
 | `signals.functions` | Process | each function part: id, item (the id path, `vec\|impl-Vec-T-push`), name (the source name, `Vec::push`), crate, module (the Rattle module path, empty at the crate root), kind, `at`, status, behavior, panics, io, claim, origin, `made_of` |
 | `signals.control` | Process | per function: the control skeleton (`steps` tree with spans, `calls` with guard, role and how the result is used, `ends`, `loops` with exits, `bindings` with origin and uses, `values`, `opaque` steps) and `facts`, the fact id of each call, end, loop, binding and value |
 | `insights.parts` | Process | system, crates and functions, each function with its feature ids |
 | `insights.features` | Process | `text`, `group` (does, promises, needs, may, status), `how` (code), `basis` (fact ids), `source` of the wording, `status`, and `model_slot` when no template and no author's comment words it |
 | `insights.tree` | Process | the top-down tree: processes with their parts in call order, call edges and library leaves; parts no process reaches |
 | `insights.findings` | Process | findings for "Where to look": ambiguous calls, author-only features, opaque steps |
-| `renderings.units` | Pack | each sentence (`text`) or table row (`cells`) once, with its fact `ids`, the map `steps` and diagram `nodes` it lights up, its wording `source`, and the feature it renders (`label`) |
-| `renderings.documents` | Pack | the story's sections (`topdown`, `parts`, `proof`, `look`, `howto`, `definitions`) as ordered blocks: `h` (heading), `li`, `p`, `code`, `table` (with `cols` and unit ids in `rows`). A `p` with `fold` is shown closed, under that title |
+| `renderings.units` | Pack | each sentence (`text`) or table row (`cells`) once, with its fact `ids`, the map `steps` and diagram `nodes` it lights up, its wording `source`, the feature it renders (`label`), sentences folded under it (`more`), the definitions it names with how each is worded (`names`: name, definition fact, `template`, `author` or `original`), and where a model's wording may stand in (`slots`) |
+| `renderings.documents` | Pack | the story's sections (`topdown`, `parts`, `proof`, `look`, `howto`, `definitions`) as ordered blocks: `h` (heading), `li`, `p`, `code`, `table` (with `cols` and unit ids in `rows`). A `p` with `fold` is shown closed, under that title; `fold` … `end` wrap blocks that are shown closed under the title in `text`, and may nest |
 | `prose_checks` | | the claim-label check: one row per sentence of model wording (see below); empty without model wording |
 | `model` | optional | model wording by provider (see below) |
 
@@ -82,8 +83,10 @@ One row per sentence of each accepted wording in `model`:
 - `verdict`: the worst of its claims: `supported`, `not-established` or `contradicted`;
 - `labelled_by`: the labelling model, of another provider than the writer when two keys were present.
 
-A contradicted sentence makes its feature `rejected` in `model`, so every rendering shows the original text. A sentence
-that is not established keeps its words, and renderings mark it "not established by the facts it cites". No row is a
+The check is on trial (P7): no verdict replaces a word. A contradicted sentence keeps its text, and renderings mark it
+"read as contradicted by the claim check, which is on trial" and count it; one that is not established is marked "not
+established by the facts it cites". Only the citation check and the word lint make a feature `rejected`. The last
+citation of a feature's wording covers all its sentences, of which there are at most three. No row is a
 proof status and none changes one.
 
 ## Diagnostic codes
@@ -107,6 +110,16 @@ their parts, edges and leaves, unreached parts), `insights.features` and `insigh
 fixed order with no randomness.
 
 ## Changes
+
+### 0.4 (P7)
+
+- `project.labels`, `project.uses`, `project.calls`: new, for a workspace of several crates.
+- `renderings.documents.*`: new blocks `fold` (with `text`) and `end`.
+- `renderings.units.*`: new, optional `more`, `names` and `slots`.
+- `insights.tree.processes[].leaves[].status`: the status fact of a library or dependency function.
+- `signals.facts[].clause_name`: new, on clause facts that have a name. Status values `library-built`, `library-verdict`,
+  `library-failed`, `library-unproved`, `library-no-record` and `library-no-build` say what the evidence holds of Rattle's own library.
+- `prose_checks`: a `contradicted` row no longer makes a feature `rejected`.
 
 ### 0.3 (P6)
 

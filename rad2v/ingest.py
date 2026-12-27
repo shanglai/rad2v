@@ -65,6 +65,7 @@ TABLES = {
     "named_errors": "crate name status resolution item place run file sha256 line code",
     "diagnostics": "run crate code message names candidates item place file sha256 line",
     "compiler": "catalog evidence matches note",
+    "library_status": "crate name outcome run file sha256 line theorem",
 }
 TABLES = {name: columns.split() for name, columns in TABLES.items()}
 
@@ -319,6 +320,30 @@ class Ingest:
         self.read_axioms()
         return self.decide()
 
+    def library_rows(self):
+        """For each crate of Rattle's library that the project reads: whether a verdict build's record has an outcome of
+        its own for it, or only lists the theorem file that the build made for it on the way, with the line."""
+        rows = []
+        builds = [it for it in self.evidence.runs if it["about"].get("kind") == "verdict-build" and "bep.json" in it["files"]]
+        texts = [(run, self.evidence.text(run["files"]["bep.json"]["path"])) for run in builds]
+        for crate in sorted((it for it in self.facts["crates"] if it.get("origin") == "library"), key=lambda it: it["id"]):
+            folder = "library/" + crate["package"].rpartition("library/")[2]
+            row = {"crate": crate["id"], "name": crate["name"], "outcome": "no-build" if not builds else "not-in-record", "run": None,
+                   "file": None, "sha256": None, "line": None, "theorem": None}
+            for run, text in texts:
+                outcome = next((value for label, value in read_bep(text)[0].items() if label.endswith(f"//{folder}:{crate['name']}")), None)
+                file = run["files"]["bep.json"]
+                row.update(run=run["id"], file=file["path"], sha256=file["sha256"])
+                if outcome:
+                    row["outcome"] = "verdict" if outcome == "success" and crate["proved"] else "failed"
+                    break
+                found = re.search(rf"{re.escape(folder)}/{re.escape(crate['name'])}(?:\.tests)?\.theorem\b", text)
+                if found:
+                    row.update(outcome="built-below", line=text.count("\n", 0, found.start()) + 1, theorem=found.group())
+                    break
+            rows.append(row)
+        return rows
+
     def verdict_build(self, run):
         bep = self.evidence.text(run["files"]["bep.json"]["path"]) if "bep.json" in run["files"] else ""
         outcomes, bep_stderr = read_bep(bep)
@@ -526,7 +551,8 @@ class Ingest:
         } for it in self.evidence.runs]
         return {"runs": run_rows, "crate_status": list(self.crate_rows.values()),
                 "proof_status": status_rows, "proof_evidence": self.evidence_rows,
-                "named_errors": self.named_rows, "diagnostics": self.diagnostic_rows, "compiler": [self.compiler()]}
+                "named_errors": self.named_rows, "diagnostics": self.diagnostic_rows, "compiler": [self.compiler()],
+                "library_status": self.library_rows()}
 
     def names(self, row):
         """Whether a failure's evidence is a line that names its function."""

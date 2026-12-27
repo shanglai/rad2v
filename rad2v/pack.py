@@ -22,14 +22,16 @@ import re
 import sys
 
 from . import __version__, antt_words, control, meaning, metrics
+from . import llm as llm_module
 from . import story as story_module
 from . import templates as tpl
 from .extract import Extraction
 from .proof import ProofView
+from .workspace_view import WorkspaceView
 from .story import Story, dependency_folders, short
 from .workspace import Workspace, find_rattle, find_workspace
 
-FORMAT = "rad2v/0.3"
+FORMAT = "rad2v/0.4"
 FUNCTION_KINDS = ("fn", "async fn", "asm fn")
 story_module.PREFIXES.update({"control": "X", "value": "V"})
 FACT_ORDER = "ACMDSFKRXVGQ"
@@ -59,8 +61,10 @@ def code(text):
     return f"{fence}{pad}{text}{pad}{fence}"
 
 
-class Pack(ProofView, Story):
+class Pack(ProofView, WorkspaceView, Story):
     """Builds the signals, insights and rendering units of one project."""
+
+    LEADS, NEEDS, TRIVIAL = CLAUSE_LEADS, NEEDS, TRIVIAL
 
     def __init__(self, extraction, facts, status, project, readme=None):
         self.readme_path = readme
@@ -68,7 +72,7 @@ class Pack(ProofView, Story):
         self.units, self.unit_order = {}, []
         self.docs = {}
         self.parts, self.features, self.findings = [], [], []
-        self.control = {}
+        self.control, self.item_by_fn = {}, {}
         self.model_slots = []
 
     def read_meaning(self):
@@ -81,11 +85,11 @@ class Pack(ProofView, Story):
 
     # Units: every sentence, row and heading a renderer shows
 
-    def unit(self, text=None, ids=(), steps=(), nodes=(), source=None, cells=None, label=None):
+    def unit(self, text=None, ids=(), steps=(), nodes=(), source=None, cells=None, label=None, more=(), names=(), slots=()):
         ident = f"u{len(self.unit_order) + 1}"
         row = {"ids": [it for it in dict.fromkeys(ids) if it]}
         if text is not None:
-            row["text"] = text
+            row["text"] = re.sub(r"\s*\n\s*", " ", text)  # One unit is one line; an author's words may have several.
         if cells is not None:
             row["cells"] = cells
         if steps:
@@ -96,6 +100,12 @@ class Pack(ProofView, Story):
             row["source"] = source
         if label:
             row["label"] = label
+        if more:
+            row["more"] = list(more)  # Longer material, folded under the sentence or row.
+        if names:
+            row["names"] = [list(it) for it in dict.fromkeys(tuple(it) for it in names)]  # [definition's name, its fact, how it is worded]
+        if slots:
+            row["slots"] = [list(it) for it in slots]  # [feature, its text here]: where a model's wording may stand, if asked for.
         self.units[ident] = row
         self.unit_order.append(ident)
         return ident
@@ -112,18 +122,25 @@ class Pack(ProofView, Story):
             block["anchor"] = anchor
         self.current_doc.append(block)
 
-    def li(self, text, ids, steps=(), nodes=(), source=None, label=None):
-        self.current_doc.append({"t": "li", "u": self.unit(text, ids, steps, nodes, source, label=label)})
+    def fold(self, text):
+        """Everything up to `fold_end` is folded under `text`."""
+        self.current_doc.append({"t": "fold", "text": text})
+
+    def fold_end(self):
+        self.current_doc.append({"t": "end"})
+
+    def li(self, text, ids, steps=(), nodes=(), source=None, label=None, more=(), names=()):
+        self.current_doc.append({"t": "li", "u": self.unit(text, ids, steps, nodes, source, label=label, more=more, names=names)})
 
     def p(self, text, ids, steps=(), nodes=(), source=None, label=None):
         self.current_doc.append({"t": "p", "u": self.unit(text, ids, steps, nodes, source, label=label)})
 
     def table(self, columns, rows, caption=None):
-        """rows: [(cells, ids, steps, nodes)]"""
+        """rows: [(cells, ids, steps, nodes[, label])], or the arguments of `unit` as a dict"""
         if not rows:
             return
         block = {"t": "table", "cols": columns,
-                 "rows": [self.unit(None, row[1], row[2], row[3], cells=row[0], label=row[4] if len(row) > 4 else None) for row in rows]}
+                 "rows": [self.unit(**row) if isinstance(row, dict) else self.unit(None, row[1], row[2], row[3], cells=row[0], label=row[4] if len(row) > 4 else None) for row in rows]}
         if caption:
             block["caption"] = caption
         self.current_doc.append(block)
@@ -141,9 +158,6 @@ class Pack(ProofView, Story):
 
     def reading(self, ident):
         return self.facts_reading(ident)
-
-    def value_of(self, ident, field):
-        return self.facts_of_value(ident, field)
 
     # Process: the control skeleton of every project function
 
@@ -687,7 +701,7 @@ class Pack(ProofView, Story):
             self.tree["processes"].append({
                 "id": f"P{len(self.tree['processes']) + 1}", "entry": self.fid(process["item"]), "kind": process["entry_kind"],
                 "crate": process["crate"], "parts": [self.fid(it) for it in order], "edges": edges,
-                "leaves": [{"from": a, "name": b, "origin": c} for a, b, c in leaves],
+                "leaves": [{"from": a, "name": b, "origin": c, "status": self.status_fact(self.leaf_items[b])} for a, b, c in leaves],
             })
         reached = {it for p in self.tree["processes"] for it in p["parts"]}
         self.tree["unreached"] = [self.fid(it) for it in self.part_items if self.fid(it) not in reached]
@@ -708,7 +722,11 @@ class Pack(ProofView, Story):
         for item in self.part_items:
             self.function_features(item)
         self.build_tree()
-        self.topdown_view()
+        if self.is_workspace:
+            self.read_workspace()
+            self.workspace_topdown()
+        else:
+            self.topdown_view()
         self.parts_view()
         self.proof_view()
         self.look_view()
@@ -740,7 +758,7 @@ class Pack(ProofView, Story):
             texts = " ".join(f"\"{self.value_of(a, 'original')}\"" for a in description[:2])
             self.p(f"**`{title}`**: {texts} (author's words)", description[:2], nodes=["SYS"], source="author")
         else:
-            size = tpl.render("size.project", crates=len(self.scope), functions=len(self.functions), entries=len(self.processes),
+            size = tpl.render("size.project", crates=len(self.scope), functions=len(self.part_items), entries=len(self.processes),
                               entry_list=", ".join(f"`{self.name(it)}`" for it in entries) or "none")
             sid = self.fact("derived", "size", tpl.DERIVED, "size.project", size, rule="extract.items")
             self.p(f"**`{title}`**: {size}", [sid], nodes=["SYS"], source="template")
@@ -795,7 +813,9 @@ class Pack(ProofView, Story):
                    nodes=self.tree["unreached"])
 
     def item_of(self, fn):
-        return next(it for it in self.part_items if self.fid(it) == fn)
+        if fn not in self.item_by_fn:
+            self.item_by_fn.update({self.fid(it): it for it in self.part_items})
+        return self.item_by_fn[fn]
 
     def part_story(self, item, process, again):
         """The fixed sentence patterns for one part: made of, called by, inside, ends, needs, guarantees, may, status."""
@@ -923,6 +943,17 @@ class Pack(ProofView, Story):
                     order.append(fn)
         order += [it for it in self.tree["unreached"] if it not in order]
         self.part_rows = []
+        if self.is_workspace:
+            for crate in self.crate_order:
+                mine = [fn for fn in order if self.crate_of(fn) == crate]
+                if mine:
+                    self.fold(f"`{self.label(crate)}`: {len(mine)} function{'' if len(mine) == 1 else 's'}")
+                    self.parts_of(mine)
+                    self.fold_end()
+        else:
+            self.parts_of(order)
+
+    def parts_of(self, order):
         for fn in order:
             item = self.item_of(fn)
             it = self.items[item]
@@ -1062,6 +1093,26 @@ class Pack(ProofView, Story):
         if not self.current_doc:
             ident = self.fact("derived", "prompt:none", tpl.DERIVED, "prompt.none", tpl.render("prompt.none"), rule="metrics.find_discrepancies")
             self.li(tpl.render("prompt.none"), [ident])
+        if self.is_workspace:
+            # Counts first; the long lists are folded by kind.
+            blocks, kinds = self.current_doc[:], {}
+            self.current_doc.clear()
+            sid = self.split_fact()
+            self.li(self.reading(sid), [sid], nodes=["SYS"])
+            for alias, chosen, count in self.extraction.alias_choices(self.scope):
+                reading = tpl.render("workspace.alias", alias=alias, count=count, chosen=self.label(chosen))
+                self.li(reading, [self.fact("derived", f"alias:{alias}", tpl.DERIVED, "workspace.alias", reading, rule="extract.real_targets")], nodes=[f"crate:{chosen}"])
+            for block in blocks:
+                text = self.units[block["u"]]["text"]
+                kinds.setdefault("Review prompts" if text.startswith("Review:") else "Ambiguous calls" if text.startswith("Ambiguous call") else
+                                 "Steps that rad2v can't read" if "opaque" in text else "Other notes", []).append(block)
+            for kind, found in kinds.items():
+                if kind == "Other notes":
+                    self.current_doc += found
+                    continue
+                self.fold(f"{kind}: {len(found)}")
+                self.current_doc += found
+                self.fold_end()
 
     def howto_view(self):
         self.doc("howto")
@@ -1099,6 +1150,8 @@ class Pack(ProofView, Story):
                 place = self.value_of(aid, "source") or {}
                 where = f" (`{place['file']}:{place['line']}`)" if place.get("file") else ""
                 self.p(f"\"{self.value_of(aid, 'original')}\"{where} (author's words)", [aid], nodes=["SYS"], source="author")
+        if self.is_workspace:
+            self.fold(f"{sum(not self.definitions[key]['logic'] for key, _, _ in self.definition_order)} definitions that the contracts use")
         for key, depth, cut in self.definition_order:
             row = self.definitions[key]
             if row["logic"]:
@@ -1110,9 +1163,11 @@ class Pack(ProofView, Story):
                 aid = self.comment_fact(comment)
                 self.p(f"Author's comment: \"{comment['text']}\"", [aid, ident], source="author")
             parsed = antt_words.definition_body(row["text"], row["name"])
-            worded = antt_words.word(parsed[1]) if parsed else None
+            worded = antt_words.word(parsed[1]) if parsed and antt_words.is_statement(row["text"], row["name"]) else None
             if worded:
                 self.p(f"In words: {worded[0]}.", [ident], source="template")
+        if self.is_workspace:
+            self.fold_end()
 
     # The viz file
 
@@ -1128,7 +1183,7 @@ class Pack(ProofView, Story):
             if source.get("file"):
                 row["at"] = [index[source["file"]], source.get("line")]
             for key in ("original", "rule", "value", "subject", "evidence", "steps", "basis", "fn", "ref", "call_fact", "target",
-                        "end_kind", "code", "depth", "logic", "cut", "grain", "origin", "form", "clause_kind", "definitions", "options", "name", "place"):
+                        "end_kind", "code", "depth", "logic", "cut", "grain", "origin", "form", "clause_kind", "clause_name", "definitions", "options", "name", "place"):
                 value = f.get(key)
                 if value not in (None, "", [], {}):
                     row[key] = value
@@ -1177,7 +1232,8 @@ class Pack(ProofView, Story):
         data = {
             "format": FORMAT,
             "generator": {"name": "rad2v", "version": __version__},
-            "project": {"title": self.title(), "path": self.project, "crates": self.scope},
+            "project": {"title": self.title(), "path": self.project, "crates": self.scope,
+                        **({"uses": self.uses, "labels": {it: self.label(it) for it in self.scope}, "calls": self.call_split()} if self.is_workspace else {})},
             "files": sources,
             "runs": dict(sorted(runs.items())),
             "templates": dict(sorted(template_texts.items())),
@@ -1249,16 +1305,17 @@ def read_pack(path):
 
 
 def build(project, evidence=None, rattle=None, jobs=4, readme=None, variant=False):
-    root = find_workspace(project)
+    projects = [project] if isinstance(project, str) else list(project)
+    root = find_workspace(projects[0])
     workspace = Workspace(root, rattle or find_rattle(root))
-    shallow = [workspace.full(it) for it in dependency_folders(workspace, project)]
-    extraction = Extraction(workspace, [project], jobs=jobs, shallow=shallow)
+    shallow = [workspace.full(it) for it in dependency_folders(workspace, projects)]
+    extraction = Extraction(workspace, projects, jobs=jobs, shallow=shallow)
     facts = extraction.run()
     from . import ingest
     status = ingest.ingest(evidence, facts, variant) if evidence else None
     if readme:
         readme = workspace.relative(os.path.abspath(readme))
-    return Pack(extraction, facts, status, project, readme=readme).run()
+    return Pack(extraction, facts, status, projects, readme=readme).run()
 
 
 def worded(pack, given):
@@ -1267,6 +1324,9 @@ def worded(pack, given):
     if not llm:
         return None, []
     from . import claims, wording
+    asked = wording.estimate(pack, llm, given.budget)
+    if asked and not llm_module.disclose(asked, given.budget, given.yes):
+        raise SystemExit(3)
     model, checks = wording.model_sections(pack, llm, given.cache, given.budget), []
     if model:
         checks = claims.check_sections(pack.to_pack(), model, given.cache, given.budget, os.environ, wording.model_features.clients)
@@ -1276,7 +1336,8 @@ def worded(pack, given):
 
 def main(arguments=None):
     options = argparse.ArgumentParser(prog="rad2v build", description=__doc__.split("\n")[0])
-    options.add_argument("project", metavar="PROJECT")
+    options.add_argument("project", metavar="PROJECT", nargs="*", help="a crate's folder, or a workspace: a folder with several crates")
+    options.add_argument("--crate", action="append", default=[], metavar="PATH", help="one more crate or folder of the workspace; repeat it for each")
     options.add_argument("--evidence", help="a folder of captured toolchain runs, as `rad2v ingest` reads")
     options.add_argument("--out", required=True, help="the viz file to write, such as cat.rad2v")
     options.add_argument("--gzip", action="store_true", help="write it gzip-compressed")
@@ -1285,10 +1346,14 @@ def main(arguments=None):
     options.add_argument("--rattle", help="Rattle's `rattle/` folder, if rad2v can't find it")
     options.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1))
     options.add_argument("--llm", default="", help="providers that word features no template or comment words: anthropic, google (Gemini API key) or vertex (Vertex AI, global only)")
+    options.add_argument("--yes", action="store_true", help="with --llm: don't pause after the notice of what is sent, to whom and for how much")
     options.add_argument("--budget", type=float, default=0.25, help="USD per provider for --llm")
     options.add_argument("--cache", default="out/llm_cache")
     given = options.parse_args(arguments)
-    pack = build(given.project, given.evidence, given.rattle, given.jobs, given.readme, given.variant)
+    projects = given.project + given.crate
+    if not projects:
+        options.error("give a PROJECT folder, or one or more --crate PATH")
+    pack = build(projects, given.evidence, given.rattle, given.jobs, given.readme, given.variant)
     model, checks = worded(pack, given)
     write_pack(pack.to_pack(model, checks), given.out, given.gzip)
     print(given.out)

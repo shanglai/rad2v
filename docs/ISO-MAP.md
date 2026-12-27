@@ -31,6 +31,8 @@ compares it, at each zoom level, with what the page drew.
 | Inside the selected room (near zoom): a step | `step` | `<F>:s<n>` | `signals.control[F].steps`, containers left out | non-container steps |
 | Marks on a room or cube, every level | `silhouette` | the function | `signals.control[F]` (steps, ends) and its IO facts | = functions |
 | The same marks with calls and loop circuits, from middle zoom | `miniature` | the function | the same, plus each step's `calls` | functions with a skeleton |
+| Far zoom of a workspace with more than 40 functions: a block per crate | `block` | `block:<crate>` | the crate's functions and its crate status; it stands for their rooms | crates with functions |
+| Line between two crate blocks | `crossing` | `crossing:<from>><to>` | distinct crate pairs of `tree.processes[].edges` | as said |
 | Leader notes at the right margin | `note` | the feature id | the selected function's `insights.features` | (overlay, not counted) |
 
 Counts on the committed examples (drawn = derived, gate Q1):
@@ -53,6 +55,10 @@ near zoom only; at far zoom they are absent, and the counts above hold once thei
 - **Line style is status**: solid = `verdict`; dotted = `not-run`; dashed = `assumed`, or not
   known statically (ghosts, ambiguous calls); a broken pillar = `build-failed` or another
   failure.
+- **The foundation's machines have the same outline**, from the status fact that the Proof section
+  cites for the function: solid = its crate's own verdict build succeeded; long dashes = its crate was built as
+  part of this build, with no separate verdict captured; dotted = the build's record doesn't mention its
+  crate, or the library's build file lists its module as `unproved`, or no build was captured. The legend says so.
 - **Position is level and call order**: floors in the order of the top-down story; rooms in the
   order the processes call them, then the rest; machines in a front row.
 - **Color** separates only the four fact kinds (derived, contract, status, author's comment) and
@@ -76,6 +82,14 @@ zooming in adds to the same drawing. The line through them is the belt: steps in
 | Dot | a call | middle |
 | Dashed line around steps, with a tick | a loop's circuit, and where it leaves | middle |
 | Words beside a mark | a branch's condition, a call, an end's value | near, selected room only |
+
+## A workspace of several crates
+
+Each crate is a zone, as before. In a workspace with more than 40 functions, far zoom draws one block per
+crate, with its status as its outline, in place of its rooms, and lines between the blocks that calls join.
+Selecting a process lights the blocks and lines that it goes through, across crates. From middle zoom on the
+rooms are drawn, and at that size most names show only on zooming in or selecting. A project of one crate always
+shows its rooms.
 
 The level follows the scale `k` against the fit scale (`k_fit`); the toolbar shows it.
 

@@ -24,9 +24,13 @@ a `record`, or anything unreadable is refused whole. `word(text)` returns `(sent
 ids])` or `None`.
 """
 
+import re
+
 from .lexer import antt_tokens
 
 RELATIONS = {"≡": "body.eq", "<": "body.lt", "≤": "body.le", ">": "body.gt", "≥": "body.ge", "≠": "body.ne"}
+# Heads of a type: `List ℕ → Option A` is a type of functions, and says nothing that could hold.
+TYPES = ("List", "Option", "ℕ", "Bool", "Type", "String")
 RELATION_WORDS = {"body.lt": "is less than", "body.le": "is at most", "body.gt": "is greater than",
                   "body.ge": "is at least", "body.ne": "is not"}
 _OPEN = {"(": ")", "[": "]", "{": "}", "⦃": "⦄"}
@@ -128,6 +132,8 @@ class Worder:
                 depth += 1
             elif token in _OPEN.values():
                 depth -= 1
+            elif depth == 0 and token == "λ":
+                return  # A `λ` reaches to the end: what follows is its body, not this level's.
             elif depth == 0 and token in wanted:
                 yield index
 
@@ -143,14 +149,18 @@ class Worder:
     def word(self, first, last, top=False, both=False):
         first, last = strip_parens(self.text, self.found, first, last)
         head = self.found[first][1]
-        if head in ("λ", "record", "let"):
+        if head in ("λ", "record", "let", "if", "do"):
             raise Refused(f"`{head}` at the top")
+        if head in TYPES:
+            raise Refused("a type, not a statement")
         if head == "elim":
             return self.elim(first, last)
         arrows = list(self.at_top(first, last, ("→",)))
         if arrows:
             split = arrows[0]
             bound = self.binder(first, split - 1)
+            if not bound and head == "(" and self.found[split - 1][1] == ")" and any(self.at_top(first + 1, first + 2, (":",))):
+                raise Refused("several binders before one arrow")
             right = self.word(split + 1, last)
             if bound:
                 self.use("body.forall")
@@ -166,11 +176,8 @@ class Worder:
         ands = list(self.at_top(first, last, ("×",)))
         if ands:
             parts = self.parts(first, last, ands)
-            bound = self.binder(*parts[0])
-            if bound:
-                self.use("body.exists")
-                rest = self.and_words(parts[1:])
-                return TEMPLATES["body.exists"][0].format(name=bound[0], type=bound[1], body=rest)
+            if self.binder(*parts[0]):
+                return self.and_words(parts)
             if both and len(parts) == 2:
                 self.use("body.both")
                 return "both " + " and ".join(self.word(a, b) for a, b in parts)
@@ -180,8 +187,8 @@ class Worder:
         if len(relations) == 1:
             at = relations[0]
             ident = RELATIONS[self.found[at][1]]
-            left = span(self.text, self.found, first, at - 1)
-            right = span(self.text, self.found, at + 1, last)
+            left = self.operand(span(self.text, self.found, first, at - 1))
+            right = self.operand(span(self.text, self.found, at + 1, last))
             if ident == "body.eq" and left == "result":
                 ident = "body.eq.result"
             self.use(ident)
@@ -192,13 +199,30 @@ class Worder:
             ident = "body.true" if head == "⊤" else "body.false"
             self.use(ident)
             return TEMPLATES[ident][0]
+        return self.holds(span(self.text, self.found, first, last), top)
+
+    def operand(self, text):
+        """The text of one side of a relation, shown as code; `rad2v.proof_words` notes the names in it."""
+        return text
+
+    def holds(self, text, top):
+        """The words of an operand with no structure of its own."""
         if top:
             raise Refused("an application has no structure to word")
         self.use("body.holds")
-        return TEMPLATES["body.holds"][0].format(text=span(self.text, self.found, first, last))
+        return TEMPLATES["body.holds"][0].format(text=text)
 
     def and_words(self, parts):
-        return ", and ".join(self.word(a, b) for a, b in parts)
+        """The parts of a `×`, in order; a part `(x : T)` binds a name for all that follow it."""
+        words = []
+        for index, part in enumerate(parts):
+            bound = self.binder(*part)
+            if bound and index + 1 < len(parts):
+                self.use("body.exists")
+                words.append(TEMPLATES["body.exists"][0].format(name=bound[0], type=bound[1], body=self.and_words(parts[index + 1:])))
+                break
+            words.append(self.word(*part))
+        return ", and ".join(words)
 
     def parts(self, first, last, splits):
         out, begin = [], first
@@ -277,6 +301,15 @@ def substitute(body, parameters, arguments):
             last = end
     out.append(body[last:])
     return "".join(out)
+
+
+def is_statement(text, name):
+    """Whether a definition gives a statement (`… → Type 0`) or a truth value (`… → Bool`), which its
+    body's words can say; a number, a list or a type of functions isn't one."""
+    joined = " ".join((text or "").split())
+    found = re.match(rf"(?:abbrev|unfoldable)?\s*(?:pub )?{re.escape(name)}\b[^:]*:(.*?) {re.escape(name)}\b", joined)
+    result = found.group(1).split("→")[-1].strip() if found else ""
+    return bool(re.match(r"Type\b|Bool$", result))
 
 
 def application(text):

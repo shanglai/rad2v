@@ -12,7 +12,7 @@ import re
 import unittest
 from unittest import mock
 
-from rad2v import catalog, claims, ingest, llm, markdown, pack, templates, toolchain, wording
+from rad2v import catalog, claims, ingest, llm, markdown, pack, proof, wording
 
 from . import browser, prose
 from .test_p3 import EVIDENCE, RATTLE, ROOT, SCHEMA, STORIES
@@ -61,12 +61,16 @@ class Claims(unittest.TestCase):
         data["model"] = section
         return data, feature, section["google"]["features"][feature["id"]]
 
-    def test_contradicted_is_replaced(self):
+    def test_contradicted_is_kept_and_marked(self):
+        """P7: the claim check is on trial, so its verdict marks a sentence and never replaces it."""
         data, feature, row = self.checked("It is only assumed", {"label": "is-assumed"})
         self.assertEqual([it["verdict"] for it in data["prose_checks"]], [claims.CONTRADICTED])
-        self.assertEqual(row["verdict"], "rejected")
+        self.assertEqual(row["verdict"], "accepted")
         self.assertNotIn("raw", row)
-        self.assertNotIn("It is only assumed", markdown.render(data, "google"))
+        shown = markdown.render(data, "google")
+        self.assertIn(f"It is only assumed ({markdown.CONTRADICTED})", shown)
+        self.assertIn(f"1 kept but marked \"{markdown.CONTRADICTED}\"", shown)
+        self.assertNotIn("It is only assumed", markdown.render(data))
 
     def test_not_established_is_kept_and_marked(self):
         data, feature, row = self.checked("It is a fine function", None)
@@ -119,7 +123,10 @@ class Proof(unittest.TestCase):
             data = example(name)
             units, facts = data["renderings"]["units"], {f["id"]: f for f in data["signals"]["facts"]}
             blocks, crates = data["renderings"]["documents"]["proof"], 0
-            starts = [i for i, b in enumerate(blocks) if b["t"] == "h" and b["level"] == 3] + [len(blocks)]
+            # The last level-3 heading is Rattle's own caveats: once per project (P7).
+            starts = [i for i, b in enumerate(blocks) if b["t"] == "h" and b["level"] == 3]
+            self.assertEqual([blocks[i]["text"] for i in starts if blocks[i]["text"] == proof.CAVEATS], [proof.CAVEATS])
+            self.assertEqual(blocks[starts[-1]]["text"], proof.CAVEATS)
             for start, end in zip(starts, starts[1:]):
                 part, crates = blocks[start:end], crates + 1
                 with self.subTest(project=name, crate=part[0].get("text")):

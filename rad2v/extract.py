@@ -272,7 +272,7 @@ class Extraction:
             self.by_package[crate["package"], crate["name"]] = crate
         for rule in rules:
             self.facts["rules"].append(rule)
-        self.names, self.uses = {}, {}
+        self.names, self.uses, self._not_default = {}, {}, None
         self.facts["meta"] = [
             {"key": "folders", "value": " ".join(self.folders)},
             {"key": "library", "value": " ".join(self.library_folders)},
@@ -344,6 +344,38 @@ class Extraction:
                     actual = [actual] if actual else []
                 return [found for it in actual for found in self.real_targets(*label_package(it, package, self.workspace))]
         return [(package, target)]
+
+    def not_default(self):
+        """The crates that only an alias's `select` names, and not as its default: {crate id: (alias, default's id, count)}.
+
+        A build picks one of them. rad2v follows `//conditions:default`, which is what a build with no flag gets, so a
+        call through the alias leads to one crate and not to the first by name.
+        """
+        if self._not_default is None:
+            self._not_default = {}
+            for rule in self.facts["rules"]:
+                actual = rule["attributes"].get("actual") if rule["kind"] == "alias" else None
+                if not isinstance(actual, dict):
+                    continue
+                default = re.search(r"'//conditions:default': '([^']+)'", actual["unresolved"])
+                labels = re.findall(r"[:,] '([^']+)'", actual["unresolved"])
+                if not default or len(labels) < 2:
+                    continue
+                found = {}
+                for label in labels:
+                    package, target = label_package(label, rule["package"], self.workspace)
+                    crate = self.by_package.get((package, target.split(".")[0]))
+                    if crate:
+                        found[label] = crate["id"]
+                chosen = found.get(default.group(1))
+                if chosen:
+                    alias = f"//{rule['package']}:{rule['name']}"
+                    self._not_default.update({it: (alias, chosen, len(labels)) for it in found.values() if it != chosen})
+        return self._not_default
+
+    def alias_choices(self, crates):
+        """[(alias, the crate it stands for by default, how many it could stand for)] among `crates`."""
+        return sorted({it for crate, it in self.not_default().items() if crate in crates and it[1] in crates})
 
     def crates_below(self, crate):
         """The corpus crates that this one can name, its own first."""

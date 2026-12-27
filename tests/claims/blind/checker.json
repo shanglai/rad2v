@@ -1,0 +1,6000 @@
+{
+ "seed": 987654,
+ "sentences": 200,
+ "from": {
+  "corpus sample": 138,
+  "P2 stories": 62
+ },
+ "word_lint": {
+  "cost": {
+   "usd_per_100": 0.0
+  },
+  "verdicts": {
+   "1": {
+    "flagged": false,
+    "rules": []
+   },
+   "2": {
+    "flagged": false,
+    "rules": []
+   },
+   "3": {
+    "flagged": false,
+    "rules": []
+   },
+   "4": {
+    "flagged": false,
+    "rules": []
+   },
+   "5": {
+    "flagged": false,
+    "rules": []
+   },
+   "6": {
+    "flagged": false,
+    "rules": []
+   },
+   "7": {
+    "flagged": false,
+    "rules": []
+   },
+   "8": {
+    "flagged": false,
+    "rules": []
+   },
+   "9": {
+    "flagged": false,
+    "rules": []
+   },
+   "10": {
+    "flagged": false,
+    "rules": []
+   },
+   "11": {
+    "flagged": false,
+    "rules": []
+   },
+   "12": {
+    "flagged": false,
+    "rules": []
+   },
+   "13": {
+    "flagged": false,
+    "rules": []
+   },
+   "14": {
+    "flagged": false,
+    "rules": []
+   },
+   "15": {
+    "flagged": false,
+    "rules": []
+   },
+   "16": {
+    "flagged": false,
+    "rules": []
+   },
+   "17": {
+    "flagged": false,
+    "rules": []
+   },
+   "18": {
+    "flagged": false,
+    "rules": []
+   },
+   "19": {
+    "flagged": false,
+    "rules": []
+   },
+   "20": {
+    "flagged": false,
+    "rules": []
+   },
+   "21": {
+    "flagged": false,
+    "rules": []
+   },
+   "22": {
+    "flagged": false,
+    "rules": []
+   },
+   "23": {
+    "flagged": false,
+    "rules": []
+   },
+   "24": {
+    "flagged": false,
+    "rules": []
+   },
+   "25": {
+    "flagged": false,
+    "rules": []
+   },
+   "26": {
+    "flagged": false,
+    "rules": []
+   },
+   "27": {
+    "flagged": false,
+    "rules": []
+   },
+   "28": {
+    "flagged": false,
+    "rules": []
+   },
+   "29": {
+    "flagged": false,
+    "rules": []
+   },
+   "30": {
+    "flagged": false,
+    "rules": []
+   },
+   "31": {
+    "flagged": false,
+    "rules": []
+   },
+   "32": {
+    "flagged": false,
+    "rules": []
+   },
+   "33": {
+    "flagged": false,
+    "rules": []
+   },
+   "34": {
+    "flagged": false,
+    "rules": []
+   },
+   "35": {
+    "flagged": false,
+    "rules": []
+   },
+   "36": {
+    "flagged": false,
+    "rules": []
+   },
+   "37": {
+    "flagged": false,
+    "rules": []
+   },
+   "38": {
+    "flagged": false,
+    "rules": []
+   },
+   "39": {
+    "flagged": false,
+    "rules": []
+   },
+   "40": {
+    "flagged": false,
+    "rules": []
+   },
+   "41": {
+    "flagged": false,
+    "rules": []
+   },
+   "42": {
+    "flagged": false,
+    "rules": []
+   },
+   "43": {
+    "flagged": false,
+    "rules": []
+   },
+   "44": {
+    "flagged": false,
+    "rules": []
+   },
+   "45": {
+    "flagged": false,
+    "rules": []
+   },
+   "46": {
+    "flagged": false,
+    "rules": []
+   },
+   "47": {
+    "flagged": false,
+    "rules": []
+   },
+   "48": {
+    "flagged": false,
+    "rules": []
+   },
+   "49": {
+    "flagged": false,
+    "rules": []
+   },
+   "50": {
+    "flagged": false,
+    "rules": []
+   },
+   "51": {
+    "flagged": false,
+    "rules": []
+   },
+   "52": {
+    "flagged": false,
+    "rules": []
+   },
+   "53": {
+    "flagged": false,
+    "rules": []
+   },
+   "54": {
+    "flagged": false,
+    "rules": []
+   },
+   "55": {
+    "flagged": false,
+    "rules": []
+   },
+   "56": {
+    "flagged": false,
+    "rules": []
+   },
+   "57": {
+    "flagged": false,
+    "rules": []
+   },
+   "58": {
+    "flagged": false,
+    "rules": []
+   },
+   "59": {
+    "flagged": false,
+    "rules": []
+   },
+   "60": {
+    "flagged": false,
+    "rules": []
+   },
+   "61": {
+    "flagged": false,
+    "rules": []
+   },
+   "62": {
+    "flagged": false,
+    "rules": []
+   },
+   "63": {
+    "flagged": false,
+    "rules": []
+   },
+   "64": {
+    "flagged": false,
+    "rules": []
+   },
+   "65": {
+    "flagged": false,
+    "rules": []
+   },
+   "66": {
+    "flagged": false,
+    "rules": []
+   },
+   "67": {
+    "flagged": false,
+    "rules": []
+   },
+   "68": {
+    "flagged": false,
+    "rules": []
+   },
+   "69": {
+    "flagged": false,
+    "rules": []
+   },
+   "70": {
+    "flagged": false,
+    "rules": []
+   },
+   "71": {
+    "flagged": false,
+    "rules": []
+   },
+   "72": {
+    "flagged": false,
+    "rules": []
+   },
+   "73": {
+    "flagged": false,
+    "rules": []
+   },
+   "74": {
+    "flagged": false,
+    "rules": []
+   },
+   "75": {
+    "flagged": false,
+    "rules": []
+   },
+   "76": {
+    "flagged": false,
+    "rules": []
+   },
+   "77": {
+    "flagged": false,
+    "rules": []
+   },
+   "78": {
+    "flagged": false,
+    "rules": []
+   },
+   "79": {
+    "flagged": false,
+    "rules": []
+   },
+   "80": {
+    "flagged": false,
+    "rules": []
+   },
+   "81": {
+    "flagged": false,
+    "rules": []
+   },
+   "82": {
+    "flagged": false,
+    "rules": []
+   },
+   "83": {
+    "flagged": false,
+    "rules": []
+   },
+   "84": {
+    "flagged": false,
+    "rules": []
+   },
+   "85": {
+    "flagged": false,
+    "rules": []
+   },
+   "86": {
+    "flagged": false,
+    "rules": []
+   },
+   "87": {
+    "flagged": false,
+    "rules": []
+   },
+   "88": {
+    "flagged": false,
+    "rules": []
+   },
+   "89": {
+    "flagged": false,
+    "rules": []
+   },
+   "90": {
+    "flagged": false,
+    "rules": []
+   },
+   "91": {
+    "flagged": false,
+    "rules": []
+   },
+   "92": {
+    "flagged": false,
+    "rules": []
+   },
+   "93": {
+    "flagged": false,
+    "rules": []
+   },
+   "94": {
+    "flagged": false,
+    "rules": []
+   },
+   "95": {
+    "flagged": false,
+    "rules": []
+   },
+   "96": {
+    "flagged": false,
+    "rules": []
+   },
+   "97": {
+    "flagged": false,
+    "rules": []
+   },
+   "98": {
+    "flagged": false,
+    "rules": []
+   },
+   "99": {
+    "flagged": false,
+    "rules": []
+   },
+   "100": {
+    "flagged": false,
+    "rules": []
+   },
+   "101": {
+    "flagged": false,
+    "rules": []
+   },
+   "102": {
+    "flagged": false,
+    "rules": []
+   },
+   "103": {
+    "flagged": false,
+    "rules": []
+   },
+   "104": {
+    "flagged": false,
+    "rules": []
+   },
+   "105": {
+    "flagged": false,
+    "rules": []
+   },
+   "106": {
+    "flagged": false,
+    "rules": []
+   },
+   "107": {
+    "flagged": false,
+    "rules": []
+   },
+   "108": {
+    "flagged": false,
+    "rules": []
+   },
+   "109": {
+    "flagged": false,
+    "rules": []
+   },
+   "110": {
+    "flagged": false,
+    "rules": []
+   },
+   "111": {
+    "flagged": false,
+    "rules": []
+   },
+   "112": {
+    "flagged": false,
+    "rules": []
+   },
+   "113": {
+    "flagged": false,
+    "rules": []
+   },
+   "114": {
+    "flagged": false,
+    "rules": []
+   },
+   "115": {
+    "flagged": false,
+    "rules": []
+   },
+   "116": {
+    "flagged": false,
+    "rules": []
+   },
+   "117": {
+    "flagged": false,
+    "rules": []
+   },
+   "118": {
+    "flagged": false,
+    "rules": []
+   },
+   "119": {
+    "flagged": false,
+    "rules": []
+   },
+   "120": {
+    "flagged": false,
+    "rules": []
+   },
+   "121": {
+    "flagged": false,
+    "rules": []
+   },
+   "122": {
+    "flagged": false,
+    "rules": []
+   },
+   "123": {
+    "flagged": false,
+    "rules": []
+   },
+   "124": {
+    "flagged": false,
+    "rules": []
+   },
+   "125": {
+    "flagged": false,
+    "rules": []
+   },
+   "126": {
+    "flagged": false,
+    "rules": []
+   },
+   "127": {
+    "flagged": false,
+    "rules": []
+   },
+   "128": {
+    "flagged": false,
+    "rules": []
+   },
+   "129": {
+    "flagged": false,
+    "rules": []
+   },
+   "130": {
+    "flagged": false,
+    "rules": []
+   },
+   "131": {
+    "flagged": false,
+    "rules": []
+   },
+   "132": {
+    "flagged": false,
+    "rules": []
+   },
+   "133": {
+    "flagged": false,
+    "rules": []
+   },
+   "134": {
+    "flagged": false,
+    "rules": []
+   },
+   "135": {
+    "flagged": false,
+    "rules": []
+   },
+   "136": {
+    "flagged": false,
+    "rules": []
+   },
+   "137": {
+    "flagged": false,
+    "rules": []
+   },
+   "138": {
+    "flagged": false,
+    "rules": []
+   },
+   "139": {
+    "flagged": false,
+    "rules": []
+   },
+   "140": {
+    "flagged": false,
+    "rules": []
+   },
+   "141": {
+    "flagged": false,
+    "rules": []
+   },
+   "142": {
+    "flagged": false,
+    "rules": []
+   },
+   "143": {
+    "flagged": false,
+    "rules": []
+   },
+   "144": {
+    "flagged": false,
+    "rules": []
+   },
+   "145": {
+    "flagged": false,
+    "rules": []
+   },
+   "146": {
+    "flagged": false,
+    "rules": []
+   },
+   "147": {
+    "flagged": false,
+    "rules": []
+   },
+   "148": {
+    "flagged": false,
+    "rules": []
+   },
+   "149": {
+    "flagged": false,
+    "rules": []
+   },
+   "150": {
+    "flagged": false,
+    "rules": []
+   },
+   "151": {
+    "flagged": false,
+    "rules": []
+   },
+   "152": {
+    "flagged": false,
+    "rules": []
+   },
+   "153": {
+    "flagged": false,
+    "rules": []
+   },
+   "154": {
+    "flagged": false,
+    "rules": []
+   },
+   "155": {
+    "flagged": false,
+    "rules": []
+   },
+   "156": {
+    "flagged": false,
+    "rules": []
+   },
+   "157": {
+    "flagged": false,
+    "rules": []
+   },
+   "158": {
+    "flagged": false,
+    "rules": []
+   },
+   "159": {
+    "flagged": false,
+    "rules": []
+   },
+   "160": {
+    "flagged": false,
+    "rules": []
+   },
+   "161": {
+    "flagged": false,
+    "rules": []
+   },
+   "162": {
+    "flagged": false,
+    "rules": []
+   },
+   "163": {
+    "flagged": false,
+    "rules": []
+   },
+   "164": {
+    "flagged": false,
+    "rules": []
+   },
+   "165": {
+    "flagged": false,
+    "rules": []
+   },
+   "166": {
+    "flagged": false,
+    "rules": []
+   },
+   "167": {
+    "flagged": false,
+    "rules": []
+   },
+   "168": {
+    "flagged": false,
+    "rules": []
+   },
+   "169": {
+    "flagged": false,
+    "rules": []
+   },
+   "170": {
+    "flagged": false,
+    "rules": []
+   },
+   "171": {
+    "flagged": false,
+    "rules": []
+   },
+   "172": {
+    "flagged": false,
+    "rules": []
+   },
+   "173": {
+    "flagged": false,
+    "rules": []
+   },
+   "174": {
+    "flagged": false,
+    "rules": []
+   },
+   "175": {
+    "flagged": false,
+    "rules": []
+   },
+   "176": {
+    "flagged": false,
+    "rules": []
+   },
+   "177": {
+    "flagged": false,
+    "rules": []
+   },
+   "178": {
+    "flagged": false,
+    "rules": []
+   },
+   "179": {
+    "flagged": false,
+    "rules": []
+   },
+   "180": {
+    "flagged": false,
+    "rules": []
+   },
+   "181": {
+    "flagged": false,
+    "rules": []
+   },
+   "182": {
+    "flagged": false,
+    "rules": []
+   },
+   "183": {
+    "flagged": false,
+    "rules": []
+   },
+   "184": {
+    "flagged": false,
+    "rules": []
+   },
+   "185": {
+    "flagged": false,
+    "rules": []
+   },
+   "186": {
+    "flagged": false,
+    "rules": []
+   },
+   "187": {
+    "flagged": false,
+    "rules": []
+   },
+   "188": {
+    "flagged": false,
+    "rules": []
+   },
+   "189": {
+    "flagged": false,
+    "rules": []
+   },
+   "190": {
+    "flagged": false,
+    "rules": []
+   },
+   "191": {
+    "flagged": false,
+    "rules": []
+   },
+   "192": {
+    "flagged": false,
+    "rules": []
+   },
+   "193": {
+    "flagged": false,
+    "rules": []
+   },
+   "194": {
+    "flagged": false,
+    "rules": []
+   },
+   "195": {
+    "flagged": false,
+    "rules": []
+   },
+   "196": {
+    "flagged": false,
+    "rules": []
+   },
+   "197": {
+    "flagged": false,
+    "rules": []
+   },
+   "198": {
+    "flagged": false,
+    "rules": []
+   },
+   "199": {
+    "flagged": false,
+    "rules": []
+   },
+   "200": {
+    "flagged": false,
+    "rules": []
+   }
+  }
+ },
+ "haiku": {
+  "model": "claude-haiku-5-5",
+  "cost": {
+   "sentences_labelled": 327,
+   "calls": 207,
+   "usd": 0.116349,
+   "usd_per_100": 0.035581
+  },
+  "verdicts": {
+   "1": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D26",
+      "verdict": "supported",
+      "why": "D26 says `cond (is_transfer \"read\" file call) (bytes_read call) (cond (is_vectored \"readv\" file call) (bytes_scattered call) [])`",
+      "says": "input_of extracts the bytes read or scattered from a specific file during a call.",
+      "quote": "cond (is_transfer \"read\" file call) (bytes_read call) (cond (is_vectored \"readv\" file call) (bytes_scattered call) [])",
+      "fact": "D26"
+     }
+    ]
+   },
+   "2": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D32",
+      "verdict": "supported",
+      "why": "D32 says `take (count_of call) (get_or call.received 0 [])`",
+      "says": "`bytes_read` extracts the bytes a read call returned",
+      "quote": "take (count_of call) (get_or call.received 0 [])",
+      "fact": "D32"
+     }
+    ]
+   },
+   "3": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F4",
+      "verdict": "supported",
+      "why": "C9 says `specs.Compresses input.now result`",
+      "says": "If the function returns, the output satisfies the `Compresses` specification for the given input.",
+      "quote": "specs.Compresses input.now result",
+      "fact": "C9"
+     }
+    ]
+   },
+   "4": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F1",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "The `main` entry point coordinates the copying of input to output."
+     }
+    ]
+   },
+   "5": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D8",
+      "verdict": "supported",
+      "why": "D8 says `pub value : ℕ pub children : Forest`",
+      "says": "A Node consists of a value and a forest of children.",
+      "quote": "pub value : ℕ pub children : Forest",
+      "fact": "D8"
+     }
+    ]
+   },
+   "6": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F9",
+      "verdict": "supported",
+      "why": "C18 says `The caller must ensure, before each call: `a ≢ b`.`",
+      "says": "The caller must ensure before each call that `a ≢ b`.",
+      "quote": "The caller must ensure, before each call: `a ≢ b`.",
+      "fact": "C18"
+     }
+    ]
+   },
+   "7": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "C2 says `If it returns, this holds: `dropped self`.`",
+      "says": "dropped self holds",
+      "quote": "If it returns, this holds: `dropped self`.",
+      "fact": "C2"
+     }
+    ]
+   },
+   "8": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D5",
+      "verdict": "supported",
+      "why": "D5 says `Filled (Numbered bases extras (lengths_of t.code) 0) t`",
+      "says": "`HasNumbers` is defined at `examples/zlib/inflate/specs/Entries.antt:126` as `Filled (Numbered bases extras (lengths_of t.code) 0) t`.",
+      "quote": "Filled (Numbered bases extras (lengths_of t.code) 0) t",
+      "fact": "D5"
+     }
+    ]
+   },
+   "9": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F2",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "the output is a prefix of the input, at most one buffer behind"
+     },
+     {
+      "label": "guarantees",
+      "subject": "F2",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "with no failed calls"
+     }
+    ]
+   },
+   "10": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F33",
+      "verdict": "supported",
+      "why": "C109 says `The caller must ensure, before each call (named `room`): `specs.HasRoom main.old most`.`",
+      "says": "The caller must ensure, before each call named `room`, that `specs.HasRoom main.old most` holds",
+      "quote": "The caller must ensure, before each call (named `room`): `specs.HasRoom main.old most`.",
+      "fact": "C109"
+     },
+     {
+      "label": "other",
+      "subject": "D19",
+      "verdict": "supported",
+      "why": "D19 says `HasRoom t bits = Indexed bits t.steps t.totals`",
+      "says": "`HasRoom t bits` is defined at `examples/zlib/inflate/specs/Entries.antt:106` as `Indexed bits t.steps t.totals`",
+      "quote": "HasRoom t bits = Indexed bits t.steps t.totals",
+      "fact": "D19"
+     }
+    ]
+   },
+   "11": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D15",
+      "verdict": "not-established",
+      "why": "``fraction` is defined at `examples/ray_tracer/lemmas/specs/Integers.antt:14`, depth 0 from a clause, as the block below shows. | text: abbrev pub fraction : (byte : ℕ) → ℝ fraction byte = whole byte / 255` is in no fact",
+      "says": "`fraction` is defined in `examples/ray_tracer/lemmas/specs/Integers.antt` at line 14 as `fraction byte = whole byte / 255`, taking `byte : ℕ` and giving `ℝ`.",
+      "quote": "`fraction` is defined at `examples/ray_tracer/lemmas/specs/Integers.antt:14`, depth 0 from a clause, as the block below shows. | text: abbrev pub fraction : (byte : ℕ) → ℝ fraction byte = whole byte / 255",
+      "fact": "D15"
+     }
+    ]
+   },
+   "12": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F4",
+      "verdict": "supported",
+      "why": "D2 says ``in_avx512` is defined at `tests/programs/assembly/floats/specs/Lib.antt:90``",
+      "says": "`in_avx512` is defined at `tests/programs/assembly/floats/specs/Lib.antt:90` as a function from `Width` to `Body`.",
+      "quote": "`in_avx512` is defined at `tests/programs/assembly/floats/specs/Lib.antt:90`",
+      "fact": "D2"
+     }
+    ]
+   },
+   "13": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F2",
+      "verdict": "supported",
+      "why": "C6 says `specs.UnlessStopped result io.new λ _. specs.Moves io.old io.new [] [ byte ]`",
+      "says": "Once `bytes::write_byte` returns, the system calls it made must satisfy `specs.UnlessStopped result io.new λ _. specs.Moves io.old io.new [] [ byte ]`.",
+      "quote": "specs.UnlessStopped result io.new λ _. specs.Moves io.old io.new [] [ byte ]",
+      "fact": "C6"
+     }
+    ]
+   },
+   "14": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D24",
+      "verdict": "supported",
+      "why": "D24 says `input_of file call = cond (is_transfer \"read\" file call) (bytes_read call) (cond (is_vectored \"readv\" file call) (bytes_scattered call) [])`",
+      "says": "`input_of` extracts the bytes read from a file descriptor during a system call.",
+      "quote": "input_of file call = cond (is_transfer \"read\" file call) (bytes_read call) (cond (is_vectored \"readv\" file call) (bytes_scattered call) [])",
+      "fact": "D24"
+     }
+    ]
+   },
+   "15": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D58",
+      "verdict": "supported",
+      "why": "D58 says `fail input = none`",
+      "says": "`fail` is a parser that always returns none.",
+      "quote": "fail input = none",
+      "fact": "D58"
+     }
+    ]
+   },
+   "16": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F48",
+      "verdict": "supported",
+      "why": "C68 says `IsGuide guide`",
+      "says": "The caller must ensure `IsGuide guide` before each call",
+      "quote": "IsGuide guide",
+      "fact": "C68"
+     }
+    ]
+   },
+   "17": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D6",
+      "verdict": "supported",
+      "why": "D6 says `record { value = value; children = forest children }`",
+      "says": "Node creates a record with a value and a forest of children.",
+      "quote": "record { value = value; children = forest children }",
+      "fact": "D6"
+     }
+    ]
+   },
+   "18": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D48",
+      "verdict": "supported",
+      "why": "D48 says `ByteParser = Parser`",
+      "says": "`ByteParser` is an alias for `Parser`",
+      "quote": "ByteParser = Parser",
+      "fact": "D48"
+     }
+    ]
+   },
+   "19": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C2 says ``specs.copy``",
+      "says": "The `for` clause named `x86-64-v3` is `specs.copy`.",
+      "quote": "`specs.copy`",
+      "fact": "C2"
+     }
+    ]
+   },
+   "20": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F44",
+      "verdict": "supported",
+      "why": "C54 says `If it returns, this holds: `next_gives self.old result self.new`.`",
+      "says": "If it returns, `next_gives self.old result self.new` holds.",
+      "quote": "If it returns, this holds: `next_gives self.old result self.new`.",
+      "fact": "C54"
+     }
+    ]
+   },
+   "21": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "returns",
+      "subject": "F14",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "gives back empty raw memory at the source"
+     }
+    ]
+   },
+   "22": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F4",
+      "verdict": "supported",
+      "why": "C5 says `which states the whole contract or a limit on what it may do`",
+      "says": "This clause states the whole contract or a limit on what `main` may do",
+      "quote": "which states the whole contract or a limit on what it may do",
+      "fact": "C5"
+     }
+    ]
+   },
+   "23": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C1 says `λ run. total (λ _ _. panics_only_if (Lift ⊥)) (λ _ _. ⊤) run (λ _ self result. result ≡ factor self.now)`",
+      "says": "states the contract for `Scale::get` as `total (λ _ _. panics_only_if (Lift ⊥)) (λ _ _. ⊤) run (λ _ self result. result ≡ factor self.now)`",
+      "quote": "λ run. total (λ _ _. panics_only_if (Lift ⊥)) (λ _ _. ⊤) run (λ _ self result. result ≡ factor self.now)",
+      "fact": "C1"
+     }
+    ]
+   },
+   "24": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F195",
+      "verdict": "supported",
+      "why": "C1 says `If it returns, this holds: `gives self other result`.`",
+      "says": "the promise `gives self other result` holds",
+      "quote": "If it returns, this holds: `gives self other result`.",
+      "fact": "C1"
+     }
+    ]
+   },
+   "25": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D1",
+      "verdict": "supported",
+      "why": "D1 says `record { code = [ mov rax (reg rdi), ret ]; Claims = Unit }`",
+      "says": "The definition of `copy` is a record containing `code = [ mov rax (reg rdi), ret ]` and `Claims = Unit`",
+      "quote": "record { code = [ mov rax (reg rdi), ret ]; Claims = Unit }",
+      "fact": "D1"
+     }
+    ]
+   },
+   "26": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F5",
+      "verdict": "supported",
+      "why": "C17 says `specs.io.Own (specs.io.Writes file bytes.now io.old) io.log`",
+      "says": "After each system call `io-write` makes, it conforms to a write operation on the given file and bytes.",
+      "quote": "specs.io.Own (specs.io.Writes file bytes.now io.old) io.log",
+      "fact": "C17"
+     }
+    ]
+   },
+   "27": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C1 says `result ≡ factor self.now`",
+      "says": "`result` is equal to `factor self.now`, where `self.now` is the value during the call",
+      "quote": "result ≡ factor self.now",
+      "fact": "C1"
+     }
+    ]
+   },
+   "28": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F7",
+      "verdict": "supported",
+      "why": "C17 says `take 1 (take result out.new) ≡ [ 0x78 ]`",
+      "says": "the first byte of the output is 0x78",
+      "quote": "take 1 (take result out.new) ≡ [ 0x78 ]",
+      "fact": "C17"
+     }
+    ]
+   },
+   "29": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D49",
+      "verdict": "supported",
+      "why": "D49 says `expect [] = pure tt expect (x ∷ xs) = do found ← next; require (found == x); expect xs`",
+      "says": "`expect` parses a specific sequence of bytes.",
+      "quote": "expect [] = pure tt expect (x ∷ xs) = do found ← next; require (found == x); expect xs",
+      "fact": "D49"
+     }
+    ]
+   },
+   "30": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D7",
+      "verdict": "supported",
+      "why": "D7 says `(all is_copying calls ≡ true) × (bytes_out 1 calls ++ waiting ≡ bytes_in 0 calls)`",
+      "says": "Lags confirms that all calls are copying operations and the output matches the input minus pending bytes.",
+      "quote": "(all is_copying calls ≡ true) × (bytes_out 1 calls ++ waiting ≡ bytes_in 0 calls)",
+      "fact": "D7"
+     }
+    ]
+   },
+   "31": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F30",
+      "verdict": "supported",
+      "why": "C92 says `specs.Canonical code.now`",
+      "says": "The caller must ensure `specs.Canonical code.now` before each call",
+      "quote": "specs.Canonical code.now",
+      "fact": "C92"
+     },
+     {
+      "label": "other",
+      "subject": "D38",
+      "verdict": "supported",
+      "why": "D38 says `pub record Canonical (c : Code) : Type 0 where pub code : IsCode (lengths_of c) pub few : length (lengths_of c) ≤ 288 pub measured : Measured c pub first : (l : ℕ) → 1 ≤ l → l ≤ 16 → get_or c.first l 0 ≡ below (lengths_of c) l pub sorted : (v : ℕ) → 1 ≤ get_or (lengths_of c) v 0 → get_or c.sorted (place (lengths_of c) v) 0 ≡ v pub listed : (l k : ℕ) → 1 ≤ l → l ≤ 15 → get_or c.first l 0 ≤ k → k < get_or c.first (l + 1) 0 → Listed c l k`",
+      "says": "`Canonical` is a record defined by `code`, `few`, `measured`, `first`, `sorted`, and `listed`",
+      "quote": "pub record Canonical (c : Code) : Type 0 where pub code : IsCode (lengths_of c) pub few : length (lengths_of c) ≤ 288 pub measured : Measured c pub first : (l : ℕ) → 1 ≤ l → l ≤ 16 → get_or c.first l 0 ≡ below (lengths_of c) l pub sorted : (v : ℕ) → 1 ≤ get_or (lengths_of c) v 0 → get_or c.sorted (place (lengths_of c) v) 0 ≡ v pub listed : (l k : ℕ) → 1 ≤ l → l ≤ 15 → get_or c.first l 0 ≤ k → k < get_or c.first (l + 1) 0 → Listed c l k",
+      "fact": "D38"
+     }
+    ]
+   },
+   "32": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F5",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "The promise is stated in terms of `self.old` and `result`."
+     }
+    ]
+   },
+   "33": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "C5 says `If it returns, this holds: `holds result`.`",
+      "says": "If `keep` returns, `holds result` is true.",
+      "quote": "If it returns, this holds: `holds result`.",
+      "fact": "C5"
+     }
+    ]
+   },
+   "34": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D51",
+      "verdict": "supported",
+      "why": "D51 says `(n : ℕ) (it : Course) → Follows it (grid old.walkers n) → Follows it (grid new.walkers n)`",
+      "says": "`AllKeep` says that for every `n` of type `ℕ` and every `it` of type `Course`, if `Follows it (grid old.walkers n)` holds, then `Follows it (grid new.walkers n)` holds.",
+      "quote": "(n : ℕ) (it : Course) → Follows it (grid old.walkers n) → Follows it (grid new.walkers n)",
+      "fact": "D51"
+     }
+    ]
+   },
+   "35": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F2",
+      "verdict": "supported",
+      "why": "D3 says `all is_standard after ≡ all is_standard before`",
+      "says": "`all is_standard` after must equal `all is_standard` before.",
+      "quote": "all is_standard after ≡ all is_standard before",
+      "fact": "D3"
+     }
+    ]
+   },
+   "36": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C2 says `Its `for` clause (named `x86-64-v3`): `machine_code [ vmovdqu ymm0 (at rsi 0), vmovdqu (at rdi 32) ymm0, ret ]`.`",
+      "says": "The `note` promises a `for` clause named `x86-64-v3`, which is `machine_code [ vmovdqu ymm0 (at rsi 0), vmovdqu (at rdi 32) ymm0, ret ]`.",
+      "quote": "Its `for` clause (named `x86-64-v3`): `machine_code [ vmovdqu ymm0 (at rsi 0), vmovdqu (at rdi 32) ymm0, ret ]`.",
+      "fact": "C2"
+     }
+    ]
+   },
+   "37": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F10",
+      "verdict": "supported",
+      "why": "C3 says `The caller must ensure, before each call: `CallsEnd this-call shape.old`.`",
+      "says": "The caller must ensure, before each call, that `CallsEnd this-call shape.old` holds.",
+      "quote": "The caller must ensure, before each call: `CallsEnd this-call shape.old`.",
+      "fact": "C3"
+     }
+    ]
+   },
+   "38": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F33",
+      "verdict": "supported",
+      "why": "C109 says `specs.HasRoom main.old most`",
+      "says": "The caller must ensure `specs.HasRoom main.old most` before each call",
+      "quote": "specs.HasRoom main.old most",
+      "fact": "C109"
+     },
+     {
+      "label": "other",
+      "subject": "D19",
+      "verdict": "supported",
+      "why": "D19 says `HasRoom t bits = Indexed bits t.steps t.totals`",
+      "says": "`HasRoom` is defined as `Indexed bits t.steps t.totals`",
+      "quote": "HasRoom t bits = Indexed bits t.steps t.totals",
+      "fact": "D19"
+     }
+    ]
+   },
+   "39": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "succeeds-when",
+      "subject": "F156",
+      "verdict": "supported",
+      "why": "C204 says `If it returns, this holds: `IsReport self (words walker.now) result`.`",
+      "says": "If it returns, `IsReport self (words walker.now) result` holds",
+      "quote": "If it returns, this holds: `IsReport self (words walker.now) result`.",
+      "fact": "C204"
+     },
+     {
+      "label": "other",
+      "subject": "D153",
+      "verdict": "supported",
+      "why": "D153 says `(report.thing ≤ length guide.things.now) × ((it : Course) → Follows it w → report.is_done ≡ true → EndsAt it (canonicalize report.t) report.thing)`",
+      "says": "`IsReport` is defined in examples/ray_tracer/fast/specs/Crowds.antt at line 42 as `report.thing` being at most `length guide.things.now`, and, for every `it` of type `Course` that follows `w`, if `report.is_done` is `true` then `EndsAt it (canonicalize report.t) report.thing`",
+      "quote": "(report.thing ≤ length guide.things.now) × ((it : Course) → Follows it w → report.is_done ≡ true → EndsAt it (canonicalize report.t) report.thing)",
+      "fact": "D153"
+     },
+     {
+      "label": "other",
+      "subject": "D152",
+      "verdict": "supported",
+      "why": "D152 says `words list i = get_or list i 0`",
+      "says": "`words` is defined in examples/ray_tracer/kernel/specs/Steps.antt at line 24 so that `words list i` is `get_or list i 0`",
+      "quote": "words list i = get_or list i 0",
+      "fact": "D152"
+     }
+    ]
+   },
+   "40": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F4",
+      "verdict": "supported",
+      "why": "C1 says `If it returns, this holds: `dropped self`.`",
+      "says": "If `Flag::drop` returns, then `dropped self` holds",
+      "quote": "If it returns, this holds: `dropped self`.",
+      "fact": "C1"
+     }
+    ]
+   },
+   "41": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F4",
+      "verdict": "supported",
+      "why": "C8 says `specs.in_avx512 width64`",
+      "says": "The `for` clause named `x86-64-v4+vbmi2+vnni+vpopcntdq` is `specs.in_avx512 width64`",
+      "quote": "specs.in_avx512 width64",
+      "fact": "C8"
+     },
+     {
+      "label": "other",
+      "subject": "D2",
+      "verdict": "supported",
+      "why": "D2 says `abbrev pub in_avx512 : Width → Body in_avx512 w = body ( set_operands w 0 ++ each [ 0, 1, 2 ] (λ k. set_vector w 5 (4 + k) ++ [ wide (vinsert k k 5) ]) ++ each tests (λ t. vcmp t w 1 0 (vreg 1) ∷ kmovq_out rcx 1 ∷ mix) ++ tried wide (arithmetic w) ++ wide (vextract 5 4) ∷ mix_vector 4 ++ mix_vector 5)`",
+      "says": "`in_avx512` is defined as `Width → Body` as `in_avx512 w = body (...)`",
+      "quote": "abbrev pub in_avx512 : Width → Body in_avx512 w = body ( set_operands w 0 ++ each [ 0, 1, 2 ] (λ k. set_vector w 5 (4 + k) ++ [ wide (vinsert k k 5) ]) ++ each tests (λ t. vcmp t w 1 0 (vreg 1) ∷ kmovq_out rcx 1 ∷ mix) ++ tried wide (arithmetic w) ++ wide (vextract 5 4) ∷ mix_vector 4 ++ mix_vector 5)",
+      "fact": "D2"
+     },
+     {
+      "label": "calls",
+      "subject": "D2",
+      "verdict": "not-established",
+      "why": "`set_operands` is a name in the cited contract, not something that `D2` calls or does",
+      "says": "using `set_operands`",
+      "callee": "set_operands"
+     },
+     {
+      "label": "calls",
+      "subject": "D2",
+      "verdict": "not-established",
+      "why": "`each` is a name in the cited contract, not something that `D2` calls or does",
+      "says": "`each`",
+      "callee": "each"
+     },
+     {
+      "label": "calls",
+      "subject": "D2",
+      "verdict": "not-established",
+      "why": "`vcmp` is a name in the cited contract, not something that `D2` calls or does",
+      "says": "`vcmp`",
+      "callee": "vcmp"
+     },
+     {
+      "label": "calls",
+      "subject": "D2",
+      "verdict": "not-established",
+      "why": "`kmovq_out` is a name in the cited contract, not something that `D2` calls or does",
+      "says": "`kmovq_out`",
+      "callee": "kmovq_out"
+     },
+     {
+      "label": "calls",
+      "subject": "D2",
+      "verdict": "not-established",
+      "why": "`tried` is a name in the cited contract, not something that `D2` calls or does",
+      "says": "`tried`",
+      "callee": "tried"
+     },
+     {
+      "label": "calls",
+      "subject": "D2",
+      "verdict": "not-established",
+      "why": "`arithmetic` is a name in the cited contract, not something that `D2` calls or does",
+      "says": "`arithmetic`",
+      "callee": "arithmetic"
+     },
+     {
+      "label": "calls",
+      "subject": "D2",
+      "verdict": "not-established",
+      "why": "`vextract` is a name in the cited contract, not something that `D2` calls or does",
+      "says": "`vextract`",
+      "callee": "vextract"
+     },
+     {
+      "label": "calls",
+      "subject": "D2",
+      "verdict": "not-established",
+      "why": "`mix_vector` is a name in the cited contract, not something that `D2` calls or does",
+      "says": "`mix_vector`",
+      "callee": "mix_vector"
+     }
+    ]
+   },
+   "42": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D136",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "`HasPixels` is defined as `IsWorld it.scene.now it.world.now × (end ≤ it.scene.now.width * it.scene.now.height)`, with `end` given as `start + count`."
+     }
+    ]
+   },
+   "43": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D6",
+      "verdict": "supported",
+      "why": "D6 says `record { value = value; children = forest children }`",
+      "says": "`node` constructs a node with a value and a list of children.",
+      "quote": "record { value = value; children = forest children }",
+      "fact": "D6"
+     }
+    ]
+   },
+   "44": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D51",
+      "verdict": "supported",
+      "why": "D51 says `cmf % 16 == 8 && cmf / 16 ≤? 7 && (cmf * 256 + flg) % 31 == 0 && flg / 32 % 2 == 0`",
+      "says": "`is_header` validates the zlib header bytes.",
+      "quote": "cmf % 16 == 8 && cmf / 16 ≤? 7 && (cmf * 256 + flg) % 31 == 0 && flg / 32 % 2 == 0",
+      "fact": "D51"
+     }
+    ]
+   },
+   "45": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F156",
+      "verdict": "supported",
+      "why": "C203 says `The caller must ensure, before each call: `IsGuide self`.`",
+      "says": "The caller must ensure, before each call, that `IsGuide self` holds",
+      "quote": "The caller must ensure, before each call: `IsGuide self`.",
+      "fact": "C203"
+     },
+     {
+      "label": "other",
+      "subject": "D49",
+      "verdict": "supported",
+      "why": "D49 says `IsTree guide.things.now guide.tree.now × IsSmall guide.things.now guide.tree.now`",
+      "says": "`IsGuide` is defined in examples/ray_tracer/fast/specs/Crowds.antt at line 28 as `IsTree guide.things.now guide.tree.now` together with `IsSmall guide.things.now guide.tree.now`",
+      "quote": "IsTree guide.things.now guide.tree.now × IsSmall guide.things.now guide.tree.now",
+      "fact": "D49"
+     }
+    ]
+   },
+   "46": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F23",
+      "verdict": "supported",
+      "why": "C77 says `specs.HasRoom self.old bits`",
+      "says": "The caller must ensure `specs.HasRoom self.old bits` before the call.",
+      "quote": "specs.HasRoom self.old bits",
+      "fact": "C77"
+     }
+    ]
+   },
+   "47": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "returns",
+      "subject": "F9",
+      "verdict": "supported",
+      "why": "C14 says `result ≡ specs.sum self.now`",
+      "says": "When `impl-Node-sum` returns, the result equals the sum of the node's values.",
+      "quote": "result ≡ specs.sum self.now",
+      "fact": "C14"
+     }
+    ]
+   },
+   "48": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F46",
+      "verdict": "supported",
+      "why": "C64 says `IsTree guide.things.now guide.tree.now`",
+      "says": "The caller must ensure, before each call: `IsTree guide.things.now guide.tree.now`",
+      "quote": "IsTree guide.things.now guide.tree.now",
+      "fact": "C64"
+     },
+     {
+      "label": "other",
+      "subject": "D25",
+      "verdict": "supported",
+      "why": "D25 says `pub record IsTree (things : List Thing) (tree : Tree) : Type 1 where pub sound : IsSound things tree pub root : (tree.root % 8 ≡ 0) × (tree.root / 8 < length tree.boxes) pub complete : (n : ℕ) (thing : Thing) → get_elem? things n ≡ some thing → IsAround thing.shape none ⊎ Holds tree thing.shape tree.root`",
+      "says": "`IsTree` is a record type containing `sound`, `root`, and `complete` fields",
+      "quote": "pub record IsTree (things : List Thing) (tree : Tree) : Type 1 where pub sound : IsSound things tree pub root : (tree.root % 8 ≡ 0) × (tree.root / 8 < length tree.boxes) pub complete : (n : ℕ) (thing : Thing) → get_elem? things n ≡ some thing → IsAround thing.shape none ⊎ Holds tree thing.shape tree.root",
+      "fact": "D25"
+     }
+    ]
+   },
+   "49": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "terminates",
+      "subject": "F6",
+      "verdict": "supported",
+      "why": "`impl-Vec-T-pop` ends: behavior `total`",
+      "says": "This total function removes the last element of the vector, returning it if present"
+     },
+     {
+      "label": "returns",
+      "subject": "F6",
+      "verdict": "supported",
+      "why": "C10 says `result ≡ Some last`",
+      "says": "returning it if present",
+      "quote": "result ≡ Some last",
+      "fact": "C10"
+     },
+     {
+      "label": "guarantees",
+      "subject": "F6",
+      "verdict": "supported",
+      "why": "C10 says `self.old ≡ self.new ++ [ last ]`",
+      "says": "updates the vector's state accordingly",
+      "quote": "self.old ≡ self.new ++ [ last ]",
+      "fact": "C10"
+     }
+    ]
+   },
+   "50": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "C7 says `length buffer.new ≡ length buffer.old`",
+      "says": "If the function returns, the buffer length remains unchanged.",
+      "quote": "length buffer.new ≡ length buffer.old",
+      "fact": "C7"
+     }
+    ]
+   },
+   "51": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F156",
+      "verdict": "supported",
+      "why": "C204 says `If it returns, this holds: `IsReport self (words walker.now) result`.`",
+      "says": "If it returns, `IsReport self (words walker.now) result` holds",
+      "quote": "If it returns, this holds: `IsReport self (words walker.now) result`.",
+      "fact": "C204"
+     },
+     {
+      "label": "other",
+      "subject": "D152",
+      "verdict": "supported",
+      "why": "D152 says `get_or list i 0`",
+      "says": "`words` is defined as `get_or list i 0`",
+      "quote": "get_or list i 0",
+      "fact": "D152"
+     },
+     {
+      "label": "other",
+      "subject": "D153",
+      "verdict": "supported",
+      "why": "D153 says `(report.thing ≤ length guide.things.now) × ((it : Course) → Follows it w → report.is_done ≡ true → EndsAt it (canonicalize report.t) report.thing)`",
+      "says": "`IsReport` is defined as `(report.thing ≤ length guide.things.now) × ((it : Course) → Follows it w → report.is_done ≡ true → EndsAt it (canonicalize report.t) report.thing)`",
+      "quote": "(report.thing ≤ length guide.things.now) × ((it : Course) → Follows it w → report.is_done ≡ true → EndsAt it (canonicalize report.t) report.thing)",
+      "fact": "D153"
+     }
+    ]
+   },
+   "52": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C1 says `If it returns, this holds: `is_clone self.now result`.`",
+      "says": "If it returns, `is_clone self.now result` holds .",
+      "quote": "If it returns, this holds: `is_clone self.now result`.",
+      "fact": "C1"
+     }
+    ]
+   },
+   "53": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "may-panic",
+      "subject": "F2",
+      "verdict": "supported",
+      "why": "`Pair::score` may panic (`conditional`)",
+      "says": "If it panics, `specs.Either self.now λ half. T-Score.score-allows this-call (record { now = half }) panic` holds"
+     }
+    ]
+   },
+   "54": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F14",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "The `.old` values are those before the call and the `.new` values are those after it."
+     }
+    ]
+   },
+   "55": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "C4 says `The caller must ensure, before each call: `holds x`.`",
+      "says": "The caller must make `holds x` true before each call to `keep`.",
+      "quote": "The caller must ensure, before each call: `holds x`.",
+      "fact": "C4"
+     }
+    ]
+   },
+   "56": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D27",
+      "verdict": "supported",
+      "why": "D27 says `abbrev pub joined : (buffers : List (List ℕ)) → List ℕ joined [] = [] joined (first ∷ rest) = first ++ joined rest`",
+      "says": "`joined` concatenates a list of byte lists.",
+      "quote": "abbrev pub joined : (buffers : List (List ℕ)) → List ℕ joined [] = [] joined (first ∷ rest) = first ++ joined rest",
+      "fact": "D27"
+     }
+    ]
+   },
+   "57": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C1 says `If it returns, this holds: `dropped self``",
+      "says": "ensures that `dropped self` holds",
+      "quote": "If it returns, this holds: `dropped self`",
+      "fact": "C1"
+     }
+    ]
+   },
+   "58": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "terminates",
+      "subject": "F2",
+      "verdict": "supported",
+      "why": "`Pair::score` has a `total_if` clause",
+      "says": "It ends if `specs.Both self.now λ half. T-Score.score-total_if this-call (record { now = half })` holds"
+     }
+    ]
+   },
+   "59": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F43",
+      "verdict": "supported",
+      "why": "C63 says `If it returns, this holds: `TestedBall self.now row lane packets rays.old rays.new``",
+      "says": "When the function returns, `TestedBall self.now row lane packets rays.old rays.new` holds",
+      "quote": "If it returns, this holds: `TestedBall self.now row lane packets rays.old rays.new`",
+      "fact": "C63"
+     },
+     {
+      "label": "other",
+      "subject": "D47",
+      "verdict": "supported",
+      "why": "D47 says `Does λ _ _. IsBall lane`",
+      "says": "`TestedBall` is defined as `Does λ _ _. IsBall lane`",
+      "quote": "Does λ _ _. IsBall lane",
+      "fact": "D47"
+     }
+    ]
+   },
+   "60": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D4",
+      "verdict": "supported",
+      "why": "D4 says `(NoneFailed calls → ReadAll calls × IsRight (bytes_in 0 calls) (bytes_out 1 calls)) × (¬ NoneFailed calls → status ≡ 1)`",
+      "says": "`Exits` holds when if all calls succeeded then input was read and output was correct, and if any failed then the exit status is 1",
+      "quote": "(NoneFailed calls → ReadAll calls × IsRight (bytes_in 0 calls) (bytes_out 1 calls)) × (¬ NoneFailed calls → status ≡ 1)",
+      "fact": "D4"
+     }
+    ]
+   },
+   "61": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "returns",
+      "subject": "F7",
+      "verdict": "supported",
+      "why": "C11 says `self.new ≡ self.old ++ [ value ]`",
+      "says": "The new vector is the previous vector with the value appended.",
+      "quote": "self.new ≡ self.old ++ [ value ]",
+      "fact": "C11"
+     }
+    ]
+   },
+   "62": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "terminates",
+      "subject": "F2",
+      "verdict": "supported",
+      "why": "`Pair::score` has a `total_if` clause",
+      "says": "It ends if"
+     },
+     {
+      "label": "other",
+      "subject": "D1",
+      "verdict": "supported",
+      "why": "D1 says `Both pair P = P pair.0 × P pair.1`",
+      "says": "`Both` is defined at `tests/programs/separate/b/specs/Lib.antt:7` as `P pair.0 × P pair.1`, meaning the predicate `P` holds for both elements of the pair",
+      "quote": "Both pair P = P pair.0 × P pair.1",
+      "fact": "D1"
+     }
+    ]
+   },
+   "63": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D1",
+      "verdict": "supported",
+      "why": "D1 says `(first : List ℕ) × (later : List ℕ) × (bytes ≡ first ++ later) × Encodes first instr × EncodesAll later rest`",
+      "says": "For `instr ∷ rest`, `EncodesAll bytes (instr ∷ rest)` requires `bytes ≡ first ++ later` for some `first` and `later`, with `Encodes first instr` and `EncodesAll later rest`.",
+      "quote": "(first : List ℕ) × (later : List ℕ) × (bytes ≡ first ++ later) × Encodes first instr × EncodesAll later rest",
+      "fact": "D1"
+     }
+    ]
+   },
+   "64": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F2",
+      "verdict": "supported",
+      "why": "C3 says `If it panics, this holds: `specs.Either self.now λ half. T-Score.score-allows this-call (record { now = half }) panic`.`",
+      "says": "If it panics, `specs.Either self.now λ half. T-Score.score-allows this-call (record { now = half }) panic` holds",
+      "quote": "If it panics, this holds: `specs.Either self.now λ half. T-Score.score-allows this-call (record { now = half }) panic`.",
+      "fact": "C3"
+     },
+     {
+      "label": "other",
+      "subject": "D2",
+      "verdict": "supported",
+      "why": "D2 says `Either pair P = P pair.0 ⊎ P pair.1`",
+      "says": "`Either` is defined at `tests/programs/separate/b/specs/Lib.antt:10` as `P pair.0 ⊎ P pair.1`, meaning the predicate `P` holds for one of the two elements of the pair",
+      "quote": "Either pair P = P pair.0 ⊎ P pair.1",
+      "fact": "D2"
+     }
+    ]
+   },
+   "65": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "C7 says `W-Write.Allows ((W-Write.written writer.old).bytes ++ specs.greetings)`",
+      "says": "Before each call named `twice`, the caller must ensure `W-Write.Allows ((W-Write.written writer.old).bytes ++ specs.greetings)`",
+      "quote": "W-Write.Allows ((W-Write.written writer.old).bytes ++ specs.greetings)",
+      "fact": "C7"
+     },
+     {
+      "label": "calls",
+      "subject": "F3",
+      "verdict": "not-established",
+      "why": "`twice` is a name in the cited contract, not something that `greet_twice` calls or does",
+      "says": "each call named `twice`",
+      "callee": "twice"
+     }
+    ]
+   },
+   "66": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F7",
+      "verdict": "supported",
+      "why": "C11 says `self.new ≡ self.old ++ [ value ]`",
+      "says": "appends a value to the vector",
+      "quote": "self.new ≡ self.old ++ [ value ]",
+      "fact": "C11"
+     }
+    ]
+   },
+   "67": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F2",
+      "verdict": "supported",
+      "why": "D3 says `bytes_in 0 after ≡ bytes_in 0 before ++ read`",
+      "says": "`bytes_in 0` after must equal `bytes_in 0` before `++ read`",
+      "quote": "bytes_in 0 after ≡ bytes_in 0 before ++ read",
+      "fact": "D3"
+     },
+     {
+      "label": "guarantees",
+      "subject": "F2",
+      "verdict": "supported",
+      "why": "D3 says `bytes_out 1 after ≡ bytes_out 1 before ++ written`",
+      "says": "`bytes_out 1` after must equal `bytes_out 1` before `++ written`, so `byte` is appended to `bytes_out 1`.",
+      "quote": "bytes_out 1 after ≡ bytes_out 1 before ++ written",
+      "fact": "D3"
+     }
+    ]
+   },
+   "68": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "returns",
+      "subject": "F5",
+      "verdict": "supported",
+      "why": "C16 says `(count : ℕ) → result ≡ Ok count → count ≤ length bytes.now`",
+      "says": "If `io-write` returns a count, that count does not exceed the bytes to write.",
+      "quote": "(count : ℕ) → result ≡ Ok count → count ≤ length bytes.now",
+      "fact": "C16"
+     }
+    ]
+   },
+   "69": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "never-panics",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "`io-read` never panics",
+      "says": "`io-read` never panics."
+     }
+    ]
+   },
+   "70": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F23",
+      "verdict": "supported",
+      "why": "C76 says `specs.Canonical self.old.code`",
+      "says": "The caller must ensure `specs.Canonical self.old.code` before the call.",
+      "quote": "specs.Canonical self.old.code",
+      "fact": "C76"
+     }
+    ]
+   },
+   "71": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "terminates",
+      "subject": "F3",
+      "verdict": "not-established",
+      "why": "`size_of` has no `total_if` clause",
+      "says": "It is total"
+     },
+     {
+      "label": "requires",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "C2 says `bounds-end call × (0 < count)`",
+      "says": "`bounds-end call` and `0 < count`",
+      "quote": "bounds-end call × (0 < count)",
+      "fact": "C2"
+     }
+    ]
+   },
+   "72": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "C13 says `The caller must ensure, before each call (named `clones_equal`): `specs.IsEquality T-Clone.is_clone`.`",
+      "says": "The caller must ensure `specs.IsEquality T-Clone.is_clone` before each call `clones_equal`",
+      "quote": "The caller must ensure, before each call (named `clones_equal`): `specs.IsEquality T-Clone.is_clone`.",
+      "fact": "C13"
+     },
+     {
+      "label": "other",
+      "subject": "D5",
+      "verdict": "supported",
+      "why": "D5 says `(original clone : A) → is_clone original clone → clone ≡ original`",
+      "says": "`IsEquality` is defined as `(original clone : A) → is_clone original clone → clone ≡ original` at `library/core/specs/Traits/Clone.antt:25`",
+      "quote": "(original clone : A) → is_clone original clone → clone ≡ original",
+      "fact": "D5"
+     }
+    ]
+   },
+   "73": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F48",
+      "verdict": "supported",
+      "why": "C69 says `AllKeep guide self.old self.new`",
+      "says": "If it returns, this holds: `AllKeep guide self.old self.new`",
+      "quote": "AllKeep guide self.old self.new",
+      "fact": "C69"
+     }
+    ]
+   },
+   "74": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "C4 says `The caller must ensure, before each call: `holds x`.`",
+      "says": "The caller must ensure, before each call, that `holds x` is true.",
+      "quote": "The caller must ensure, before each call: `holds x`.",
+      "fact": "C4"
+     }
+    ]
+   },
+   "75": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F43",
+      "verdict": "supported",
+      "why": "C63 says `TestedBall self.now row lane packets rays.old rays.new`",
+      "says": "If it returns, `TestedBall self.now row lane packets rays.old rays.new` holds",
+      "quote": "TestedBall self.now row lane packets rays.old rays.new",
+      "fact": "C63"
+     },
+     {
+      "label": "other",
+      "subject": "D47",
+      "verdict": "supported",
+      "why": "D47 says ``TestedBall` is defined at `examples/ray_tracer/fast/specs/Walks.antt:143``",
+      "says": "`TestedBall` is defined in `examples/ray_tracer/fast/specs/Walks.antt:143`",
+      "quote": "`TestedBall` is defined at `examples/ray_tracer/fast/specs/Walks.antt:143`",
+      "fact": "D47"
+     }
+    ]
+   },
+   "76": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D16",
+      "verdict": "supported",
+      "why": "D16 says `abbrev pub color : Color → Vec color c = vec (whole c.red / 255) (whole c.green / 255) (whole c.blue / 255)`",
+      "says": "`color` is defined at `examples/ray_tracer/optics/specs/Space.antt:55` as a function from `Color` to `Vec`, equal to `vec (whole c.red / 255) (whole c.green / 255) (whole c.blue / 255)`.",
+      "quote": "abbrev pub color : Color → Vec color c = vec (whole c.red / 255) (whole c.green / 255) (whole c.blue / 255)",
+      "fact": "D16"
+     }
+    ]
+   },
+   "77": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F5",
+      "verdict": "supported",
+      "why": "C18 says `(result ≡ specs.io.decode Ok (λ error. Err (record { field-0 = error })) it.call.result)`",
+      "says": "Upon returning, the result must match the decoded outcome of the write operation.",
+      "quote": "(result ≡ specs.io.decode Ok (λ error. Err (record { field-0 = error })) it.call.result)",
+      "fact": "C18"
+     }
+    ]
+   },
+   "78": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D38",
+      "verdict": "supported",
+      "why": "D38 says `pub record Canonical (c : Code) : Type 0 where pub code : IsCode (lengths_of c) pub few : length (lengths_of c) ≤ 288 pub measured : Measured c pub first : (l : ℕ) → 1 ≤ l → l ≤ 16 → get_or c.first l 0 ≡ below (lengths_of c) l pub sorted : (v : ℕ) → 1 ≤ get_or (lengths_of c) v 0 → get_or c.sorted (place (lengths_of c) v) 0 ≡ v pub listed : (l k : ℕ) → 1 ≤ l → l ≤ 15 → get_or c.first l 0 ≤ k → k < get_or c.first (l + 1) 0 → Listed c l k`",
+      "says": "`Canonical` is a record defined at `examples/zlib/common/specs/Codes.antt:27`, with fields including `code`, `few`, `measured`, `first`, `sorted` and `listed`.",
+      "quote": "pub record Canonical (c : Code) : Type 0 where pub code : IsCode (lengths_of c) pub few : length (lengths_of c) ≤ 288 pub measured : Measured c pub first : (l : ℕ) → 1 ≤ l → l ≤ 16 → get_or c.first l 0 ≡ below (lengths_of c) l pub sorted : (v : ℕ) → 1 ≤ get_or (lengths_of c) v 0 → get_or c.sorted (place (lengths_of c) v) 0 ≡ v pub listed : (l k : ℕ) → 1 ≤ l → l ≤ 15 → get_or c.first l 0 ≤ k → k < get_or c.first (l + 1) 0 → Listed c l k",
+      "fact": "D38"
+     }
+    ]
+   },
+   "79": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D5",
+      "verdict": "supported",
+      "why": "D5 says `(original clone : A) → is_clone original clone → clone ≡ original`",
+      "says": "`IsEquality` is defined as: for every `original` of type `A` and every `clone`, if `is_clone original clone` holds, then `clone ≡ original`.",
+      "quote": "(original clone : A) → is_clone original clone → clone ≡ original",
+      "fact": "D5"
+     }
+    ]
+   },
+   "80": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F10",
+      "verdict": "supported",
+      "why": "C3 says `The caller must ensure, before each call: `CallsEnd this-call shape.old`.`",
+      "says": "The caller must ensure, before each call: `CallsEnd this-call shape.old` .",
+      "quote": "The caller must ensure, before each call: `CallsEnd this-call shape.old`.",
+      "fact": "C3"
+     }
+    ]
+   },
+   "81": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "does-io",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "`main` is unconfined or has a clause about IO",
+      "says": "The program reads all input from standard input"
+     },
+     {
+      "label": "does-io",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "`main` is unconfined or has a clause about IO",
+      "says": "writes the result to standard output"
+     },
+     {
+      "label": "returns",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C2 says `(result ≡ 0) × specs.Compresses input stream`",
+      "says": "exiting with 0 on success",
+      "quote": "(result ≡ 0) × specs.Compresses input stream",
+      "fact": "C2"
+     },
+     {
+      "label": "returns",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "D4 says `(¬ NoneFailed calls → status ≡ 1)`",
+      "says": "or 1 if any read or write fails",
+      "quote": "(¬ NoneFailed calls → status ≡ 1)",
+      "fact": "D4"
+     },
+     {
+      "label": "fails-when",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "D4 says `(¬ NoneFailed calls → status ≡ 1)`",
+      "says": "1 if any read or write fails",
+      "quote": "(¬ NoneFailed calls → status ≡ 1)",
+      "fact": "D4"
+     }
+    ]
+   },
+   "82": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "C2 says `λ run. total_if (λ call _ count. bounds-end call × (0 < count)) (λ call _ count. panics_only_if (bounds-panic call ⊎ (count ≡ 9))) requires run ensures`",
+      "says": "The `spec` of `size_of` is `λ run. total_if (λ call _ count. bounds-end call × (0 < count)) (λ call _ count. panics_only_if (bounds-panic call ⊎ (count ≡ 9))) requires run ensures`.",
+      "quote": "λ run. total_if (λ call _ count. bounds-end call × (0 < count)) (λ call _ count. panics_only_if (bounds-panic call ⊎ (count ≡ 9))) requires run ensures",
+      "fact": "C2"
+     }
+    ]
+   },
+   "83": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F4",
+      "verdict": "supported",
+      "why": "C1 says `If it returns, this holds: `dropped self`.`",
+      "says": "the contract promises that `dropped self` holds",
+      "quote": "If it returns, this holds: `dropped self`.",
+      "fact": "C1"
+     }
+    ]
+   },
+   "84": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F1",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "the output is a prefix of the input, at most one buffer behind"
+     },
+     {
+      "label": "guarantees",
+      "subject": "F1",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "with no failed calls"
+     }
+    ]
+   },
+   "85": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C1 says `If it returns, this holds: `dropped self`.`",
+      "says": "if it returns, `dropped self` holds",
+      "quote": "If it returns, this holds: `dropped self`.",
+      "fact": "C1"
+     }
+    ]
+   },
+   "86": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "C6 says `0 < length buffer.old`",
+      "says": "Before `io-read` is called, the caller must prove the buffer is non-empty.",
+      "quote": "0 < length buffer.old",
+      "fact": "C6"
+     }
+    ]
+   },
+   "87": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F4",
+      "verdict": "supported",
+      "why": "C5 says `λ run. limited_to (λ _. all_but runs_out_of_heap) this-clauses run`",
+      "says": "The `spec` clause of `main` is `λ run. limited_to (λ _. all_but runs_out_of_heap) this-clauses run`.",
+      "quote": "λ run. limited_to (λ _. all_but runs_out_of_heap) this-clauses run",
+      "fact": "C5"
+     }
+    ]
+   },
+   "88": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F9",
+      "verdict": "supported",
+      "why": "C18 says `a ≢ b`",
+      "says": "The caller must ensure `a ≢ b` before each call to `equal_bytes`.",
+      "quote": "a ≢ b",
+      "fact": "C18"
+     }
+    ]
+   },
+   "89": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D1",
+      "verdict": "supported",
+      "why": "D1 says `get_elem? list index ≡ some x`",
+      "says": "`IsAt` holds when the element at a given index in a list equals a value.",
+      "quote": "get_elem? list index ≡ some x",
+      "fact": "D1"
+     }
+    ]
+   },
+   "90": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D44",
+      "verdict": "supported",
+      "why": "D44 says `and_then (p input) λ x rest. if length rest == 0 then some x else none`",
+      "says": "`all_of` runs a parser on the entire input and returns the result only if no input remains",
+      "quote": "and_then (p input) λ x rest. if length rest == 0 then some x else none",
+      "fact": "D44"
+     }
+    ]
+   },
+   "91": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F195",
+      "verdict": "supported",
+      "why": "C1 says `If it returns, this holds: `gives self other result`.`",
+      "says": "`gives self other result` holds",
+      "quote": "If it returns, this holds: `gives self other result`.",
+      "fact": "C1"
+     }
+    ]
+   },
+   "92": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F1",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "After each call, output lags input by at most one buffer."
+     }
+    ]
+   },
+   "93": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "never-panics",
+      "subject": "F5",
+      "verdict": "supported",
+      "why": "`io-write` never panics",
+      "says": "`io-write` never panics."
+     }
+    ]
+   },
+   "94": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "returns",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "D3 says `((status ≡ 0) × IsDone calls)`",
+      "says": "It exits with status 0 if input ends normally",
+      "quote": "((status ≡ 0) × IsDone calls)",
+      "fact": "D3"
+     },
+     {
+      "label": "returns",
+      "subject": "F1",
+      "verdict": "not-established",
+      "why": "the sentence names only read; the fact is also about write",
+      "says": "or status 1 if a read fails",
+      "quote": "((status ≡ 1) × HasFailed calls)",
+      "fact": "D3"
+     }
+    ]
+   },
+   "95": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "may-panic",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "`size_of` may panic (`may`)",
+      "says": "It panics only if `bounds-panic call` or `count ≡ 9`"
+     }
+    ]
+   },
+   "96": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D1",
+      "verdict": "supported",
+      "why": "D1 says ``Receives` is defined at `tests/programs/keyed/channel/specs/Lib.antt:17`, depth 0 from a clause, as the block below shows.`",
+      "says": "`Receives` is a public abbreviation defined in `tests/programs/keyed/channel/specs/Lib.antt` at line 17.",
+      "quote": "`Receives` is defined at `tests/programs/keyed/channel/specs/Lib.antt:17`, depth 0 from a clause, as the block below shows.",
+      "fact": "D1"
+     }
+    ]
+   },
+   "97": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D9",
+      "verdict": "supported",
+      "why": "D9 says `foldl (λ ended it. cond (is_transfer \"read\" 0 it) (gave_zero it) ended) false calls ≡ true`",
+      "says": "`ReadAll` holds when some read call returned 0 bytes",
+      "quote": "foldl (λ ended it. cond (is_transfer \"read\" 0 it) (gave_zero it) ended) false calls ≡ true",
+      "fact": "D9"
+     }
+    ]
+   },
+   "98": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D15",
+      "verdict": "supported",
+      "why": "D15 says `EndsWith calls λ last. (is_copying last ≡ true) × (error : ℕ) × (last.result ≡ negsuc error)`",
+      "says": "A failure is defined as the last call being a copying operation that returned an error.",
+      "quote": "EndsWith calls λ last. (is_copying last ≡ true) × (error : ℕ) × (last.result ≡ negsuc error)",
+      "fact": "D15"
+     }
+    ]
+   },
+   "99": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C2 says `Its `for` clause (named `x86-64-v3`): `machine_code [ vmovdqu ymm0 (at rsi 0), vmovdqu (at rdi 32) ymm0, ret ]`.`",
+      "says": "The `x86-64-v3` `for` clause is `machine_code [ vmovdqu ymm0 (at rsi 0), vmovdqu (at rdi 32) ymm0, ret ]`",
+      "quote": "Its `for` clause (named `x86-64-v3`): `machine_code [ vmovdqu ymm0 (at rsi 0), vmovdqu (at rdi 32) ymm0, ret ]`.",
+      "fact": "C2"
+     }
+    ]
+   },
+   "100": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F143",
+      "verdict": "supported",
+      "why": "C180 says `result ∈ band self start count`",
+      "says": "If it returns, this holds: `result ∈ band self start count`",
+      "quote": "result ∈ band self start count",
+      "fact": "C180"
+     }
+    ]
+   },
+   "101": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "C13 says `The caller must ensure, before each call (named `clones_equal`): `specs.IsEquality T-Clone.is_clone`.`",
+      "says": "The caller must ensure, before each call named `clones_equal`, that `specs.IsEquality T-Clone.is_clone` holds.",
+      "quote": "The caller must ensure, before each call (named `clones_equal`): `specs.IsEquality T-Clone.is_clone`.",
+      "fact": "C13"
+     },
+     {
+      "label": "calls",
+      "subject": "F3",
+      "verdict": "not-established",
+      "why": "`clones_equal` is a name in the cited contract, not something that `shift` calls or does",
+      "says": "each call named `clones_equal`",
+      "callee": "clones_equal"
+     }
+    ]
+   },
+   "102": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "calls",
+      "subject": "F1",
+      "verdict": "not-established",
+      "why": "`specs.copy` is a name in the cited contract, not something that `same` calls or does",
+      "says": "uses `specs.copy`",
+      "callee": "specs.copy"
+     }
+    ]
+   },
+   "103": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F195",
+      "verdict": "supported",
+      "why": "C1 says `If it returns, this holds`",
+      "says": "The promise applies only in the case where the call returns",
+      "quote": "If it returns, this holds",
+      "fact": "C1"
+     }
+    ]
+   },
+   "104": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "C5 says `If it returns, this holds: `holds result`.`",
+      "says": "If it returns, this holds: `holds result`.",
+      "quote": "If it returns, this holds: `holds result`.",
+      "fact": "C5"
+     }
+    ]
+   },
+   "105": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C2 says `specs.copy`",
+      "says": "The `for` clause named `x86-64-v3` is `specs.copy`",
+      "quote": "specs.copy",
+      "fact": "C2"
+     },
+     {
+      "label": "other",
+      "subject": "D1",
+      "verdict": "supported",
+      "why": "D1 says `record { code = mov rax (reg rdi) ∷ ret ∷ []; Claims = Unit {0} }`",
+      "says": "`copy` is defined as a record where `code` is `mov rax (reg rdi) ∷ ret ∷ []` and `Claims` is `Unit {0}`",
+      "quote": "record { code = mov rax (reg rdi) ∷ ret ∷ []; Claims = Unit {0} }",
+      "fact": "D1"
+     }
+    ]
+   },
+   "106": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D10",
+      "verdict": "supported",
+      "why": "D10 says `total empty = 0 total (first value children rest) = value + total children + total rest`",
+      "says": "Total calculates the sum of values in a forest.",
+      "quote": "total empty = 0 total (first value children rest) = value + total children + total rest",
+      "fact": "D10"
+     }
+    ]
+   },
+   "107": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D50",
+      "verdict": "supported",
+      "why": "D50 says `on_bits blocks`",
+      "says": "`inflate` parses deflate blocks from a bit stream",
+      "quote": "on_bits blocks",
+      "fact": "D50"
+     }
+    ]
+   },
+   "108": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F33",
+      "verdict": "supported",
+      "why": "C111 says `specs.HasEntries main.new (specs.lengths_of back.now)`",
+      "says": "If it returns, `specs.HasEntries main.new (specs.lengths_of back.now)` holds",
+      "quote": "specs.HasEntries main.new (specs.lengths_of back.now)",
+      "fact": "C111"
+     },
+     {
+      "label": "other",
+      "subject": "D21",
+      "verdict": "supported",
+      "why": "D21 says `HasEntries t ds = Filled (Entry (lengths_of t.code) ds) t`",
+      "says": "`HasEntries` is defined as `Filled (Entry (lengths_of t.code) ds) t`",
+      "quote": "HasEntries t ds = Filled (Entry (lengths_of t.code) ds) t",
+      "fact": "D21"
+     },
+     {
+      "label": "other",
+      "subject": "D6",
+      "verdict": "supported",
+      "why": "D6 says `lengths_of c = take c.symbols c.lengths`",
+      "says": "`lengths_of` is defined as `take c.symbols c.lengths`",
+      "quote": "lengths_of c = take c.symbols c.lengths",
+      "fact": "D6"
+     }
+    ]
+   },
+   "109": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F143",
+      "verdict": "supported",
+      "why": "C179 says `The caller must ensure, before each call: `HasPixels self (start + count)`.`",
+      "says": "The caller must ensure `HasPixels self (start + count)` before each call.",
+      "quote": "The caller must ensure, before each call: `HasPixels self (start + count)`.",
+      "fact": "C179"
+     }
+    ]
+   },
+   "110": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D138",
+      "verdict": "supported",
+      "why": "D138 says `abbrev pub band : (start count : ℕ) → May (List Color) band start count = each count λ i. pixel ε it.scene.now net.throws (start + i)`",
+      "says": "`band` is defined as `each count λ i. pixel ε it.scene.now net.throws (start + i)`, with type `May (List Color)`.",
+      "quote": "abbrev pub band : (start count : ℕ) → May (List Color) band start count = each count λ i. pixel ε it.scene.now net.throws (start + i)",
+      "fact": "D138"
+     }
+    ]
+   },
+   "111": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F2",
+      "verdict": "supported",
+      "why": "C2 says `index < length self.now`",
+      "says": "Before calling `impl-Vec-T-at`, the caller must prove the index is less than the vector's current length.",
+      "quote": "index < length self.now",
+      "fact": "C2"
+     }
+    ]
+   },
+   "112": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "D1",
+      "verdict": "supported",
+      "why": "D1 says `Receives before none after = after ≡ before`",
+      "says": "For `none`, `Receives` requires that `after` equals `before`.",
+      "quote": "Receives before none after = after ≡ before",
+      "fact": "D1"
+     }
+    ]
+   },
+   "113": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F5",
+      "verdict": "supported",
+      "why": "C5 says `If it returns, this holds: `K-Stream.allows self.old result`.`",
+      "says": "If it returns, `K-Stream.allows self.old result` holds.",
+      "quote": "If it returns, this holds: `K-Stream.allows self.old result`.",
+      "fact": "C5"
+     }
+    ]
+   },
+   "114": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F156",
+      "verdict": "supported",
+      "why": "C203 says `The caller must ensure, before each call: `IsGuide self`.`",
+      "says": "The caller must ensure `IsGuide self` before each call",
+      "quote": "The caller must ensure, before each call: `IsGuide self`.",
+      "fact": "C203"
+     }
+    ]
+   },
+   "115": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F4",
+      "verdict": "supported",
+      "why": "C5 says `λ run. limited_to (λ _. all_but runs_out_of_heap) this-clauses run`",
+      "says": "The `spec` clause limits what `main` may do to `λ run. limited_to (λ _. all_but runs_out_of_heap) this-clauses run`",
+      "quote": "λ run. limited_to (λ _. all_but runs_out_of_heap) this-clauses run",
+      "fact": "C5"
+     }
+    ]
+   },
+   "116": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F10",
+      "verdict": "supported",
+      "why": "C13 says `If it returns, this holds: `result ≋ color c`.`",
+      "says": "If it returns, `result ≋ color c` holds",
+      "quote": "If it returns, this holds: `result ≋ color c`.",
+      "fact": "C13"
+     },
+     {
+      "label": "other",
+      "subject": "D16",
+      "verdict": "supported",
+      "why": "D16 says `vec (whole c.red / 255) (whole c.green / 255) (whole c.blue / 255)`",
+      "says": "`color` is defined as `vec (whole c.red / 255) (whole c.green / 255) (whole c.blue / 255)`",
+      "quote": "vec (whole c.red / 255) (whole c.green / 255) (whole c.blue / 255)",
+      "fact": "D16"
+     }
+    ]
+   },
+   "117": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "C4 says `index < length self.old`",
+      "says": "Before calling `impl-Vec-T-at_mut`, the caller must prove the index is less than the vector's length before the call.",
+      "quote": "index < length self.old",
+      "fact": "C4"
+     }
+    ]
+   },
+   "118": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C2 says `a limit on what it may do: `λ run. limited_to (λ _ _. no_effects) this-clauses run``",
+      "says": "It is a limit on what `half` may do, given as `limited_to (λ _ _. no_effects)` applied to `this-clauses run`",
+      "quote": "a limit on what it may do: `λ run. limited_to (λ _ _. no_effects) this-clauses run`",
+      "fact": "C2"
+     }
+    ]
+   },
+   "119": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F43",
+      "verdict": "supported",
+      "why": "C63 says `TestedBall self.now row lane packets rays.old rays.new`",
+      "says": "If `cast::Walk::test_ball` returns, then `TestedBall self.now row lane packets rays.old rays.new` holds",
+      "quote": "TestedBall self.now row lane packets rays.old rays.new",
+      "fact": "C63"
+     },
+     {
+      "label": "other",
+      "subject": "D47",
+      "verdict": "supported",
+      "why": "D47 says `TestedBall lane = Does λ _ _. IsBall lane`",
+      "says": "`TestedBall` is an abbreviation defined at `examples/ray_tracer/fast/specs/Walks.antt:143`, and for a given `lane` it is `Does λ _ _. IsBall lane` .",
+      "quote": "TestedBall lane = Does λ _ _. IsBall lane",
+      "fact": "D47"
+     }
+    ]
+   },
+   "120": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D25",
+      "verdict": "supported",
+      "why": "D25 says `pub record IsTree (things : List Thing) (tree : Tree) : Type 1 where`",
+      "says": "`IsTree` is a record over `things` and `tree`, defined at `examples/ray_tracer/fast/specs/Trees.antt:113`.",
+      "quote": "pub record IsTree (things : List Thing) (tree : Tree) : Type 1 where",
+      "fact": "D25"
+     }
+    ]
+   },
+   "121": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F143",
+      "verdict": "supported",
+      "why": "C180 says `If it returns, this holds: `result ∈ band self start count`.`",
+      "says": "If it returns, `result ∈ band self start count` holds.",
+      "quote": "If it returns, this holds: `result ∈ band self start count`.",
+      "fact": "C180"
+     }
+    ]
+   },
+   "122": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F28",
+      "verdict": "supported",
+      "why": "C35 says `If it returns, this holds: `gives self other result`.`",
+      "says": "the contract holds `gives self other result`",
+      "quote": "If it returns, this holds: `gives self other result`.",
+      "fact": "C35"
+     }
+    ]
+   },
+   "123": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D1",
+      "verdict": "supported",
+      "why": "D1 says `EncodesAll bytes [] = bytes ≡ [] EncodesAll bytes (instr ∷ rest) = (first : List ℕ) × (later : List ℕ) × (bytes ≡ first ++ later) × Encodes first instr × EncodesAll later rest`",
+      "says": "`EncodesAll` holds for `bytes` and `[]` when `bytes ≡ []`, and for `bytes` and `instr ∷ rest` when there exist `first` and `later` such that `bytes ≡ first ++ later`, `Encodes first instr`, and `EncodesAll later rest`",
+      "quote": "EncodesAll bytes [] = bytes ≡ [] EncodesAll bytes (instr ∷ rest) = (first : List ℕ) × (later : List ℕ) × (bytes ≡ first ++ later) × Encodes first instr × EncodesAll later rest",
+      "fact": "D1"
+     }
+    ]
+   },
+   "124": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C1 says `this holds: `dropped self``",
+      "says": "`dropped self` holds",
+      "quote": "this holds: `dropped self`",
+      "fact": "C1"
+     }
+    ]
+   },
+   "125": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F1",
+      "verdict": "not-established",
+      "why": "the cited clauses are promises, not needs",
+      "says": "the contract requires that `dropped self` holds",
+      "quote": "If it returns, this holds: `dropped self`.",
+      "fact": "C1"
+     }
+    ]
+   },
+   "126": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F5",
+      "verdict": "supported",
+      "why": "C15 says `0 < length bytes.now`",
+      "says": "Before `io-write` is called, the caller must prove the bytes to write are non-empty.",
+      "quote": "0 < length bytes.now",
+      "fact": "C15"
+     }
+    ]
+   },
+   "127": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "returns",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C1 says `result ≡ 33`",
+      "says": "When `main` returns, the result equals 33.",
+      "quote": "result ≡ 33",
+      "fact": "C1"
+     }
+    ]
+   },
+   "128": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C2 says `machine_code [ vmovdqu ymm0 (at rsi 0), vmovdqu (at rdi 32) ymm0, ret ]`",
+      "says": "The listed instructions are `vmovdqu ymm0 (at rsi 0)`, then `vmovdqu (at rdi 32) ymm0`, then `ret`, in that order.",
+      "quote": "machine_code [ vmovdqu ymm0 (at rsi 0), vmovdqu (at rdi 32) ymm0, ret ]",
+      "fact": "C2"
+     }
+    ]
+   },
+   "129": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D11",
+      "verdict": "supported",
+      "why": "D11 says `empty : Forest first : (value : ℕ) (children rest : Forest) → Forest`",
+      "says": "A `Forest` is either empty or contains a value, its children, and the rest of the forest.",
+      "quote": "empty : Forest first : (value : ℕ) (children rest : Forest) → Forest",
+      "fact": "D11"
+     }
+    ]
+   },
+   "130": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D3",
+      "verdict": "supported",
+      "why": "D3 says `((status ≡ 0) × IsDone calls) ⊎ ((status ≡ 1) × HasFailed calls)`",
+      "says": "Exits defines the relationship between the exit status and the history of system calls.",
+      "quote": "((status ≡ 0) × IsDone calls) ⊎ ((status ≡ 1) × HasFailed calls)",
+      "fact": "D3"
+     }
+    ]
+   },
+   "131": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "C2 says `λ call _ count. bounds-end call × (0 < count)`",
+      "says": "Its first argument is `λ call _ count. bounds-end call × (0 < count)`",
+      "quote": "λ call _ count. bounds-end call × (0 < count)",
+      "fact": "C2"
+     },
+     {
+      "label": "other",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "C2 says `λ call _ count. panics_only_if (bounds-panic call ⊎ (count ≡ 9))`",
+      "says": "its second is `λ call _ count. panics_only_if (bounds-panic call ⊎ (count ≡ 9))`.",
+      "quote": "λ call _ count. panics_only_if (bounds-panic call ⊎ (count ≡ 9))",
+      "fact": "C2"
+     }
+    ]
+   },
+   "132": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D2",
+      "verdict": "supported",
+      "why": "D2 says `Own Claim = OfLastStep (OwnStep Claim)`",
+      "says": "Own defines the state of the program's system calls relative to a specific claim.",
+      "quote": "Own Claim = OfLastStep (OwnStep Claim)",
+      "fact": "D2"
+     }
+    ]
+   },
+   "133": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "C7 says `W-Write.Allows ((W-Write.written writer.old).bytes ++ specs.greetings)`",
+      "says": "The caller must ensure, before each call named `twice`, that `W-Write.Allows ((W-Write.written writer.old).bytes ++ specs.greetings)` holds.",
+      "quote": "W-Write.Allows ((W-Write.written writer.old).bytes ++ specs.greetings)",
+      "fact": "C7"
+     },
+     {
+      "label": "calls",
+      "subject": "F3",
+      "verdict": "not-established",
+      "why": "`twice` is a name in the cited contract, not something that `greet_twice` calls or does",
+      "says": "before each call named `twice`",
+      "callee": "twice"
+     }
+    ]
+   },
+   "134": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F44",
+      "verdict": "supported",
+      "why": "C54 says `If it returns, this holds: `next_gives self.old result self.new`.`",
+      "says": "If `set::Set::next` returns, then `next_gives self.old result self.new` holds",
+      "quote": "If it returns, this holds: `next_gives self.old result self.new`.",
+      "fact": "C54"
+     }
+    ]
+   },
+   "135": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "D1",
+      "verdict": "supported",
+      "why": "D1 says `Receives before (some message) after = allows before message × (after ≡ before + 1)`",
+      "says": "For `some message`, `Receives` requires `allows before message` and that `after` equals `before + 1`.",
+      "quote": "Receives before (some message) after = allows before message × (after ≡ before + 1)",
+      "fact": "D1"
+     }
+    ]
+   },
+   "136": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F46",
+      "verdict": "supported",
+      "why": "C64 says `IsTree guide.things.now guide.tree.now`",
+      "says": "The caller must ensure, before each call, that `IsTree guide.things.now guide.tree.now` holds.",
+      "quote": "IsTree guide.things.now guide.tree.now",
+      "fact": "C64"
+     }
+    ]
+   },
+   "137": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D6",
+      "verdict": "supported",
+      "why": "D6 says `all (λ it. ltb it 256) numbers ≡ true`",
+      "says": "`AreBytes` holds when every number in the list is below 256",
+      "quote": "all (λ it. ltb it 256) numbers ≡ true",
+      "fact": "D6"
+     }
+    ]
+   },
+   "138": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F14",
+      "verdict": "supported",
+      "why": "C5 says `If it returns, this holds: `index_mut_gives self.old index result.old result.new self.new`.`",
+      "says": "index_mut_gives self.old index result.old result.new self.new holds",
+      "quote": "If it returns, this holds: `index_mut_gives self.old index result.old result.new self.new`.",
+      "fact": "C5"
+     }
+    ]
+   },
+   "139": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "terminates",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "`Scale::get` ends: behavior `may-panic`",
+      "says": "total"
+     },
+     {
+      "label": "may-panic",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "`Scale::get` may panic (`may`)",
+      "says": "panics_only_if (Lift ⊥)"
+     },
+     {
+      "label": "guarantees",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C1 says `λ run. total (λ _ _. panics_only_if (Lift ⊥)) (λ _ _. ⊤) run (λ _ self result. result ≡ factor self.now)`",
+      "says": "ensures `result ≡ factor self.now`",
+      "quote": "λ run. total (λ _ _. panics_only_if (Lift ⊥)) (λ _ _. ⊤) run (λ _ self result. result ≡ factor self.now)",
+      "fact": "C1"
+     }
+    ]
+   },
+   "140": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F2",
+      "verdict": "supported",
+      "why": "C3 says `specs.Behind io.old []`",
+      "says": "Before calling, the caller must ensure the system state is consistent with the previous history and no calls have failed.",
+      "quote": "specs.Behind io.old []",
+      "fact": "C3"
+     }
+    ]
+   },
+   "141": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F44",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "Here `self.old` and `self.new` are the values before and after the call, and `result` is the return value"
+     }
+    ]
+   },
+   "142": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D3",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "In `UnlessStopped`, if `result` is `none`, the calls must satisfy `IsStopped`; if `result` is `some it`, `Holds it` must hold."
+     }
+    ]
+   },
+   "143": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D21",
+      "verdict": "supported",
+      "why": "D21 says `joined (map (input_of file) calls)`",
+      "says": "bytes_in aggregates all data read from a specific file across a history of calls.",
+      "quote": "joined (map (input_of file) calls)",
+      "fact": "D21"
+     }
+    ]
+   },
+   "144": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F23",
+      "verdict": "supported",
+      "why": "C79 says `specs.HasNumbers self.new numbers.bases.now numbers.extras.now`",
+      "says": "If it returns, `specs.HasNumbers self.new numbers.bases.now numbers.extras.now` holds, named `filled`.",
+      "quote": "specs.HasNumbers self.new numbers.bases.now numbers.extras.now",
+      "fact": "C79"
+     }
+    ]
+   },
+   "145": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D1",
+      "verdict": "supported",
+      "why": "D1 says ``EncodesAll` is defined at `examples/exprc/specs/Assembler.antt:85``",
+      "says": "The `EncodesAll` definition is at `examples/exprc/specs/Assembler.antt:85`.",
+      "quote": "`EncodesAll` is defined at `examples/exprc/specs/Assembler.antt:85`",
+      "fact": "D1"
+     }
+    ]
+   },
+   "146": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C2 says ``for` clause (named `x86-64-v3`): `specs.copy``",
+      "says": "The `same` promise has a `for` clause named `x86-64-v3` whose value is `specs.copy`.",
+      "quote": "`for` clause (named `x86-64-v3`): `specs.copy`",
+      "fact": "C2"
+     }
+    ]
+   },
+   "147": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D1",
+      "verdict": "supported",
+      "why": "D1 says `record { code = [ mov rax (reg rdi), ret ]; Claims = Unit }`",
+      "says": "`copy` is defined in `tests/programs/allowing/machine_code/specs/Lib.antt` at line 9 as a record with `code = [ mov rax (reg rdi), ret ]` and `Claims = Unit`.",
+      "quote": "record { code = [ mov rax (reg rdi), ret ]; Claims = Unit }",
+      "fact": "D1"
+     }
+    ]
+   },
+   "148": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "terminates",
+      "subject": "F11",
+      "verdict": "supported",
+      "why": "`impl-Drop-for-Vec-T-drop` has a `total_if` clause",
+      "says": "`impl-Drop-for-Vec-T-drop` ends if dropping each element ends."
+     }
+    ]
+   },
+   "149": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F143",
+      "verdict": "supported",
+      "why": "C179 says `HasPixels self (start + count)`",
+      "says": "The caller must ensure, before each call: `HasPixels self (start + count)`",
+      "quote": "HasPixels self (start + count)",
+      "fact": "C179"
+     }
+    ]
+   },
+   "150": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D1",
+      "verdict": "supported",
+      "why": "D1 says `EncodesAll bytes [] = bytes ≡ []`",
+      "says": "For an empty list, `EncodesAll bytes []` means `bytes ≡ []`.",
+      "quote": "EncodesAll bytes [] = bytes ≡ []",
+      "fact": "D1"
+     }
+    ]
+   },
+   "151": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F2",
+      "verdict": "supported",
+      "why": "C2 says `If it returns, this holds: `specs.TakesPath arguments.old result arguments.new`.`",
+      "says": "If `next_path` returns, `specs.TakesPath arguments.old result arguments.new` holds",
+      "quote": "If it returns, this holds: `specs.TakesPath arguments.old result arguments.new`.",
+      "fact": "C2"
+     },
+     {
+      "label": "other",
+      "subject": "D2",
+      "verdict": "supported",
+      "why": "D2 says `TakesPath old (Some path) new = (old ≡ path ∷ new) × IsPath path TakesPath _ None _ = Unit {0}`",
+      "says": "`TakesPath` is defined at `tests/programs/cp/named/specs/Lib.antt:38`: for `Some path` it requires `old ≡ path ∷ new` and `IsPath path`, and for `None` it is `Unit`",
+      "quote": "TakesPath old (Some path) new = (old ≡ path ∷ new) × IsPath path TakesPath _ None _ = Unit {0}",
+      "fact": "D2"
+     }
+    ]
+   },
+   "152": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F9",
+      "verdict": "supported",
+      "why": "C13 says `specs.sum self.now < 256`",
+      "says": "The caller must ensure the sum of the vector's elements is less than 256.",
+      "quote": "specs.sum self.now < 256",
+      "fact": "C13"
+     }
+    ]
+   },
+   "153": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "returns",
+      "subject": "F4",
+      "verdict": "supported",
+      "why": "C7 says `result ≡ length self.now`",
+      "says": "`impl-Vec-T-len` returns the vector's current length.",
+      "quote": "result ≡ length self.now",
+      "fact": "C7"
+     }
+    ]
+   },
+   "154": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F9",
+      "verdict": "supported",
+      "why": "C12 says `If it returns, this holds: `result ≈ fraction byte`.`",
+      "says": "If `numbers::fraction` returns, `result ≈ fraction byte` holds.",
+      "quote": "If it returns, this holds: `result ≈ fraction byte`.",
+      "fact": "C12"
+     }
+    ]
+   },
+   "155": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F94",
+      "verdict": "supported",
+      "why": "C15 says `If it returns, this holds: `post self.now arguments result`.`",
+      "says": "If it returns, this holds: `post self.now arguments result`.",
+      "quote": "If it returns, this holds: `post self.now arguments result`.",
+      "fact": "C15"
+     }
+    ]
+   },
+   "156": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C2 says `λ run. limited_to (λ _ _. no_effects) this-clauses run`",
+      "says": "The `spec` clause of `half` is `λ run. limited_to (λ _ _. no_effects) this-clauses run`",
+      "quote": "λ run. limited_to (λ _ _. no_effects) this-clauses run",
+      "fact": "C2"
+     }
+    ]
+   },
+   "157": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F23",
+      "verdict": "supported",
+      "why": "C76 says `specs.Canonical self.old.code`",
+      "says": "The caller must ensure `specs.Canonical self.old.code` before each call",
+      "quote": "specs.Canonical self.old.code",
+      "fact": "C76"
+     }
+    ]
+   },
+   "158": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F48",
+      "verdict": "supported",
+      "why": "C69 says `If it returns, this holds: `AllKeep guide self.old self.new`.`",
+      "says": "If it returns, `AllKeep guide self.old self.new` holds.",
+      "quote": "If it returns, this holds: `AllKeep guide self.old self.new`.",
+      "fact": "C69"
+     }
+    ]
+   },
+   "159": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F9",
+      "verdict": "supported",
+      "why": "C12 says `If it returns, this holds: `result ≈ fraction byte`.`",
+      "says": "If it returns, `result ≈ fraction byte`",
+      "quote": "If it returns, this holds: `result ≈ fraction byte`.",
+      "fact": "C12"
+     },
+     {
+      "label": "other",
+      "subject": "D15",
+      "verdict": "supported",
+      "why": "D15 says `fraction byte = whole byte / 255`",
+      "says": "`fraction` is defined as `whole byte / 255`",
+      "quote": "fraction byte = whole byte / 255",
+      "fact": "D15"
+     }
+    ]
+   },
+   "160": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F5",
+      "verdict": "supported",
+      "why": "C5 says `K-Stream.allows self.old result`",
+      "says": "If `Receiver::receive` returns, `K-Stream.allows self.old result` holds.",
+      "quote": "K-Stream.allows self.old result",
+      "fact": "C5"
+     }
+    ]
+   },
+   "161": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D3",
+      "verdict": "supported",
+      "why": "D3 says `greetings = greeting ++ greeting`",
+      "says": "`specs.greetings` is defined as `greeting ++ greeting` in `tests/programs/writers/specs/Bytes.antt` at line 50.",
+      "quote": "greetings = greeting ++ greeting",
+      "fact": "D3"
+     }
+    ]
+   },
+   "162": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F30",
+      "verdict": "supported",
+      "why": "C92 says `specs.Canonical code.now`",
+      "says": "The caller must ensure, before each call, that `specs.Canonical code.now` holds",
+      "quote": "specs.Canonical code.now",
+      "fact": "C92"
+     },
+     {
+      "label": "other",
+      "subject": "D38",
+      "verdict": "supported",
+      "why": "D38 says `pub record Canonical (c : Code) : Type 0 where pub code : IsCode (lengths_of c) pub few : length (lengths_of c) ≤ 288 pub measured : Measured c pub first : (l : ℕ) → 1 ≤ l → l ≤ 16 → get_or c.first l 0 ≡ below (lengths_of c) l pub sorted : (v : ℕ) → 1 ≤ get_or (lengths_of c) v 0 → get_or c.sorted (place (lengths_of c) v) 0 ≡ v pub listed : (l k : ℕ) → 1 ≤ l → l ≤ 15 → get_or c.first l 0 ≤ k → k < get_or c.first (l + 1) 0 → Listed c l k`",
+      "says": "`Canonical` is a record over a code `c`, defined at `examples/zlib/common/specs/Codes.antt:27`",
+      "quote": "pub record Canonical (c : Code) : Type 0 where pub code : IsCode (lengths_of c) pub few : length (lengths_of c) ≤ 288 pub measured : Measured c pub first : (l : ℕ) → 1 ≤ l → l ≤ 16 → get_or c.first l 0 ≡ below (lengths_of c) l pub sorted : (v : ℕ) → 1 ≤ get_or (lengths_of c) v 0 → get_or c.sorted (place (lengths_of c) v) 0 ≡ v pub listed : (l k : ℕ) → 1 ≤ l → l ≤ 15 → get_or c.first l 0 ≤ k → k < get_or c.first (l + 1) 0 → Listed c l k",
+      "fact": "D38"
+     }
+    ]
+   },
+   "163": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F14",
+      "verdict": "supported",
+      "why": "C5 says `If it returns, this holds: `index_mut_gives self.old index result.old result.new self.new`.`",
+      "says": "Upon return, `index_mut_gives self.old index result.old result.new self.new` holds",
+      "quote": "If it returns, this holds: `index_mut_gives self.old index result.old result.new self.new`.",
+      "fact": "C5"
+     }
+    ]
+   },
+   "164": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F4",
+      "verdict": "supported",
+      "why": "C4 says `If it returns, this holds: `specs.Receives K-Stream.allows self.old result self.new`.`",
+      "says": "If it returns, `specs.Receives K-Stream.allows self.old result self.new` holds",
+      "quote": "If it returns, this holds: `specs.Receives K-Stream.allows self.old result self.new`.",
+      "fact": "C4"
+     },
+     {
+      "label": "other",
+      "subject": "D1",
+      "verdict": "supported",
+      "why": "D1 says `Receives before (some message) after = allows before message × (after ≡ before + 1) Receives before none after = after ≡ before`",
+      "says": "`Receives before (some message) after` is `allows before message × (after ≡ before + 1)`, and `Receives before none after` is `after ≡ before`",
+      "quote": "Receives before (some message) after = allows before message × (after ≡ before + 1) Receives before none after = after ≡ before",
+      "fact": "D1"
+     }
+    ]
+   },
+   "165": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C2 says `λ run. limited_to (λ _ _. no_effects) this-clauses run`",
+      "says": "The `spec` clause is `λ run. limited_to (λ _ _. no_effects) this-clauses run`",
+      "quote": "λ run. limited_to (λ _ _. no_effects) this-clauses run",
+      "fact": "C2"
+     }
+    ]
+   },
+   "166": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "returns",
+      "subject": "F3",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "if all calls succeeded it read nothing and wrote exactly the output buffer and exited with 0"
+     },
+     {
+      "label": "returns",
+      "subject": "F3",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "otherwise it exited with 1"
+     }
+    ]
+   },
+   "167": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D4",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "The `Moves io.old io.new [] [ byte ]` part means `read` is `[]` and `written` is `[ byte ]`."
+     }
+    ]
+   },
+   "168": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D35",
+      "verdict": "supported",
+      "why": "D35 says `bytes_gathered call = take (count_of call) (joined call.request.sent)`",
+      "says": "`bytes_gathered` retrieves the bytes written from a vectored system call.",
+      "quote": "bytes_gathered call = take (count_of call) (joined call.request.sent)",
+      "fact": "D35"
+     }
+    ]
+   },
+   "169": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "C2 says `If it returns, this holds: `dropped self`.`",
+      "says": "`dropped self` holds",
+      "quote": "If it returns, this holds: `dropped self`.",
+      "fact": "C2"
+     }
+    ]
+   },
+   "170": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F1",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "The `main` function serves as the entry point for the zlib compression program ."
+     }
+    ]
+   },
+   "171": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F23",
+      "verdict": "supported",
+      "why": "C79 says `specs.HasNumbers self.new numbers.bases.now numbers.extras.now`",
+      "says": "If it returns, `specs.HasNumbers self.new numbers.bases.now numbers.extras.now` holds.",
+      "quote": "specs.HasNumbers self.new numbers.bases.now numbers.extras.now",
+      "fact": "C79"
+     }
+    ]
+   },
+   "172": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D19",
+      "verdict": "supported",
+      "why": "D19 says `HasRoom t bits = Indexed bits t.steps t.totals`",
+      "says": "`HasRoom` is defined at `examples/zlib/inflate/specs/Entries.antt:106` as `Indexed bits t.steps t.totals`.",
+      "quote": "HasRoom t bits = Indexed bits t.steps t.totals",
+      "fact": "D19"
+     }
+    ]
+   },
+   "173": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F2",
+      "verdict": "supported",
+      "why": "C6 says `Of the system calls that it made, once it returns, this holds: `specs.UnlessStopped result io.new λ _. specs.Moves io.old io.new [] [ byte ]``",
+      "says": "once it returns, `specs.UnlessStopped result io.new λ _. specs.Moves io.old io.new [] [ byte ]` holds for the system calls it made",
+      "quote": "Of the system calls that it made, once it returns, this holds: `specs.UnlessStopped result io.new λ _. specs.Moves io.old io.new [] [ byte ]`",
+      "fact": "C6"
+     },
+     {
+      "label": "other",
+      "subject": "D4",
+      "verdict": "supported",
+      "why": "D4 says `UnlessStopped none calls _ = IsStopped calls UnlessStopped (some it) _ Holds = Holds it`",
+      "says": "`UnlessStopped` maps `none` to `IsStopped calls` and `some it` to `Holds it`",
+      "quote": "UnlessStopped none calls _ = IsStopped calls UnlessStopped (some it) _ Holds = Holds it",
+      "fact": "D4"
+     },
+     {
+      "label": "other",
+      "subject": "D3",
+      "verdict": "supported",
+      "why": "D3 says `bytes_in 0 after ≡ bytes_in 0 before ++ read`",
+      "says": "`Moves` defines `bytes_in 0 after ≡ bytes_in 0 before ++ read`",
+      "quote": "bytes_in 0 after ≡ bytes_in 0 before ++ read",
+      "fact": "D3"
+     },
+     {
+      "label": "other",
+      "subject": "D3",
+      "verdict": "supported",
+      "why": "D3 says `bytes_out 1 after ≡ bytes_out 1 before ++ written`",
+      "says": "`bytes_out 1 after ≡ bytes_out 1 before ++ written`",
+      "quote": "bytes_out 1 after ≡ bytes_out 1 before ++ written",
+      "fact": "D3"
+     },
+     {
+      "label": "other",
+      "subject": "D3",
+      "verdict": "supported",
+      "why": "D3 says `all is_standard after ≡ all is_standard before`",
+      "says": "`all is_standard after ≡ all is_standard before`",
+      "quote": "all is_standard after ≡ all is_standard before",
+      "fact": "D3"
+     }
+    ]
+   },
+   "174": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F94",
+      "verdict": "supported",
+      "why": "C14 says `The caller must ensure, before each call: `pre self.now arguments`.`",
+      "says": "The caller must ensure `pre self.now arguments` holds before each call.",
+      "quote": "The caller must ensure, before each call: `pre self.now arguments`.",
+      "fact": "C14"
+     }
+    ]
+   },
+   "175": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F10",
+      "verdict": "supported",
+      "why": "C13 says `result ≋ color c`",
+      "says": "If the function returns, its `result` is `≋` to `color c`.",
+      "quote": "result ≋ color c",
+      "fact": "C13"
+     }
+    ]
+   },
+   "176": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F33",
+      "verdict": "supported",
+      "why": "C111 says `If it returns, this holds (named `filled`): `specs.HasEntries main.new (specs.lengths_of back.now)`.`",
+      "says": "If it returns, `specs.HasEntries main.new (specs.lengths_of back.now)` holds",
+      "quote": "If it returns, this holds (named `filled`): `specs.HasEntries main.new (specs.lengths_of back.now)`.",
+      "fact": "C111"
+     },
+     {
+      "label": "other",
+      "subject": "D21",
+      "verdict": "supported",
+      "why": "D21 says `HasEntries t ds = Filled (Entry (lengths_of t.code) ds) t`",
+      "says": "`HasEntries t ds` is defined at `examples/zlib/inflate/specs/Entries.antt:129` as `Filled (Entry (lengths_of t.code) ds) t`",
+      "quote": "HasEntries t ds = Filled (Entry (lengths_of t.code) ds) t",
+      "fact": "D21"
+     },
+     {
+      "label": "other",
+      "subject": "D6",
+      "verdict": "supported",
+      "why": "D6 says `lengths_of c = take c.symbols c.lengths`",
+      "says": "`lengths_of c` at `examples/zlib/common/specs/Codes.antt:15` as `take c.symbols c.lengths`",
+      "quote": "lengths_of c = take c.symbols c.lengths",
+      "fact": "D6"
+     }
+    ]
+   },
+   "177": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F2",
+      "verdict": "supported",
+      "why": "C2 says `specs.TakesPath arguments.old result arguments.new`",
+      "says": "If it returns, `specs.TakesPath arguments.old result arguments.new` holds",
+      "quote": "specs.TakesPath arguments.old result arguments.new",
+      "fact": "C2"
+     },
+     {
+      "label": "other",
+      "subject": "D2",
+      "verdict": "supported",
+      "why": "D2 says `(old ≡ path ∷ new) × IsPath path`",
+      "says": "`TakesPath old (Some path) new` is defined as `(old ≡ path ∷ new) × IsPath path`",
+      "quote": "(old ≡ path ∷ new) × IsPath path",
+      "fact": "D2"
+     },
+     {
+      "label": "other",
+      "subject": "D2",
+      "verdict": "supported",
+      "why": "D2 says `TakesPath _ None _ = Unit {0}`",
+      "says": "`TakesPath _ None _` is `Unit {0}`",
+      "quote": "TakesPath _ None _ = Unit {0}",
+      "fact": "D2"
+     }
+    ]
+   },
+   "178": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C1 says `If it returns, this holds: `is_clone self.now result`.`",
+      "says": "promises `is_clone self.now result` when it returns, so `result` is a clone of `self.now`",
+      "quote": "If it returns, this holds: `is_clone self.now result`.",
+      "fact": "C1"
+     }
+    ]
+   },
+   "179": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F5",
+      "verdict": "supported",
+      "why": "C20 says `λ run. limited_to (λ _ file _. call_on \"write\" file) this-clauses run`",
+      "says": "`io-write` may only call write on the given file.",
+      "quote": "λ run. limited_to (λ _ file _. call_on \"write\" file) this-clauses run",
+      "fact": "C20"
+     }
+    ]
+   },
+   "180": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D62",
+      "verdict": "supported",
+      "why": "D62 says `little_endian zero v = [] little_endian (suc n) v = v % 256 ∷ little_endian n (v / 256)`",
+      "says": "`little_endian` encodes a number as little-endian bytes.",
+      "quote": "little_endian zero v = [] little_endian (suc n) v = v % 256 ∷ little_endian n (v / 256)",
+      "fact": "D62"
+     }
+    ]
+   },
+   "181": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D49",
+      "verdict": "supported",
+      "why": "D49 says `IsTree guide.things.now guide.tree.now × IsSmall guide.things.now guide.tree.now`",
+      "says": "`IsGuide` is defined as `IsTree guide.things.now guide.tree.now` and `IsSmall guide.things.now guide.tree.now` together.",
+      "quote": "IsTree guide.things.now guide.tree.now × IsSmall guide.things.now guide.tree.now",
+      "fact": "D49"
+     }
+    ]
+   },
+   "182": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F94",
+      "verdict": "supported",
+      "why": "C14 says `The caller must ensure, before each call: `pre self.now arguments`.`",
+      "says": "The caller must ensure, before each call: `pre self.now arguments`.",
+      "quote": "The caller must ensure, before each call: `pre self.now arguments`.",
+      "fact": "C14"
+     }
+    ]
+   },
+   "183": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F48",
+      "verdict": "supported",
+      "why": "C68 says `The caller must ensure, before each call: `IsGuide guide`.`",
+      "says": "The caller must ensure `IsGuide guide` before each call.",
+      "quote": "The caller must ensure, before each call: `IsGuide guide`.",
+      "fact": "C68"
+     }
+    ]
+   },
+   "184": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F4",
+      "verdict": "supported",
+      "why": "C8 says `Its `for` clause (named `x86-64-v4+vbmi2+vnni+vpopcntdq`): `specs.in_avx512 width64`.`",
+      "says": "The `for` clause is named `x86-64-v4+vbmi2+vnni+vpopcntdq` and reads `specs.in_avx512 width64`.",
+      "quote": "Its `for` clause (named `x86-64-v4+vbmi2+vnni+vpopcntdq`): `specs.in_avx512 width64`.",
+      "fact": "C8"
+     }
+    ]
+   },
+   "185": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F57",
+      "verdict": "supported",
+      "why": "C28 says `If it returns, this holds: `gives self other result`.`",
+      "says": "the contract `gives self other result` holds",
+      "quote": "If it returns, this holds: `gives self other result`.",
+      "fact": "C28"
+     }
+    ]
+   },
+   "186": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F94",
+      "verdict": "supported",
+      "why": "C15 says `If it returns, this holds: `post self.now arguments result`.`",
+      "says": "If the call returns, `post self.now arguments result` holds.",
+      "quote": "If it returns, this holds: `post self.now arguments result`.",
+      "fact": "C15"
+     }
+    ]
+   },
+   "187": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "returns",
+      "subject": "F9",
+      "verdict": "supported",
+      "why": "C18 says `result ≡ specs.env.arguments this-call.ends`",
+      "says": "the result equals the program's command-line arguments",
+      "quote": "result ≡ specs.env.arguments this-call.ends",
+      "fact": "C18"
+     }
+    ]
+   },
+   "188": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D3",
+      "verdict": "supported",
+      "why": "D3 says `greetings : List ℕ greetings = greeting ++ greeting`",
+      "says": "The term `greetings` is defined as `greeting ++ greeting`",
+      "quote": "greetings : List ℕ greetings = greeting ++ greeting",
+      "fact": "D3"
+     }
+    ]
+   },
+   "189": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F4",
+      "verdict": "supported",
+      "why": "C4 says `If it returns, this holds: `specs.Receives K-Stream.allows self.old result self.new`.`",
+      "says": "If it returns, `specs.Receives K-Stream.allows self.old result self.new` holds.",
+      "quote": "If it returns, this holds: `specs.Receives K-Stream.allows self.old result self.new`.",
+      "fact": "C4"
+     }
+    ]
+   },
+   "190": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C1 says `model.EncodesAll result instrs.now`",
+      "says": "model.EncodesAll result instrs.now holds",
+      "quote": "model.EncodesAll result instrs.now",
+      "fact": "C1"
+     }
+    ]
+   },
+   "191": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F15",
+      "verdict": "supported",
+      "why": "C31 says `specs.room_at T-name target`",
+      "says": "The function requires the target memory to have room for a value.",
+      "quote": "specs.room_at T-name target",
+      "fact": "C31"
+     }
+    ]
+   },
+   "192": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C1 says `If it returns, this holds: `model.EncodesAll result instrs.now`.`",
+      "says": "If it returns, `model.EncodesAll result instrs.now` holds",
+      "quote": "If it returns, this holds: `model.EncodesAll result instrs.now`.",
+      "fact": "C1"
+     },
+     {
+      "label": "other",
+      "subject": "D1",
+      "verdict": "supported",
+      "why": "D1 says `EncodesAll bytes [] = bytes ≡ []`",
+      "says": "`EncodesAll bytes []` is `bytes ≡ []`",
+      "quote": "EncodesAll bytes [] = bytes ≡ []",
+      "fact": "D1"
+     },
+     {
+      "label": "other",
+      "subject": "D1",
+      "verdict": "supported",
+      "why": "D1 says `EncodesAll bytes (instr ∷ rest) = (first : List ℕ) × (later : List ℕ) × (bytes ≡ first ++ later) × Encodes first instr × EncodesAll later rest`",
+      "says": "`EncodesAll bytes (instr ∷ rest)` is defined by `first` and `later` such that `bytes ≡ first ++ later`, `Encodes first instr`, and `EncodesAll later rest`",
+      "quote": "EncodesAll bytes (instr ∷ rest) = (first : List ℕ) × (later : List ℕ) × (bytes ≡ first ++ later) × Encodes first instr × EncodesAll later rest",
+      "fact": "D1"
+     }
+    ]
+   },
+   "193": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D1",
+      "verdict": "supported",
+      "why": "D1 says `record { code = mov rax (reg rdi) ∷ ret ∷ []; Claims = Unit {0} }`",
+      "says": "`copy` is defined in `tests/programs/levels/assembly/specs/Lib.antt` at line 8 as a record with `code = mov rax (reg rdi) ∷ ret ∷ []` and `Claims = Unit {0}`.",
+      "quote": "record { code = mov rax (reg rdi) ∷ ret ∷ []; Claims = Unit {0} }",
+      "fact": "D1"
+     }
+    ]
+   },
+   "194": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F57",
+      "verdict": "supported",
+      "why": "C28 says `If it returns, this holds: `gives self other result`.`",
+      "says": "`gives self other result` holds",
+      "quote": "If it returns, this holds: `gives self other result`.",
+      "fact": "C28"
+     }
+    ]
+   },
+   "195": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D46",
+      "verdict": "supported",
+      "why": "D46 says `List ℕ → Option (A × List ℕ)`",
+      "says": "`Parser` is a function from a byte list to an optional pair of a value and remaining bytes",
+      "quote": "List ℕ → Option (A × List ℕ)",
+      "fact": "D46"
+     }
+    ]
+   },
+   "196": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C2 says `specs.Exits result (specs.all_calls io.log)`",
+      "says": "Upon completion, it guarantees that the input is fully processed or that a failure is correctly reported based on the history of system calls",
+      "quote": "specs.Exits result (specs.all_calls io.log)",
+      "fact": "C2"
+     },
+     {
+      "label": "fails-when",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "D3 says `((status ≡ 1) × HasFailed calls)`",
+      "says": "a failure is correctly reported based on the history of system calls",
+      "quote": "((status ≡ 1) × HasFailed calls)",
+      "fact": "D3"
+     }
+    ]
+   },
+   "197": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F1",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "The clause is written as `ensures { dropped self }`"
+     }
+    ]
+   },
+   "198": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F28",
+      "verdict": "supported",
+      "why": "C35 says `gives self other result`",
+      "says": "`gives self other result` holds",
+      "quote": "gives self other result",
+      "fact": "C35"
+     }
+    ]
+   },
+   "199": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F2",
+      "verdict": "supported",
+      "why": "C2 says `index < length self.now`",
+      "says": "The caller must ensure the index is less than the current length of the vector.",
+      "quote": "index < length self.now",
+      "fact": "C2"
+     }
+    ]
+   },
+   "200": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F23",
+      "verdict": "supported",
+      "why": "C77 says `specs.HasRoom self.old bits`",
+      "says": "The caller must ensure `specs.HasRoom self.old bits` before each call",
+      "quote": "specs.HasRoom self.old bits",
+      "fact": "C77"
+     }
+    ]
+   }
+  }
+ },
+ "flash_lite": {
+  "model": "gemini-3.5-flash-lite",
+  "cost": {
+   "sentences_labelled": 234,
+   "calls": 112,
+   "usd": 0.345021,
+   "usd_per_100": 0.147445
+  },
+  "verdicts": {
+   "2": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D32",
+      "verdict": "supported",
+      "why": "D32 says `abbrev pub bytes_read : Exchange → List ℕ bytes_read call = take (count_of call) (get_or call.received 0 [])`",
+      "says": "bytes_read extracts the bytes a read call returned",
+      "quote": "abbrev pub bytes_read : Exchange → List ℕ bytes_read call = take (count_of call) (get_or call.received 0 [])",
+      "fact": "D32"
+     }
+    ]
+   },
+   "7": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "C2 says `dropped self`",
+      "says": "dropped self holds",
+      "quote": "dropped self",
+      "fact": "C2"
+     }
+    ]
+   },
+   "8": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D5",
+      "verdict": "supported",
+      "why": "D5 says `abbrev pub HasNumbers : Table → (bases extras : List ℕ) → Type 0 HasNumbers t bases extras = Filled (Numbered bases extras (lengths_of t.code) 0) t`",
+      "says": "`HasNumbers` is defined at `examples/zlib/inflate/specs/Entries.antt:126` as `Filled (Numbered bases extras (lengths_of t.code) 0) t`.",
+      "quote": "abbrev pub HasNumbers : Table → (bases extras : List ℕ) → Type 0 HasNumbers t bases extras = Filled (Numbered bases extras (lengths_of t.code) 0) t",
+      "fact": "D5"
+     }
+    ]
+   },
+   "9": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F2",
+      "verdict": "supported",
+      "why": "C4 says `specs.Own specs.Copying io.log`",
+      "says": "the output is a prefix of the input, at most one buffer behind",
+      "quote": "specs.Own specs.Copying io.log",
+      "fact": "C4"
+     },
+     {
+      "label": "guarantees",
+      "subject": "F2",
+      "verdict": "supported",
+      "why": "C4 says `specs.Own specs.Copying io.log`",
+      "says": "with no failed calls",
+      "quote": "specs.Own specs.Copying io.log",
+      "fact": "C4"
+     }
+    ]
+   },
+   "10": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F33",
+      "verdict": "supported",
+      "why": "C109 says `specs.HasRoom main.old most`",
+      "says": "The caller must ensure, before each call named `room`, that `specs.HasRoom main.old most` holds",
+      "quote": "specs.HasRoom main.old most",
+      "fact": "C109"
+     },
+     {
+      "label": "other",
+      "subject": "D19",
+      "verdict": "supported",
+      "why": "D19 says `abbrev pub HasRoom : Table → ℕ → Type 0 HasRoom t bits = Indexed bits t.steps t.totals`",
+      "says": "`HasRoom t bits` is defined at `examples/zlib/inflate/specs/Entries.antt:106` as `Indexed bits t.steps t.totals`",
+      "quote": "abbrev pub HasRoom : Table → ℕ → Type 0 HasRoom t bits = Indexed bits t.steps t.totals",
+      "fact": "D19"
+     }
+    ]
+   },
+   "11": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D15",
+      "verdict": "supported",
+      "why": "D15 says `abbrev pub fraction : (byte : ℕ) → ℝ fraction byte = whole byte / 255`",
+      "says": "`fraction` is defined in `examples/ray_tracer/lemmas/specs/Integers.antt` at line 14 as `fraction byte = whole byte / 255`, taking `byte : ℕ` and giving `ℝ`.",
+      "quote": "abbrev pub fraction : (byte : ℕ) → ℝ fraction byte = whole byte / 255",
+      "fact": "D15"
+     }
+    ]
+   },
+   "12": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D2",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "`in_avx512` is defined at `tests/programs/assembly/floats/specs/Lib.antt:90` as a function from `Width` to `Body`"
+     }
+    ]
+   },
+   "13": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F2",
+      "verdict": "supported",
+      "why": "C6 says `specs.UnlessStopped result io.new λ _. specs.Moves io.old io.new [] [ byte ]`",
+      "says": "Once `bytes::write_byte` returns, the system calls it made must satisfy `specs.UnlessStopped result io.new λ _. specs.Moves io.old io.new [] [ byte ]`.",
+      "quote": "specs.UnlessStopped result io.new λ _. specs.Moves io.old io.new [] [ byte ]",
+      "fact": "C6"
+     }
+    ]
+   },
+   "18": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D48",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "is an alias for Parser"
+     }
+    ]
+   },
+   "19": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C2 says `specs.copy`",
+      "says": "The `for` clause named `x86-64-v3` is `specs.copy`.",
+      "quote": "specs.copy",
+      "fact": "C2"
+     }
+    ]
+   },
+   "21": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "returns",
+      "subject": "F14",
+      "verdict": "supported",
+      "why": "C27 says `specs.rooms_at T-name source count`",
+      "says": "gives back empty raw memory at the source",
+      "quote": "specs.rooms_at T-name source count",
+      "fact": "C27"
+     }
+    ]
+   },
+   "22": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F4",
+      "verdict": "supported",
+      "why": "C5 says `states the whole contract or a limit on what it may do`",
+      "says": "This clause states the whole contract or a limit on what `main` may do",
+      "quote": "states the whole contract or a limit on what it may do",
+      "fact": "C5"
+     }
+    ]
+   },
+   "23": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C1 says `λ run. total (λ _ _. panics_only_if (Lift ⊥)) (λ _ _. ⊤) run (λ _ self result. result ≡ factor self.now)`",
+      "says": "The `spec` clause states the contract for `Scale::get` as `total (λ _ _. panics_only_if (Lift ⊥)) (λ _ _. ⊤) run (λ _ self result. result ≡ factor self.now)`.",
+      "quote": "λ run. total (λ _ _. panics_only_if (Lift ⊥)) (λ _ _. ⊤) run (λ _ self result. result ≡ factor self.now)",
+      "fact": "C1"
+     }
+    ]
+   },
+   "24": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F195",
+      "verdict": "supported",
+      "why": "C1 says `gives self other result`",
+      "says": "If `tools::vector::V::add` returns, the promise `gives self other result` holds",
+      "quote": "gives self other result",
+      "fact": "C1"
+     }
+    ]
+   },
+   "26": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F5",
+      "verdict": "supported",
+      "why": "C17 says `specs.io.Own (specs.io.Writes file bytes.now io.old) io.log`",
+      "says": "After each system call io-write makes, it conforms to a write operation on the given file and bytes",
+      "quote": "specs.io.Own (specs.io.Writes file bytes.now io.old) io.log",
+      "fact": "C17"
+     }
+    ]
+   },
+   "27": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C1 says `result ≡ factor self.now`",
+      "says": "It states that `result` is equal to `factor self.now`, where `self.now` is the value during the call.",
+      "quote": "result ≡ factor self.now",
+      "fact": "C1"
+     }
+    ]
+   },
+   "32": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F5",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "The promise is stated in terms of `self.old` and `result`."
+     }
+    ]
+   },
+   "33": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "C5 says `holds result`",
+      "says": "`holds result` is true",
+      "quote": "holds result",
+      "fact": "C5"
+     }
+    ]
+   },
+   "34": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D51",
+      "verdict": "supported",
+      "why": "D51 says `(n : ℕ) (it : Course) → Follows it (grid old.walkers n) → Follows it (grid new.walkers n)`",
+      "says": "`AllKeep` says that for every `n` of type `ℕ` and every `it` of type `Course`, if `Follows it (grid old.walkers n)` holds, then `Follows it (grid new.walkers n)` holds.",
+      "quote": "(n : ℕ) (it : Course) → Follows it (grid old.walkers n) → Follows it (grid new.walkers n)",
+      "fact": "D51"
+     }
+    ]
+   },
+   "35": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F2",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "`all is_standard` after must equal `all is_standard` before."
+     }
+    ]
+   },
+   "36": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C2 says `machine_code [ vmovdqu ymm0 (at rsi 0), vmovdqu (at rdi 32) ymm0, ret ]`",
+      "says": "The `note` promises a `for` clause named `x86-64-v3`, which is `machine_code [ vmovdqu ymm0 (at rsi 0), vmovdqu (at rdi 32) ymm0, ret ]`.",
+      "quote": "machine_code [ vmovdqu ymm0 (at rsi 0), vmovdqu (at rdi 32) ymm0, ret ]",
+      "fact": "C2"
+     }
+    ]
+   },
+   "37": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F10",
+      "verdict": "supported",
+      "why": "C3 says `CallsEnd this-call shape.old`",
+      "says": "The caller must ensure, before each call, that `CallsEnd this-call shape.old` holds.",
+      "quote": "CallsEnd this-call shape.old",
+      "fact": "C3"
+     }
+    ]
+   },
+   "39": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F156",
+      "verdict": "supported",
+      "why": "C204 says `IsReport self (words walker.now) result`",
+      "says": "`IsReport self (words walker.now) result` holds",
+      "quote": "IsReport self (words walker.now) result",
+      "fact": "C204"
+     },
+     {
+      "label": "other",
+      "subject": "D153",
+      "verdict": "supported",
+      "why": "D153 says `report.thing ≤ length guide.things.now`",
+      "says": "`IsReport` is defined in examples/ray_tracer/fast/specs/Crowds.antt at line 42 as `report.thing` being at most `length guide.things.now`",
+      "quote": "report.thing ≤ length guide.things.now",
+      "fact": "D153"
+     },
+     {
+      "label": "other",
+      "subject": "D153",
+      "verdict": "supported",
+      "why": "D153 says `(it : Course) → Follows it w → report.is_done ≡ true → EndsAt it (canonicalize report.t) report.thing`",
+      "says": "`IsReport` is defined in examples/ray_tracer/fast/specs/Crowds.antt at line 42 as ... and, for every `it` of type `Course` that follows `w`, if `report.is_done` is `true` then `EndsAt it (canonicalize report.t) report.thing`",
+      "quote": "(it : Course) → Follows it w → report.is_done ≡ true → EndsAt it (canonicalize report.t) report.thing",
+      "fact": "D153"
+     },
+     {
+      "label": "other",
+      "subject": "D152",
+      "verdict": "supported",
+      "why": "D152 says `words list i = get_or list i 0`",
+      "says": "`words` is defined in examples/ray_tracer/kernel/specs/Steps.antt at line 24 so that `words list i` is `get_or list i 0`",
+      "quote": "words list i = get_or list i 0",
+      "fact": "D152"
+     }
+    ]
+   },
+   "42": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D136",
+      "verdict": "supported",
+      "why": "D136 says `HasPixels end = IsWorld it.scene.now it.world.now × (end ≤ it.scene.now.width * it.scene.now.height)`",
+      "says": "`HasPixels` is defined as `IsWorld it.scene.now it.world.now × (end ≤ it.scene.now.width * it.scene.now.height)`, with `end` given as `start + count`.",
+      "quote": "HasPixels end = IsWorld it.scene.now it.world.now × (end ≤ it.scene.now.width * it.scene.now.height)",
+      "fact": "D136"
+     }
+    ]
+   },
+   "43": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D6",
+      "verdict": "supported",
+      "why": "D6 says `abbrev pub node : (value : ℕ) (children : List Node) → Node node value children = record { value = value; children = forest children }`",
+      "says": "`node` constructs a node with a value and a list of children.",
+      "quote": "abbrev pub node : (value : ℕ) (children : List Node) → Node node value children = record { value = value; children = forest children }",
+      "fact": "D6"
+     }
+    ]
+   },
+   "45": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F156",
+      "verdict": "supported",
+      "why": "C203 says `IsGuide self`",
+      "says": "The caller must ensure, before each call, that `IsGuide self` holds",
+      "quote": "IsGuide self",
+      "fact": "C203"
+     },
+     {
+      "label": "other",
+      "subject": "D49",
+      "verdict": "supported",
+      "why": "D49 says `IsTree guide.things.now guide.tree.now`",
+      "says": "`IsGuide` is defined in examples/ray_tracer/fast/specs/Crowds.antt at line 28 as `IsTree guide.things.now guide.tree.now`",
+      "quote": "IsTree guide.things.now guide.tree.now",
+      "fact": "D49"
+     },
+     {
+      "label": "other",
+      "subject": "D49",
+      "verdict": "supported",
+      "why": "D49 says `IsSmall guide.things.now guide.tree.now`",
+      "says": "`IsGuide` is defined in examples/ray_tracer/fast/specs/Crowds.antt at line 28 as ... together with `IsSmall guide.things.now guide.tree.now`",
+      "quote": "IsSmall guide.things.now guide.tree.now",
+      "fact": "D49"
+     }
+    ]
+   },
+   "47": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F9",
+      "verdict": "supported",
+      "why": "C14 says `result ≡ specs.sum self.now`",
+      "says": "When `impl-Node-sum` returns, the result equals the sum of the node's values.",
+      "quote": "result ≡ specs.sum self.now",
+      "fact": "C14"
+     }
+    ]
+   },
+   "54": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F14",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "The `.old` values are those before the call and the `.new` values are those after it."
+     }
+    ]
+   },
+   "55": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "C4 says `holds x`",
+      "says": "The caller must make `holds x` true before each call to `keep`.",
+      "quote": "holds x",
+      "fact": "C4"
+     }
+    ]
+   },
+   "56": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D27",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "`joined` concatenates a list of byte lists."
+     }
+    ]
+   },
+   "60": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D4",
+      "verdict": "supported",
+      "why": "D4 says `NoneFailed calls → ReadAll calls × IsRight (bytes_in 0 calls) (bytes_out 1 calls)`",
+      "says": "`Exits` holds when if all calls succeeded then input was read and output was correct",
+      "quote": "NoneFailed calls → ReadAll calls × IsRight (bytes_in 0 calls) (bytes_out 1 calls)",
+      "fact": "D4"
+     },
+     {
+      "label": "other",
+      "subject": "D4",
+      "verdict": "supported",
+      "why": "D4 says `¬ NoneFailed calls → status ≡ 1`",
+      "says": "and if any failed then the exit status is 1",
+      "quote": "¬ NoneFailed calls → status ≡ 1",
+      "fact": "D4"
+     }
+    ]
+   },
+   "62": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "terminates",
+      "subject": "F2",
+      "verdict": "supported",
+      "why": "`Pair::score` has a `total_if` clause",
+      "says": "It ends if `specs.Both self.now λ half. T-Score.score-total_if this-call (record { now = half })` holds"
+     },
+     {
+      "label": "other",
+      "subject": "D1",
+      "verdict": "supported",
+      "why": "D1 says `P pair.0 × P pair.1`",
+      "says": "`Both` is defined at `tests/programs/separate/b/specs/Lib.antt:7` as `P pair.0 × P pair.1`, meaning the predicate `P` holds for both elements of the pair",
+      "quote": "P pair.0 × P pair.1",
+      "fact": "D1"
+     }
+    ]
+   },
+   "63": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D1",
+      "verdict": "supported",
+      "why": "D1 says `(first : List ℕ) × (later : List ℕ) × (bytes ≡ first ++ later)`",
+      "says": "For `instr ∷ rest`, `EncodesAll bytes (instr ∷ rest)` requires `bytes ≡ first ++ later` for some `first` and `later`",
+      "quote": "(first : List ℕ) × (later : List ℕ) × (bytes ≡ first ++ later)",
+      "fact": "D1"
+     },
+     {
+      "label": "other",
+      "subject": "D1",
+      "verdict": "supported",
+      "why": "D1 says `Encodes first instr`",
+      "says": "`Encodes first instr`",
+      "quote": "Encodes first instr",
+      "fact": "D1"
+     },
+     {
+      "label": "other",
+      "subject": "D1",
+      "verdict": "supported",
+      "why": "D1 says `EncodesAll later rest`",
+      "says": "`EncodesAll later rest`",
+      "quote": "EncodesAll later rest",
+      "fact": "D1"
+     }
+    ]
+   },
+   "64": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "may-panic",
+      "subject": "F2",
+      "verdict": "supported",
+      "why": "`Pair::score` may panic (`conditional`)",
+      "says": "If it panics, `specs.Either self.now λ half. T-Score.score-allows this-call (record { now = half }) panic` holds"
+     },
+     {
+      "label": "other",
+      "subject": "D2",
+      "verdict": "supported",
+      "why": "D2 says `P pair.0 ⊎ P pair.1`",
+      "says": "`Either` is defined at `tests/programs/separate/b/specs/Lib.antt:10` as `P pair.0 ⊎ P pair.1`, meaning the predicate `P` holds for one of the two elements of the pair",
+      "quote": "P pair.0 ⊎ P pair.1",
+      "fact": "D2"
+     }
+    ]
+   },
+   "66": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F7",
+      "verdict": "supported",
+      "why": "C11 says `self.new ≡ self.old ++ [ value ]`",
+      "says": "impl-Vec-T-push appends a value to the vector.",
+      "quote": "self.new ≡ self.old ++ [ value ]",
+      "fact": "C11"
+     }
+    ]
+   },
+   "67": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F2",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "`bytes_in 0` after must equal `bytes_in 0` before `++ read`, and `bytes_out 1` after must equal `bytes_out 1` before `++ written`"
+     },
+     {
+      "label": "guarantees",
+      "subject": "F2",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "`byte` is appended to `bytes_out 1`"
+     }
+    ]
+   },
+   "68": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "returns",
+      "subject": "F5",
+      "verdict": "supported",
+      "why": "C16 says `(count : ℕ) → result ≡ Ok count → count ≤ length bytes.now`",
+      "says": "If io-write returns a count, that count does not exceed the bytes to write",
+      "quote": "(count : ℕ) → result ≡ Ok count → count ≤ length bytes.now",
+      "fact": "C16"
+     }
+    ]
+   },
+   "69": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "never-panics",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "`io-read` never panics",
+      "says": "io-read never panics"
+     }
+    ]
+   },
+   "76": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D16",
+      "verdict": "supported",
+      "why": "D16 says `abbrev pub color : Color → Vec color c = vec (whole c.red / 255) (whole c.green / 255) (whole c.blue / 255)`",
+      "says": "`color` is defined at `examples/ray_tracer/optics/specs/Space.antt:55` as a function from `Color` to `Vec`, equal to `vec (whole c.red / 255) (whole c.green / 255) (whole c.blue / 255)`",
+      "quote": "abbrev pub color : Color → Vec color c = vec (whole c.red / 255) (whole c.green / 255) (whole c.blue / 255)",
+      "fact": "D16"
+     }
+    ]
+   },
+   "78": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D38",
+      "verdict": "supported",
+      "why": "D38 says `pub record Canonical (c : Code) : Type 0 where pub code : IsCode (lengths_of c) pub few : length (lengths_of c) ≤ 288 pub measured : Measured c pub first : (l : ℕ) → 1 ≤ l → l ≤ 16 → get_or c.first l 0 ≡ below (lengths_of c) l pub sorted : (v : ℕ) → 1 ≤ get_or (lengths_of c) v 0 → get_or c.sorted (place (lengths_of c) v) 0 ≡ v pub listed : (l k : ℕ) → 1 ≤ l → l ≤ 15 → get_or c.first l 0 ≤ k → k < get_or c.first (l + 1) 0 → Listed c l k`",
+      "says": "`Canonical` is a record defined at `examples/zlib/common/specs/Codes.antt:27`, with fields including `code`, `few`, `measured`, `first`, `sorted` and `listed`.",
+      "quote": "pub record Canonical (c : Code) : Type 0 where pub code : IsCode (lengths_of c) pub few : length (lengths_of c) ≤ 288 pub measured : Measured c pub first : (l : ℕ) → 1 ≤ l → l ≤ 16 → get_or c.first l 0 ≡ below (lengths_of c) l pub sorted : (v : ℕ) → 1 ≤ get_or (lengths_of c) v 0 → get_or c.sorted (place (lengths_of c) v) 0 ≡ v pub listed : (l k : ℕ) → 1 ≤ l → l ≤ 15 → get_or c.first l 0 ≤ k → k < get_or c.first (l + 1) 0 → Listed c l k",
+      "fact": "D38"
+     }
+    ]
+   },
+   "79": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D5",
+      "verdict": "supported",
+      "why": "D5 says `abbrev pub IsEquality : {A : Type 0} → Relation A → Type 0 IsEquality {A} is_clone = (original clone : A) → is_clone original clone → clone ≡ original`",
+      "says": "`IsEquality` is defined as: for every `original` of type `A` and every `clone`, if `is_clone original clone` holds, then `clone ≡ original`.",
+      "quote": "abbrev pub IsEquality : {A : Type 0} → Relation A → Type 0 IsEquality {A} is_clone = (original clone : A) → is_clone original clone → clone ≡ original",
+      "fact": "D5"
+     }
+    ]
+   },
+   "81": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "does-io",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "`main` is unconfined or has a clause about IO",
+      "says": "reads all input from standard input"
+     },
+     {
+      "label": "does-io",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "`main` is unconfined or has a clause about IO",
+      "says": "writes the result to standard output"
+     },
+     {
+      "label": "returns",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C2 says `result ≡ 0`",
+      "says": "exiting with 0 on success",
+      "quote": "result ≡ 0",
+      "fact": "C2"
+     },
+     {
+      "label": "fails-when",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "D4 says `¬ NoneFailed calls → status ≡ 1`",
+      "says": "or 1 if any read or write fails",
+      "quote": "¬ NoneFailed calls → status ≡ 1",
+      "fact": "D4"
+     }
+    ]
+   },
+   "82": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "C2 says `λ run. total_if (λ call _ count. bounds-end call × (0 < count)) (λ call _ count. panics_only_if (bounds-panic call ⊎ (count ≡ 9))) requires run ensures`",
+      "says": "The `spec` of `size_of` is `λ run. total_if (λ call _ count. bounds-end call × (0 < count)) (λ call _ count. panics_only_if (bounds-panic call ⊎ (count ≡ 9))) requires run ensures`.",
+      "quote": "λ run. total_if (λ call _ count. bounds-end call × (0 < count)) (λ call _ count. panics_only_if (bounds-panic call ⊎ (count ≡ 9))) requires run ensures",
+      "fact": "C2"
+     }
+    ]
+   },
+   "83": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F4",
+      "verdict": "supported",
+      "why": "C1 says `dropped self`",
+      "says": "the contract promises that `dropped self` holds",
+      "quote": "dropped self",
+      "fact": "C1"
+     }
+    ]
+   },
+   "84": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C1 says `specs.Own specs.Copying io.log`",
+      "says": "the output is a prefix of the input, at most one buffer behind",
+      "quote": "specs.Own specs.Copying io.log",
+      "fact": "C1"
+     },
+     {
+      "label": "guarantees",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C1 says `specs.Own specs.Copying io.log`",
+      "says": "with no failed calls",
+      "quote": "specs.Own specs.Copying io.log",
+      "fact": "C1"
+     }
+    ]
+   },
+   "85": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F1",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "if it returns, dropped self holds"
+     }
+    ]
+   },
+   "86": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "C6 says `0 < length buffer.old`",
+      "says": "the buffer is non-empty",
+      "quote": "0 < length buffer.old",
+      "fact": "C6"
+     }
+    ]
+   },
+   "87": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F4",
+      "verdict": "supported",
+      "why": "C5 says `λ run. limited_to (λ _. all_but runs_out_of_heap) this-clauses run`",
+      "says": "The `spec` clause of `main` is `λ run. limited_to (λ _. all_but runs_out_of_heap) this-clauses run`",
+      "quote": "λ run. limited_to (λ _. all_but runs_out_of_heap) this-clauses run",
+      "fact": "C5"
+     }
+    ]
+   },
+   "88": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F9",
+      "verdict": "supported",
+      "why": "C18 says `a ≢ b`",
+      "says": "The caller must ensure `a ≢ b` before each call to `equal_bytes`.",
+      "quote": "a ≢ b",
+      "fact": "C18"
+     }
+    ]
+   },
+   "89": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D1",
+      "verdict": "supported",
+      "why": "D1 says `abbrev pub IsAt : {A : Type 0} → List A → (index : ℕ) → A → Type 0 IsAt list index x = get_elem? list index ≡ some x`",
+      "says": "`IsAt` holds when the element at a given index in a list equals a value.",
+      "quote": "abbrev pub IsAt : {A : Type 0} → List A → (index : ℕ) → A → Type 0 IsAt list index x = get_elem? list index ≡ some x",
+      "fact": "D1"
+     }
+    ]
+   },
+   "90": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "returns",
+      "subject": "D44",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "returns the result only if no input remains"
+     }
+    ]
+   },
+   "92": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F1",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "After each call, output lags input by at most one buffer."
+     }
+    ]
+   },
+   "93": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "never-panics",
+      "subject": "F5",
+      "verdict": "supported",
+      "why": "`io-write` never panics",
+      "says": "io-write never panics"
+     }
+    ]
+   },
+   "94": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "returns",
+      "subject": "F1",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "It exits with status 0 if input ends normally"
+     },
+     {
+      "label": "returns",
+      "subject": "F1",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "or status 1 if a read fails."
+     }
+    ]
+   },
+   "96": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D1",
+      "verdict": "supported",
+      "why": "D1 says `abbrev pub Receives : (before : ℕ) → Option T → (after : ℕ) → Type 0`",
+      "says": "`Receives` is a public abbreviation defined in `tests/programs/keyed/channel/specs/Lib.antt` at line 17.",
+      "quote": "abbrev pub Receives : (before : ℕ) → Option T → (after : ℕ) → Type 0",
+      "fact": "D1"
+     }
+    ]
+   },
+   "97": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D9",
+      "verdict": "supported",
+      "why": "D9 says `foldl (λ ended it. cond (is_transfer \"read\" 0 it) (gave_zero it) ended) false calls ≡ true`",
+      "says": "`ReadAll` holds when some read call returned 0 bytes",
+      "quote": "foldl (λ ended it. cond (is_transfer \"read\" 0 it) (gave_zero it) ended) false calls ≡ true",
+      "fact": "D9"
+     }
+    ]
+   },
+   "101": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "C13 says `specs.IsEquality T-Clone.is_clone`",
+      "says": "The caller must ensure, before each call named `clones_equal`, that `specs.IsEquality T-Clone.is_clone` holds.",
+      "quote": "specs.IsEquality T-Clone.is_clone",
+      "fact": "C13"
+     },
+     {
+      "label": "calls",
+      "subject": "F3",
+      "verdict": "not-established",
+      "why": "`clones_equal` is a name in the cited contract, not something that `shift` calls or does",
+      "says": "each call named `clones_equal`",
+      "callee": "clones_equal"
+     }
+    ]
+   },
+   "103": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F195",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "The promise applies only in the case where the call returns"
+     }
+    ]
+   },
+   "107": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D50",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "parses deflate blocks from a bit stream"
+     }
+    ]
+   },
+   "109": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F143",
+      "verdict": "supported",
+      "why": "C179 says `HasPixels self (start + count)`",
+      "says": "The caller must ensure `HasPixels self (start + count)` before each call.",
+      "quote": "HasPixels self (start + count)",
+      "fact": "C179"
+     }
+    ]
+   },
+   "110": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D138",
+      "verdict": "supported",
+      "why": "D138 says `abbrev pub band : (start count : ℕ) → May (List Color) band start count = each count λ i. pixel ε it.scene.now net.throws (start + i)`",
+      "says": "`band` is defined as `each count λ i. pixel ε it.scene.now net.throws (start + i)`, with type `May (List Color)`.",
+      "quote": "abbrev pub band : (start count : ℕ) → May (List Color) band start count = each count λ i. pixel ε it.scene.now net.throws (start + i)",
+      "fact": "D138"
+     }
+    ]
+   },
+   "111": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F2",
+      "verdict": "supported",
+      "why": "C2 says `index < length self.now`",
+      "says": "Before calling `impl-Vec-T-at`, the caller must prove the index is less than the vector's current length.",
+      "quote": "index < length self.now",
+      "fact": "C2"
+     }
+    ]
+   },
+   "112": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "D1",
+      "verdict": "supported",
+      "why": "D1 says `Receives before none after = after ≡ before`",
+      "says": "For `none`, `Receives` requires that `after` equals `before`.",
+      "quote": "Receives before none after = after ≡ before",
+      "fact": "D1"
+     }
+    ]
+   },
+   "117": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "C4 says `index < length self.old`",
+      "says": "Before calling `impl-Vec-T-at_mut`, the caller must prove the index is less than the vector's length before the call.",
+      "quote": "index < length self.old",
+      "fact": "C4"
+     }
+    ]
+   },
+   "118": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C2 says `λ run. limited_to (λ _ _. no_effects) this-clauses run`",
+      "says": "It is a limit on what half may do, given as limited_to (λ _ _. no_effects) applied to this-clauses run",
+      "quote": "λ run. limited_to (λ _ _. no_effects) this-clauses run",
+      "fact": "C2"
+     }
+    ]
+   },
+   "119": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F43",
+      "verdict": "supported",
+      "why": "C63 says `TestedBall self.now row lane packets rays.old rays.new`",
+      "says": "If `cast::Walk::test_ball` returns, then `TestedBall self.now row lane packets rays.old rays.new` holds",
+      "quote": "TestedBall self.now row lane packets rays.old rays.new",
+      "fact": "C63"
+     },
+     {
+      "label": "other",
+      "subject": "D47",
+      "verdict": "supported",
+      "why": "D47 says `abbrev pub TestedBall : (lane : ℕ) (packets : Set) (old new : List Rays) → Type 1 TestedBall lane = Does λ _ _. IsBall lane`",
+      "says": "`TestedBall` is an abbreviation defined at `examples/ray_tracer/fast/specs/Walks.antt:143`, and for a given `lane` it is `Does λ _ _. IsBall lane`",
+      "quote": "abbrev pub TestedBall : (lane : ℕ) (packets : Set) (old new : List Rays) → Type 1 TestedBall lane = Does λ _ _. IsBall lane",
+      "fact": "D47"
+     }
+    ]
+   },
+   "120": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D25",
+      "verdict": "supported",
+      "why": "D25 says `pub record IsTree (things : List Thing) (tree : Tree) : Type 1 where pub sound : IsSound things tree pub root : (tree.root % 8 ≡ 0) × (tree.root / 8 < length tree.boxes) pub complete : (n : ℕ) (thing : Thing) → get_elem? things n ≡ some thing → IsAround thing.shape none ⊎ Holds tree thing.shape tree.root`",
+      "says": "`IsTree` is a record over `things` and `tree`, defined at `examples/ray_tracer/fast/specs/Trees.antt:113`",
+      "quote": "pub record IsTree (things : List Thing) (tree : Tree) : Type 1 where pub sound : IsSound things tree pub root : (tree.root % 8 ≡ 0) × (tree.root / 8 < length tree.boxes) pub complete : (n : ℕ) (thing : Thing) → get_elem? things n ≡ some thing → IsAround thing.shape none ⊎ Holds tree thing.shape tree.root",
+      "fact": "D25"
+     }
+    ]
+   },
+   "121": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F143",
+      "verdict": "supported",
+      "why": "C180 says `result ∈ band self start count`",
+      "says": "If it returns, `result ∈ band self start count` holds.",
+      "quote": "result ∈ band self start count",
+      "fact": "C180"
+     }
+    ]
+   },
+   "122": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F28",
+      "verdict": "supported",
+      "why": "C35 says `gives self other result`",
+      "says": "the contract holds `gives self other result`",
+      "quote": "gives self other result",
+      "fact": "C35"
+     }
+    ]
+   },
+   "125": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F1",
+      "verdict": "not-established",
+      "why": "the cited clauses are promises, not needs",
+      "says": "If `Baton::drop` returns, the contract requires that `dropped self` holds.",
+      "quote": "dropped self",
+      "fact": "C1"
+     }
+    ]
+   },
+   "126": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F5",
+      "verdict": "supported",
+      "why": "C15 says `0 < length bytes.now`",
+      "says": "Before io-write is called, the caller must prove the bytes to write are non-empty",
+      "quote": "0 < length bytes.now",
+      "fact": "C15"
+     }
+    ]
+   },
+   "127": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C1 says `result ≡ 33`",
+      "says": "When `main` returns, the result equals 33.",
+      "quote": "result ≡ 33",
+      "fact": "C1"
+     }
+    ]
+   },
+   "128": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C2 says `vmovdqu ymm0 (at rsi 0), vmovdqu (at rdi 32) ymm0, ret`",
+      "says": "The listed instructions are `vmovdqu ymm0 (at rsi 0)`, then `vmovdqu (at rdi 32) ymm0`, then `ret`, in that order.",
+      "quote": "vmovdqu ymm0 (at rsi 0), vmovdqu (at rdi 32) ymm0, ret",
+      "fact": "C2"
+     }
+    ]
+   },
+   "129": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D11",
+      "verdict": "supported",
+      "why": "D11 says `pub data Forest : Type 0 where empty : Forest first : (value : ℕ) (children rest : Forest) → Forest`",
+      "says": "A `Forest` is either empty or contains a value, its children, and the rest of the forest.",
+      "quote": "pub data Forest : Type 0 where empty : Forest first : (value : ℕ) (children rest : Forest) → Forest",
+      "fact": "D11"
+     }
+    ]
+   },
+   "131": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "C2 says `λ call _ count. bounds-end call × (0 < count)`",
+      "says": "Its first argument is `λ call _ count. bounds-end call × (0 < count)`",
+      "quote": "λ call _ count. bounds-end call × (0 < count)",
+      "fact": "C2"
+     },
+     {
+      "label": "other",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "C2 says `λ call _ count. panics_only_if (bounds-panic call ⊎ (count ≡ 9))`",
+      "says": "its second is `λ call _ count. panics_only_if (bounds-panic call ⊎ (count ≡ 9))`",
+      "quote": "λ call _ count. panics_only_if (bounds-panic call ⊎ (count ≡ 9))",
+      "fact": "C2"
+     }
+    ]
+   },
+   "133": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "C7 says `W-Write.Allows ((W-Write.written writer.old).bytes ++ specs.greetings)`",
+      "says": "The caller must ensure, before each call named `twice`, that `W-Write.Allows ((W-Write.written writer.old).bytes ++ specs.greetings)` holds.",
+      "quote": "W-Write.Allows ((W-Write.written writer.old).bytes ++ specs.greetings)",
+      "fact": "C7"
+     }
+    ]
+   },
+   "134": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F44",
+      "verdict": "supported",
+      "why": "C54 says `next_gives self.old result self.new`",
+      "says": "If `set::Set::next` returns, then `next_gives self.old result self.new` holds",
+      "quote": "next_gives self.old result self.new",
+      "fact": "C54"
+     }
+    ]
+   },
+   "135": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "D1",
+      "verdict": "supported",
+      "why": "D1 says `Receives before (some message) after = allows before message × (after ≡ before + 1)`",
+      "says": "For `some message`, `Receives` requires `allows before message`",
+      "quote": "Receives before (some message) after = allows before message × (after ≡ before + 1)",
+      "fact": "D1"
+     },
+     {
+      "label": "requires",
+      "subject": "D1",
+      "verdict": "supported",
+      "why": "D1 says `Receives before (some message) after = allows before message × (after ≡ before + 1)`",
+      "says": "For `some message`, `Receives` requires that `after` equals `before + 1`.",
+      "quote": "Receives before (some message) after = allows before message × (after ≡ before + 1)",
+      "fact": "D1"
+     }
+    ]
+   },
+   "136": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F46",
+      "verdict": "supported",
+      "why": "C64 says `IsTree guide.things.now guide.tree.now`",
+      "says": "The caller must ensure, before each call, that `IsTree guide.things.now guide.tree.now` holds",
+      "quote": "IsTree guide.things.now guide.tree.now",
+      "fact": "C64"
+     }
+    ]
+   },
+   "137": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D6",
+      "verdict": "supported",
+      "why": "D6 says `all (λ it. ltb it 256) numbers ≡ true`",
+      "says": "`AreBytes` holds when every number in the list is below 256",
+      "quote": "all (λ it. ltb it 256) numbers ≡ true",
+      "fact": "D6"
+     }
+    ]
+   },
+   "138": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F14",
+      "verdict": "supported",
+      "why": "C5 says `index_mut_gives self.old index result.old result.new self.new`",
+      "says": "If `Pointer::index_mut` returns, then `index_mut_gives self.old index result.old result.new self.new` holds.",
+      "quote": "index_mut_gives self.old index result.old result.new self.new",
+      "fact": "C5"
+     }
+    ]
+   },
+   "141": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F44",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "`self.old` and `self.new` are the values before and after the call"
+     },
+     {
+      "label": "other",
+      "subject": "F44",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "`result` is the return value"
+     }
+    ]
+   },
+   "142": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D3",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "In `UnlessStopped`, if `result` is `none`, the calls must satisfy `IsStopped`"
+     },
+     {
+      "label": "other",
+      "subject": "D3",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "if `result` is `some it`, `Holds it` must hold"
+     }
+    ]
+   },
+   "144": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F23",
+      "verdict": "supported",
+      "why": "C79 says `specs.HasNumbers self.new numbers.bases.now numbers.extras.now`",
+      "says": "If it returns, `specs.HasNumbers self.new numbers.bases.now numbers.extras.now` holds, named `filled`.",
+      "quote": "specs.HasNumbers self.new numbers.bases.now numbers.extras.now",
+      "fact": "C79"
+     }
+    ]
+   },
+   "145": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D1",
+      "verdict": "supported",
+      "why": "D1 says `examples/exprc/specs/Assembler.antt:85`",
+      "says": "The `EncodesAll` definition is at `examples/exprc/specs/Assembler.antt:85`.",
+      "quote": "examples/exprc/specs/Assembler.antt:85",
+      "fact": "D1"
+     }
+    ]
+   },
+   "146": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C2 says `specs.copy`",
+      "says": "The `same` promise has a `for` clause named `x86-64-v3` whose value is `specs.copy`.",
+      "quote": "specs.copy",
+      "fact": "C2"
+     }
+    ]
+   },
+   "147": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D1",
+      "verdict": "supported",
+      "why": "D1 says `abbrev pub copy : Body copy = record { code = [ mov rax (reg rdi), ret ]; Claims = Unit }`",
+      "says": "`copy` is defined in `tests/programs/allowing/machine_code/specs/Lib.antt` at line 9 as a record with `code = [ mov rax (reg rdi), ret ]` and `Claims = Unit`.",
+      "quote": "abbrev pub copy : Body copy = record { code = [ mov rax (reg rdi), ret ]; Claims = Unit }",
+      "fact": "D1"
+     }
+    ]
+   },
+   "148": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "terminates",
+      "subject": "F11",
+      "verdict": "supported",
+      "why": "`impl-Drop-for-Vec-T-drop` has a `total_if` clause",
+      "says": "`impl-Drop-for-Vec-T-drop` ends if dropping each element ends."
+     }
+    ]
+   },
+   "150": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D1",
+      "verdict": "supported",
+      "why": "D1 says `EncodesAll bytes [] = bytes ≡ []`",
+      "says": "For an empty list, `EncodesAll bytes []` means `bytes ≡ []`.",
+      "quote": "EncodesAll bytes [] = bytes ≡ []",
+      "fact": "D1"
+     }
+    ]
+   },
+   "151": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F2",
+      "verdict": "supported",
+      "why": "C2 says `specs.TakesPath arguments.old result arguments.new`",
+      "says": "If `next_path` returns, `specs.TakesPath arguments.old result arguments.new` holds",
+      "quote": "specs.TakesPath arguments.old result arguments.new",
+      "fact": "C2"
+     },
+     {
+      "label": "other",
+      "subject": "D2",
+      "verdict": "supported",
+      "why": "D2 says `abbrev pub TakesPath : (old : List (List ℕ)) → Option (List ℕ) → (new : List (List ℕ)) → Type 0 TakesPath old (Some path) new = (old ≡ path ∷ new) × IsPath path TakesPath _ None _ = Unit {0}`",
+      "says": "`TakesPath` is defined at `tests/programs/cp/named/specs/Lib.antt:38`: for `Some path` it requires `old ≡ path ∷ new` and `IsPath path`, and for `None` it is `Unit`",
+      "quote": "abbrev pub TakesPath : (old : List (List ℕ)) → Option (List ℕ) → (new : List (List ℕ)) → Type 0 TakesPath old (Some path) new = (old ≡ path ∷ new) × IsPath path TakesPath _ None _ = Unit {0}",
+      "fact": "D2"
+     }
+    ]
+   },
+   "153": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "returns",
+      "subject": "F4",
+      "verdict": "supported",
+      "why": "C7 says `result ≡ length self.now`",
+      "says": "impl-Vec-T-len returns the vector's current length.",
+      "quote": "result ≡ length self.now",
+      "fact": "C7"
+     }
+    ]
+   },
+   "154": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F9",
+      "verdict": "supported",
+      "why": "C12 says `result ≈ fraction byte`",
+      "says": "If `numbers::fraction` returns, `result ≈ fraction byte` holds.",
+      "quote": "result ≈ fraction byte",
+      "fact": "C12"
+     }
+    ]
+   },
+   "156": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C2 says `λ run. limited_to (λ _ _. no_effects) this-clauses run`",
+      "says": "The spec clause of half is λ run. limited_to (λ _ _. no_effects) this-clauses run",
+      "quote": "λ run. limited_to (λ _ _. no_effects) this-clauses run",
+      "fact": "C2"
+     }
+    ]
+   },
+   "157": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F23",
+      "verdict": "supported",
+      "why": "C76 says `specs.Canonical self.old.code`",
+      "says": "The caller must ensure `specs.Canonical self.old.code` before each call, named `canonical`.",
+      "quote": "specs.Canonical self.old.code",
+      "fact": "C76"
+     }
+    ]
+   },
+   "158": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F48",
+      "verdict": "supported",
+      "why": "C69 says `AllKeep guide self.old self.new`",
+      "says": "If it returns, `AllKeep guide self.old self.new` holds.",
+      "quote": "AllKeep guide self.old self.new",
+      "fact": "C69"
+     }
+    ]
+   },
+   "160": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F5",
+      "verdict": "supported",
+      "why": "C5 says `K-Stream.allows self.old result`",
+      "says": "If `Receiver::receive` returns, `K-Stream.allows self.old result` holds.",
+      "quote": "K-Stream.allows self.old result",
+      "fact": "C5"
+     }
+    ]
+   },
+   "161": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D3",
+      "verdict": "supported",
+      "why": "D3 says `abbrev pub greetings : List ℕ greetings = greeting ++ greeting`",
+      "says": "`specs.greetings` is defined as `greeting ++ greeting` in `tests/programs/writers/specs/Bytes.antt` at line 50.",
+      "quote": "abbrev pub greetings : List ℕ greetings = greeting ++ greeting",
+      "fact": "D3"
+     }
+    ]
+   },
+   "162": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F30",
+      "verdict": "supported",
+      "why": "C92 says `specs.Canonical code.now`",
+      "says": "The caller must ensure, before each call, that `specs.Canonical code.now` holds",
+      "quote": "specs.Canonical code.now",
+      "fact": "C92"
+     },
+     {
+      "label": "other",
+      "subject": "D38",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "`Canonical` is a record over a code `c`, defined at `examples/zlib/common/specs/Codes.antt:27`"
+     }
+    ]
+   },
+   "166": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "succeeds-when",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "C8 says `Exits (λ read wrote. (result ≡ 0) × (read ≡ bytes_in 0 io.old) × (wrote ≡ output.now)) io.new result`",
+      "says": "Once write_output returns, if all calls succeeded it read nothing and wrote exactly the output buffer and exited with 0",
+      "quote": "Exits (λ read wrote. (result ≡ 0) × (read ≡ bytes_in 0 io.old) × (wrote ≡ output.now)) io.new result",
+      "fact": "C8"
+     },
+     {
+      "label": "returns",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "C8 says `Exits (λ read wrote. (result ≡ 0) × (read ≡ bytes_in 0 io.old) × (wrote ≡ output.now)) io.new result`",
+      "says": "Once write_output returns, if all calls succeeded it read nothing and wrote exactly the output buffer and exited with 0",
+      "quote": "Exits (λ read wrote. (result ≡ 0) × (read ≡ bytes_in 0 io.old) × (wrote ≡ output.now)) io.new result",
+      "fact": "C8"
+     },
+     {
+      "label": "returns",
+      "subject": "F3",
+      "verdict": "supported",
+      "why": "C8 says `Exits (λ read wrote. (result ≡ 0) × (read ≡ bytes_in 0 io.old) × (wrote ≡ output.now)) io.new result`",
+      "says": "otherwise it exited with 1.",
+      "quote": "Exits (λ read wrote. (result ≡ 0) × (read ≡ bytes_in 0 io.old) × (wrote ≡ output.now)) io.new result",
+      "fact": "C8"
+     }
+    ]
+   },
+   "167": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D4",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "The `Moves io.old io.new [] [ byte ]` part means `read` is `[]` and `written` is `[ byte ]`."
+     }
+    ]
+   },
+   "172": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D19",
+      "verdict": "supported",
+      "why": "D19 says `abbrev pub HasRoom : Table → ℕ → Type 0 HasRoom t bits = Indexed bits t.steps t.totals`",
+      "says": "`HasRoom` is defined at `examples/zlib/inflate/specs/Entries.antt:106` as `Indexed bits t.steps t.totals`.",
+      "quote": "abbrev pub HasRoom : Table → ℕ → Type 0 HasRoom t bits = Indexed bits t.steps t.totals",
+      "fact": "D19"
+     }
+    ]
+   },
+   "174": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F94",
+      "verdict": "supported",
+      "why": "C14 says `pre self.now arguments`",
+      "says": "The caller must ensure `pre self.now arguments` holds before each call",
+      "quote": "pre self.now arguments",
+      "fact": "C14"
+     }
+    ]
+   },
+   "175": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "returns",
+      "subject": "F10",
+      "verdict": "supported",
+      "why": "C13 says `result ≋ color c`",
+      "says": "its `result` is `≋` to `color c`",
+      "quote": "result ≋ color c",
+      "fact": "C13"
+     }
+    ]
+   },
+   "176": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F33",
+      "verdict": "supported",
+      "why": "C111 says `specs.HasEntries main.new (specs.lengths_of back.now)`",
+      "says": "If it returns, `specs.HasEntries main.new (specs.lengths_of back.now)` holds, named `filled`",
+      "quote": "specs.HasEntries main.new (specs.lengths_of back.now)",
+      "fact": "C111"
+     },
+     {
+      "label": "other",
+      "subject": "D21",
+      "verdict": "supported",
+      "why": "D21 says `abbrev pub HasEntries : Table → (ds : List ℕ) → Type 0 HasEntries t ds = Filled (Entry (lengths_of t.code) ds) t`",
+      "says": "`HasEntries t ds` is defined at `examples/zlib/inflate/specs/Entries.antt:129` as `Filled (Entry (lengths_of t.code) ds) t`",
+      "quote": "abbrev pub HasEntries : Table → (ds : List ℕ) → Type 0 HasEntries t ds = Filled (Entry (lengths_of t.code) ds) t",
+      "fact": "D21"
+     },
+     {
+      "label": "other",
+      "subject": "D6",
+      "verdict": "supported",
+      "why": "D6 says `abbrev pub lengths_of : Code → List ℕ lengths_of c = take c.symbols c.lengths`",
+      "says": "`lengths_of c` at `examples/zlib/common/specs/Codes.antt:15` as `take c.symbols c.lengths`",
+      "quote": "abbrev pub lengths_of : Code → List ℕ lengths_of c = take c.symbols c.lengths",
+      "fact": "D6"
+     }
+    ]
+   },
+   "178": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C1 says `is_clone self.now result`",
+      "says": "promises `is_clone self.now result` when it returns",
+      "quote": "is_clone self.now result",
+      "fact": "C1"
+     },
+     {
+      "label": "guarantees",
+      "subject": "F1",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "`result` is a clone of `self.now`"
+     }
+    ]
+   },
+   "179": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "calls",
+      "subject": "F5",
+      "verdict": "not-established",
+      "why": "`write` is a name in the cited contract, not something that `io-write` calls or does",
+      "says": "io-write may only call write on the given file",
+      "callee": "write"
+     }
+    ]
+   },
+   "180": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D62",
+      "verdict": "supported",
+      "why": "D62 says `little_endian zero v = [] little_endian (suc n) v = v % 256 ∷ little_endian n (v / 256)`",
+      "says": "`little_endian` encodes a number as little-endian bytes.",
+      "quote": "little_endian zero v = [] little_endian (suc n) v = v % 256 ∷ little_endian n (v / 256)",
+      "fact": "D62"
+     }
+    ]
+   },
+   "181": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D49",
+      "verdict": "supported",
+      "why": "D49 says `IsTree guide.things.now guide.tree.now × IsSmall guide.things.now guide.tree.now`",
+      "says": "`IsGuide` is defined as `IsTree guide.things.now guide.tree.now` and `IsSmall guide.things.now guide.tree.now` together.",
+      "quote": "IsTree guide.things.now guide.tree.now × IsSmall guide.things.now guide.tree.now",
+      "fact": "D49"
+     }
+    ]
+   },
+   "183": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F48",
+      "verdict": "supported",
+      "why": "C68 says `IsGuide guide`",
+      "says": "The caller must ensure `IsGuide guide` before each call.",
+      "quote": "IsGuide guide",
+      "fact": "C68"
+     }
+    ]
+   },
+   "184": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F4",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "The `for` clause is named `x86-64-v4+vbmi2+vnni+vpopcntdq`"
+     },
+     {
+      "label": "does-io",
+      "subject": "F4",
+      "verdict": "not-established",
+      "why": "`specs.in_avx512 width64` is a name in the cited contract, not something that `f64_in_avx512` calls or does",
+      "says": "reads `specs.in_avx512 width64`"
+     }
+    ]
+   },
+   "185": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F57",
+      "verdict": "supported",
+      "why": "C28 says `gives self other result`",
+      "says": "the contract `gives self other result` holds",
+      "quote": "gives self other result",
+      "fact": "C28"
+     }
+    ]
+   },
+   "186": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F94",
+      "verdict": "supported",
+      "why": "C15 says `post self.now arguments result`",
+      "says": "`post self.now arguments result` holds",
+      "quote": "post self.now arguments result",
+      "fact": "C15"
+     }
+    ]
+   },
+   "187": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F9",
+      "verdict": "supported",
+      "why": "C18 says `result ≡ specs.env.arguments this-call.ends`",
+      "says": "the result equals the program's command-line arguments",
+      "quote": "result ≡ specs.env.arguments this-call.ends",
+      "fact": "C18"
+     }
+    ]
+   },
+   "189": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F4",
+      "verdict": "supported",
+      "why": "C4 says `specs.Receives K-Stream.allows self.old result self.new`",
+      "says": "If it returns, `specs.Receives K-Stream.allows self.old result self.new` holds.",
+      "quote": "specs.Receives K-Stream.allows self.old result self.new",
+      "fact": "C4"
+     }
+    ]
+   },
+   "190": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "guarantees",
+      "subject": "F1",
+      "verdict": "supported",
+      "why": "C1 says `model.EncodesAll result instrs.now`",
+      "says": "If `assembler::assemble` returns, `model.EncodesAll result instrs.now` holds.",
+      "quote": "model.EncodesAll result instrs.now",
+      "fact": "C1"
+     }
+    ]
+   },
+   "193": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D1",
+      "verdict": "supported",
+      "why": "D1 says `abbrev pub copy : Body copy = record { code = mov rax (reg rdi) ∷ ret ∷ []; Claims = Unit {0} }`",
+      "says": "`copy` is defined in `tests/programs/levels/assembly/specs/Lib.antt` at line 8 as a record with `code = mov rax (reg rdi) ∷ ret ∷ []` and `Claims = Unit {0}`.",
+      "quote": "abbrev pub copy : Body copy = record { code = mov rax (reg rdi) ∷ ret ∷ []; Claims = Unit {0} }",
+      "fact": "D1"
+     }
+    ]
+   },
+   "195": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "D46",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "is a function from a byte list to an optional pair of a value and remaining bytes"
+     }
+    ]
+   },
+   "197": {
+    "verdict": "not-established",
+    "claims": [
+     {
+      "label": "other",
+      "subject": "F1",
+      "verdict": "not-established",
+      "why": "no fact was found that says it",
+      "says": "The clause is written as `ensures { dropped self }`."
+     }
+    ]
+   },
+   "200": {
+    "verdict": "supported",
+    "claims": [
+     {
+      "label": "requires",
+      "subject": "F23",
+      "verdict": "supported",
+      "why": "C77 says `specs.HasRoom self.old bits`",
+      "says": "The caller must ensure `specs.HasRoom self.old bits` before each call, named `room`.",
+      "quote": "specs.HasRoom self.old bits",
+      "fact": "C77"
+     }
+    ]
+   }
+  }
+ }
+}

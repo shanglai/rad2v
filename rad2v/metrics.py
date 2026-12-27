@@ -112,6 +112,10 @@ def compute(extraction):
     Metrics(extraction).run()
 
 
+# How many `use` lines in a row a called name is followed through.
+MOST_REEXPORTS = 4
+
+
 class Metrics:
     def __init__(self, extraction):
         self.extraction, self.facts = extraction, extraction.facts
@@ -350,12 +354,46 @@ class Metrics:
                 if path.pop(0) == "super":
                     at = at[:-1]
             path = at + path
+        return self.path_in(crate, path, MOST_REEXPORTS)
+
+    def path_in(self, crate, path, left):
+        """The function that `path` names, seen from `crate`'s root; a `use` that brings the name into a
+        module (a re-export, such as `pub use zlib::decode;`) is followed, at most `left` times."""
         found = self.paths.get((crate, "-".join(path)))
         if found:
             return found
-        for below in self.below[crate][1:]:
+        if left and len(path) > 0:
+            found = self.reexported(crate, path, left)
+            if found:
+                return found
+        # The project's own crates before the library, and an alias's default before its other choices.
+        others = self.extraction.not_default()
+        for below in sorted(self.below[crate][1:], key=lambda it: (it in self.library, it in others)):
             if path and path[0] == self.crates[below]["name"]:
-                return self.paths.get((below, "-".join(path[1:])))
+                found = self.paths.get((below, "-".join(path[1:])))
+                return found or (self.reexported(below, path[1:], left) if left and path[1:] else None)
+        return None
+
+    def reexported(self, crate, path, left):
+        """`path` through the `use` lines of the module of `crate` that it names first."""
+        for size in range(len(path)):
+            module, rest = path[:size], path[size:]
+            uses = self.extraction.uses.get((crate, tuple(module)), {})
+            targets = [list(uses[rest[0]]) + rest[1:]] if rest[0] in uses else []
+            targets += [list(it) + rest for local, it in sorted(uses.items()) if local.startswith("*::")]
+            for target in targets:
+                if target[0] in ("crate", "self", "super"):
+                    at = [] if target[0] == "crate" else list(module)
+                    while target and target[0] in ("crate", "self", "super"):
+                        if target.pop(0) == "super":
+                            at = at[:-1]
+                    tries = [at + target]
+                else:
+                    tries = [module + target] * bool(module) + [target]
+                for one in tries:
+                    found = one != path and self.path_in(crate, one, left - 1)
+                    if found:
+                        return found
         return None
 
     def associated(self, crates, subject, name):

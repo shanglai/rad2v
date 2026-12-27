@@ -110,7 +110,7 @@ def _fact(f, text, by_item):
     subject = f.get("subject")
     if isinstance(subject, str):
         row["subject"] = by_item.get(subject, subject)
-    for key in ("clause_kind", "name", "grain", "value"):
+    for key in ("clause_kind", "clause_name", "name", "grain", "value"):
         if isinstance(f.get(key), str) and f[key]:
             row[key] = f[key]
     return row
@@ -297,11 +297,40 @@ def compare(ctx, sentence, cited, claim):
     if kind in AXIS and function is None:
         # "The property holds" about a definition is no claim about a run.
         return NOT_ESTABLISHED, f"{subject} is a definition; no axis is about it"
+    named = contract_name(ctx, cited, claim)
+    if named:
+        return NOT_ESTABLISHED, f"`{named}` is a name in the cited contract, not something that `{function['name'] if function else subject}` calls or does"
     if kind in AXIS:
         return _axis(function, subject, kind, claim["conditional"], cited, facts)
     if kind == "calls":
         return _calls(function, claim)
     return _quoted(ctx, sentence, cited, claim, function)
+
+
+# Words that make a claim about IO, whatever name stands beside them.
+IO_WORDS = re.compile(r"\b(?:inputs?|outputs?|files?|stdin|stdout|stderr|system calls?|syscalls?|io|i/o|prints?|network|sockets?|console|bytes?)\b", re.I)
+
+
+def contract_name(ctx, cited, claim):
+    """The name that a claim of a call or of IO takes for one, when it is only a name of the contract: a clause's own
+    name (`for` clause `x86-64-v3`, the call site `twice`) or a definition's (`specs.copy`). "Uses `specs.copy`" in a
+    sentence about a clause says what the clause names, not what the function's body calls; None when it isn't so."""
+    if claim["label"] not in ("calls", "does-io"):
+        return None
+    clauses = [ctx["facts"][it] for it in cited if it in ctx["facts"] and ctx["facts"][it]["kind"] == "contract"]
+    names, labels = set(), set()
+    for f in clauses:
+        names |= set(re.findall(r"[^\W\d][\w?']*(?:\.[^\W\d][\w?']*)*", f.get("original") or ""))
+        labels |= {f.get("clause_kind")} | set(re.findall(r"named `([^`]+)`", f["text"])) | ({f["clause_name"]} if f.get("clause_name") else set())
+    if claim["label"] == "calls":
+        wanted = claim.get("callee", "").strip("` ")
+        return wanted if wanted and (wanted in names or wanted in labels) else None
+    said = claim.get("says") or ""
+    quoted = re.findall(r"`([^`]+)`", said)
+    if not quoted or IO_WORDS.search(re.sub(r"`[^`]*`", " ", said)):
+        return None
+    heads = [re.split(r"[\s(]", it.strip())[0] for it in quoted]
+    return quoted[0] if all(it in names or whole in labels for it, whole in zip(heads, quoted)) else None
 
 
 def _axis(function, subject, kind, conditional, cited, facts):
@@ -447,8 +476,8 @@ def labeller_for(writer, asked, environment):
 def check_sections(data, sections, cache, budget, environment, clients=None):
     """The viz file's `prose_checks`: one row for each sentence of each accepted model wording.
 
-    A contradicted feature is rejected in its section, so every rendering falls back to the
-    original text; one that isn't established keeps its words, and renderings mark it.
+    The check is on trial (P7): no verdict of it replaces a word. A sentence that is contradicted or not
+    established keeps its text, and every rendering marks it and counts it.
     """
     ctx = context(data)
     features = {f["id"]: f for f in data["insights"]["features"]}
@@ -478,11 +507,6 @@ def check_sections(data, sections, cache, budget, environment, clients=None):
             verdict, checked = judge(ctx, row["sentence"], row["cited"], claims)
             out.append({"provider": writer, "feature": row["feature"], "sentence": row["sentence"], "ids": row["cited"],
                         "verdict": verdict, "claims": checked, "labelled_by": client.model})
-            if verdict == CONTRADICTED:
-                worded = section["features"][row["feature"]]
-                worded["verdict"] = "rejected"
-                why = next(it["why"] for it in checked if it["verdict"] == CONTRADICTED)
-                worded.setdefault("problems", []).append({"sentence": row["sentence"], "rule": "claims", "why": why})
     for section in sections.values():
         for worded in section["features"].values():
             worded.pop("raw", None)

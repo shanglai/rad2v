@@ -27,13 +27,17 @@ def sentence_lines(markdown):
             continue
         if fenced or not text:
             continue
+        # Longer material folded at the end of a line belongs to the line's sentence and has its ids; a fold that is
+        # the whole line ("Evidence:", "- And:") holds sentences of its own.
+        whole = re.fullmatch(r"(?:- And|Evidence): <details><summary>[^<]*</summary>(.*)</details>", text)
+        text = whole.group(1) if whole else re.sub(r"\s*<details><summary>More</summary>.*</details>$", "", text)
         if text.startswith("## "):
             started = True
             index = "fact index" in text.lower()
             continue
         if not started or index or text.startswith("#") or text.startswith("|"):
             continue
-        if re.fullmatch(r"</?details>|<summary>[^<]*</summary>", text):
+        if re.fullmatch(r"</?details>|<summary>.*</summary>", text):
             continue  # What folds the evidence.
         if re.fullmatch(r"\*\*[^*]+\*\*", text):
             continue  # A table's caption.

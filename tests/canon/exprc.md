@@ -1,0 +1,34 @@
+# Canonical statements: `examples/exprc`
+
+Written on 2026-12-26, before any story of this workspace was generated (P7, Part E). Every
+statement comes from the authors' own text only, the README and the comments, quoted verbatim
+with file and line, so a reader can check it against their words. Rattle is read at
+`3237c1496bb7566637d2bacf51c67d8c984d4e56`; paths are under `rattle/examples/exprc/`.
+
+| # | Canonical statement | Where the authors say it (verbatim) |
+|---|---|---|
+| S1 | It is a compiler from a small expression language to x86 Linux executables | `README.md:3`: "a compiler from a small expression language to x86 Linux executables"; `src/lib.rt:4`: "A compiler from expressions to Linux programs for x86." |
+| S2 | The program it generates computes the expression's value and prints it | `README.md:3`: "the generated executable computes the value of the expression and prints it" |
+| S3 | The meaning of the language is an interpreter written in Rattle | `README.md:13`: "We define the semantics of the language with an interpreter" |
+| S4 | The theorem is the contract of `compile`: the generated file prints what the interpreter returns | `README.md:35`: "It states that the generated file prints exactly what the interpreter returns."; `src/lib.rt:6`: "The theorem is the contract of `compile`." |
+| S5 | `compile` ends and never panics | `README.md:35`: "The crate is marked `#![total]`, so `compile` is additionally proven to terminate and to never panic." |
+| S6 | `compile` is made of `evaluate` and `link` | `README.md:106`: "The theorem follows by composing the two." |
+| S7 | The command-line program reads an expression and writes an executable | `cli/src/main.rt:4`: "Reads an expression, and writes an executable." |
+| S8 | The command-line program is proved memory-safe, and nothing about what it does | `README.md:134`: "is proven memory-safe, but has no functional contracts"; `cli/src/main.rt:4`: "This crate is proved safe, and has no contracts." |
+
+## P7 (filled after the build; evidence only, steering and the owner judge)
+
+Legend: **yes** the statement is there; **partial** only part of it, or only as quoted original text; **no** absent.
+"First view" is what shows before any fold is opened; "folded" is one fold down, in the crate's own story. Line
+numbers are in `examples/stories/exprc/STORY.md`. [V: lines read from the committed file]
+
+| # | Facts | First view | Folded |
+|---|---|---|---|
+| S1 | A9 (README), A7 | **yes** :7, :14 | |
+| S2 | C24, A18 | **partial** :21 "every fair run prints the text"; that the text is the expression's value is not said there | **partial** :271 the same words |
+| S3 | A17, C23, F of `interpret` | **no** | **partial** :551, :553 "What a compiled program should print."; that it defines the language's meaning is not said |
+| S4 | A7, C24, D23 | **yes** :14 "The theorem is the contract of `compile`"; **partial** on what it says, :21 | the link from `Prints` to `twin.interpret` is only in the original clause |
+| S5 | M1, R207, R208 | **no** | **yes** :278 "`compile` never panics, ends" |
+| S6 | X174, X175 | **no** | **partial** :272 "is made of `evaluate::evaluate`, `link::link`"; that the theorem is their composition is not said |
+| S7 | A1 | **yes** :13 | |
+| S8 | A1 | **yes** :13 "This crate is proved safe, and has no contracts." | :42 "may panic, may not end, its IO is unconfined" |

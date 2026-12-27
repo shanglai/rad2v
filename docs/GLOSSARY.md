@@ -4,6 +4,8 @@ Terms used in rad2v's stories, docs and reports. "Rattle" terms are Rattle's own
 `docs/REFERENCE.md` at commit `3237c1496bb7566637d2bacf51c67d8c984d4e56`); "rad2v" terms are
 rad2v's.
 
+**alias** (Bazel). A name in a build file that stands for one of several crates. rad2v follows the choice marked as the default, and says so.
+
 **ambiguous call** (rad2v). A call rad2v cannot resolve soundly: several functions could be
 meant, or one function matched by name alone whose name Rattle's library also has. The
 candidates are listed and none is chosen. A process may miss steps after one.
@@ -63,6 +65,8 @@ calls, sizes. Each names its rule.
 `prover::Error::Unanswered`, found by matching the error's line against patterns generated from the
 compiler's source. `unclassified` when no single pattern fits.
 
+**dependency** (status). A function of a crate outside the project that is not Rattle's library: its status is its own crate's.
+
 **end** (rad2v). One way a function stops: its tail value, a `return`, a `?` (which ends it with the error), a panic macro, or running off its closing brace; each with its *guard*.
 
 **entry point** (rad2v). A binary's `main`, or a public function of a library crate.
@@ -81,12 +85,13 @@ flow, `G` a rule of rad2v. Numbered by first use.
 
 **guard** (rad2v). The conditions under which a step runs, read from the skeleton: "in each iteration of `loop`", "when `count == 0` is false", "on arm `Err(_)` of `match copy()`". Conditions are always quoted, never paraphrased.
 
-**library** (status). A function of Rattle's library: rad2v reads its contract, not its proof
-status ("library: status not ingested").
+**library** (status). A function of Rattle's library: rad2v reads its contract, and says what the
+captured build shows of its crate: a verdict of its own, built as part of this build with no separate verdict captured,
+not in the build's record, or no build captured; and, apart from that, whether its build file lists its module as `unproved`.
 
 **claim label** (rad2v). One of fifteen things a sentence can claim, given by a model to a sentence that a
 model wrote. Code, not the model, then says whether the facts *support* the claim, *contradict* it, or do
-not *establish* it.
+not *establish* it. The check is on trial: its verdict marks a sentence and never replaces it.
 
 **lint** (rad2v). The contradiction lint on model sentences, rules L1–L5; see
 [HOW-RAD2V-WORKS.md](HOW-RAD2V-WORKS.md).
@@ -136,4 +141,7 @@ an `unproved` module. The only status shown as "proved", and only at the grain o
 **verdict build** (Rattle). The build of a crate's `verdict` target, in which the compiler proves
 every function of the crate against its contract.
 
-**viz file** (rad2v). `<project>.rad2v`, the product of the Pack stage: one compact JSON file (format `rad2v/0.3`, [FORMAT.md](FORMAT.md)) from which every rendering is made.
+**workspace** (rad2v). A project of several crates in one viz file. Its story starts at the crates and the programs, and each
+crate's processes are folded under it.
+
+**viz file** (rad2v). `<project>.rad2v`, the product of the Pack stage: one compact JSON file (format `rad2v/0.4`, [FORMAT.md](FORMAT.md)) from which every rendering is made.

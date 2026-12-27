@@ -69,14 +69,28 @@ def short(text, limit=160):
     return text if len(text) <= limit else text[:limit - 1] + "…"
 
 
-def dependency_folders(workspace, project):
-    """The packages of the crates that PROJECT's crates depend on, in the same workspace and not
+def common_folder(workspace, projects):
+    """The folder that holds every one of `projects`, relative to the workspace's root."""
+    paths = [workspace.relative(it) for it in projects]
+    if len(paths) == 1:
+        return paths[0]
+    parts = [[] if it in (".", "") else it.split("/") for it in paths]
+    shared = []
+    for names in zip(*parts):
+        if len(set(names)) > 1:
+            break
+        shared.append(names[0])
+    return "/".join(shared) or "."
+
+
+def dependency_folders(workspace, projects):
+    """The packages of the crates that the PROJECTS' crates depend on, in the same workspace and not
     in Rattle's library, followed to the end. Sorted."""
-    project = workspace.relative(project)
-    seen, waiting, found = set(), [project], []
+    projects = [workspace.relative(it) for it in ([projects] if isinstance(projects, str) else projects)]
+    seen, waiting, found = set(), list(projects), []
     while waiting:
         folder = waiting.pop(0)
-        crates, _ = discover(workspace, [folder], top_only=folder != project)
+        crates, _ = discover(workspace, [folder], top_only=folder not in projects)
         for crate in crates:
             for label in crate["deps"]:
                 if label.startswith("@") and not label.startswith("@//"):
@@ -84,7 +98,7 @@ def dependency_folders(workspace, project):
                 package, _ = label_package(label, crate["package"], workspace)
                 if package.startswith("@") or package.startswith("library/") or package == "library":
                     continue
-                inside_project = project in (".", "") or package == project or package.startswith(project + "/")
+                inside_project = any(it in (".", "") or package == it or package.startswith(it + "/") for it in projects)
                 if package in seen or inside_project:
                     continue
                 seen.add(package)
@@ -98,11 +112,17 @@ class Story:
     def __init__(self, extraction, facts, status, project):
         self.extraction, self.workspace, self.data = extraction, extraction.workspace, facts
         self.status = status or {}
-        self.project = self.workspace.relative(project)
-        prefix = "" if self.project in (".", "") else self.project + "/"
+        projects = [project] if isinstance(project, str) else list(project)
+        self.project = common_folder(self.workspace, projects)
+        self.project_paths = [self.workspace.relative(it) for it in projects]
+        prefixes = ["" if it in (".", "") else it + "/" for it in self.project_paths]
         self.crates = {it["id"]: it for it in facts["crates"]}
         self.scope = sorted(it["id"] for it in facts["crates"] if it["origin"] == "project"
-                            and (not prefix or (it["package"] + "/").startswith(prefix)))
+                            and any((it["package"] + "/").startswith(prefix) for prefix in prefixes))
+        # A file that no build rule has is no crate: beside real crates it is named, not told.
+        self.loose = [it for it in self.scope if it.startswith("loose:")]
+        if len(self.loose) < len(self.scope):
+            self.scope = [it for it in self.scope if it not in self.loose]
         self.items = {it["id"]: it for it in facts["items"]}
         self.rows = {it["item"]: it for it in facts["functions"]}
         self.clauses = {}
@@ -114,8 +134,9 @@ class Story:
         self.proof = {it["item"]: it for it in self.status.get("proof_status", [])}
         self.crate_status = {it["crate"]: it for it in self.status.get("crate_status", [])}
         self.named = [it for it in self.status.get("named_errors", []) if it["crate"] in self.scope]
+        self.library_status = {it["crate"]: it for it in self.status.get("library_status", [])}
         self.runs = {it["id"]: it for it in self.status.get("runs", [])}
-        self.counters, self.facts, self.keys = {}, [], {}
+        self.counters, self.facts, self.keys, self.fact_by_id = {}, [], {}, {}
         self.sections = []
         self.functions = sorted((it for it in facts["functions"] if it["crate"] in self.scope),
                                 key=lambda it: (it["crate"], self.items[it["item"]]["file"], self.items[it["item"]]["line"], it["item"]))
@@ -151,6 +172,7 @@ class Story:
         row = {"id": ident, "key": key, "kind": kind, "template": template, "reading": reading}
         row.update(extra)
         self.facts.append(row)
+        self.fact_by_id[ident] = row
         return ident
 
     def read_meaning(self):
@@ -239,7 +261,7 @@ class Story:
         ident, reading = tpl.clause_sentence(clause["kind"], clause["text"], clause["name"] or "")
         item = self.items[clause["item"]]
         return self.fact("clause", f"clause:{clause['id']}", tpl.CONTRACT, ident, reading, subject=clause["item"],
-                         original=" ".join(clause["text"].split()), clause_kind=clause["kind"],
+                         original=" ".join(clause["text"].split()), clause_kind=clause["kind"], clause_name=clause["name"] or None,
                          source={"file": item["file"], "line": clause["line"]},
                          definitions=[self.definition_fact(key) for key in self.clause_definitions.get(clause["id"], [])])
 
@@ -321,9 +343,14 @@ class Story:
         origin = self.origin(item)
         name = self.name(item)
         if origin == "library":
-            return self.fact("status", f"status:{item}", tpl.STATUS, "status.library", tpl.render("status.library", name=name),
-                             subject=item, value="library",
-                             evidence=tpl.render("evidence.none", reason="rad2v does not ingest the proof status of Rattle's library"))
+            crate = self.items[item]["crate"]
+            row = self.library_status.get(crate) or {"outcome": "no-build"}
+            unproved = "unproved-module" in (self.rows.get(item) or {}).get("deductions", [])
+            value = "library-unproved" if unproved else tpl.LIBRARY[row["outcome"]]
+            template = f"status.{value}"
+            basis = [self.library_fact(crate)] + ([self.library_unproved_fact(crate)] if unproved else [])
+            return self.fact("status", f"status:{item}", tpl.STATUS, template, tpl.render(template, name=name, crate=self.crates[crate]["name"]),
+                             subject=item, value=value, evidence=self.value_of(basis[0], "evidence"), basis=basis)
         row = self.proof.get(item)
         if row is None:
             reading = tpl.render("status.not-run", name=name, reason="no evidence folder was given" if not self.status else "the evidence has no row for it")
@@ -354,6 +381,32 @@ class Story:
         return self.fact("status", f"status:{item}", tpl.STATUS, template, reading, subject=item, value=value, code=row.get("code"),
                          evidence=evidence, evidence_row={k: row[k] for k in ("run", "file", "sha256", "line", "detail", "place", "exit", "command")},
                          grain="crate" if value in ("verdict", "build-failed") and item not in named else "function", origin=origin)
+
+    def library_fact(self, crate):
+        """The status of a crate of Rattle's library, from the evidence of the project's own build."""
+        row, name = self.library_status.get(crate) or {"outcome": "no-build"}, self.crates[crate]["name"]
+        value = tpl.LIBRARY[row["outcome"]]
+        evidence = tpl.render("evidence.none", reason="no evidence folder was given")
+        if row.get("file"):
+            run = self.runs.get(row["run"], {})
+            at = f", line {row['line']}" if row["line"] else ""
+            evidence = tpl.render("evidence", file=row["file"], at=at, sha=row["sha256"][:12], command=short(" ".join(run.get("command") or []), 400), exit=run.get("exit"))
+        return self.fact("status", f"library:{crate}", tpl.STATUS, f"crate_status.{value}", tpl.render(f"crate_status.{value}", name=name, theorem=row.get("theorem")),
+                         subject=crate, value=value, evidence=evidence, evidence_row={k: row.get(k) for k in ("run", "file", "sha256", "line")} if row.get("file") else None)
+
+    def library_unproved_fact(self, crate):
+        """What the library crate's own build file leaves out of its theorem, quoted with its line; None if nothing."""
+        row = self.crates[crate]
+        if not row["unproved"]:
+            return None
+        path = f"{row['package']}/BUILD.bazel"
+        lines = self.workspace.read(path).split("\n")
+        first = next((n for n, line in enumerate(lines, 1) if line.strip().startswith("unproved = [")), None)
+        last = next((n for n in range(first or 1, len(lines) + 1) if "]" in lines[n - 1]), first)
+        original = "\n".join(lines[first - 1:last]) if first else None
+        return self.fact("mark", f"library_unproved:{crate}", tpl.CONTRACT, "library.unproved",
+                         tpl.render("library.unproved", name=row["name"], count=len(row["unproved"]), modules=", ".join(f"`{it}`" for it in row["unproved"])),
+                         subject=crate, original=original, source={"file": path, "line": first})
 
     def named_in(self, crate):
         """The crate's functions that an error of its build names, in the order of the errors."""
@@ -389,14 +442,17 @@ class Story:
 
     # Writing
 
+    def value_of(self, ident, field):
+        return self.facts_of_value(ident, field)
+
     def facts_reading(self, ident):
-        return next(it["reading"] for it in self.facts if it["id"] == ident)
+        return self.fact_by_id[ident]["reading"]
 
     def facts_of(self, ident, field):
-        return next(it.get(field) or [] for it in self.facts if it["id"] == ident)
+        return self.fact_by_id[ident].get(field) or []
 
     def facts_of_value(self, ident, field):
-        return next(it.get(field) for it in self.facts if it["id"] == ident)
+        return self.fact_by_id[ident].get(field)
 
 
     # Output

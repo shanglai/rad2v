@@ -38,6 +38,7 @@ import json
 import os
 import re
 import socket
+import sys
 import threading
 import time
 import urllib.error
@@ -132,6 +133,36 @@ def _post(url, body, headers, timeout=120):
         raise CallFailed(f"{'timeout' if timed_out else 'network error'}: {error.reason}", timed_out) from None
 
 
+SENT = "the project's contracts, definitions, the authors' comments on them, names, and source excerpts"
+_told = set()
+
+
+def disclose(rows, budget, yes=False, ask=input, out=None):
+    """Say, before the first call, what would leave the machine, to whom and for about how much; then pause.
+
+    `rows`: [{"provider", "model", "for", "usd"}]. Without `yes` it waits for Enter; anything else, an end of input
+    (no terminal) or Ctrl+C stops with nothing sent. Returns whether to go on.
+    """
+    out = out or sys.stderr
+    print("rad2v: --llm sends data to a model provider, unless an answer is already in the cache.", file=out)
+    for row in rows:
+        print(f"  to {row['provider']}, model {row['model']}, for {row['for']}: about {row['usd']:.4f} USD", file=out)
+    print(f"  What is sent: {SENT}.", file=out)
+    print(f"  At most {budget:.2f} USD per provider and step (--budget). A free-tier key may let the provider use what it is sent;", file=out)
+    print("  for private code use a paid or enterprise key.", file=out)
+    if not yes:
+        print("Press Enter to send, or type anything else to stop (--yes skips this pause): ", end="", file=out, flush=True)
+        try:
+            going = ask() == ""
+        except (EOFError, KeyboardInterrupt):
+            going = False
+        if not going:
+            print("\nrad2v: stopped; nothing was sent.", file=out)
+            return False
+    _told.update((row["provider"], row["model"]) for row in rows)
+    return True
+
+
 class Client:
     def __init__(self, provider, cache_folder, budget, max_output=MAX_OUTPUT, sleep=time.sleep, tier="standard"):
         if provider not in PROVIDERS:
@@ -167,6 +198,14 @@ class Client:
             self.cached += 1
             self.failures = [{**it, "error": " ".join(it["error"].split())[:200]} for it in found.get("failures", [])]
             return found["text"], found["usage"], True
+        # Counting the tokens of a prompt sends it too, so a budget that the output alone would pass stops here.
+        least = self.max_output * self.about["output"] / 1e6
+        if self.spent + least > self.budget:
+            raise Spent(f"{self.provider}: {self.spent:.4f} counted, next attempt at least {least:.4f}, budget {self.budget}")
+        if (self.provider, self.model) not in _told:
+            # A caller that said nothing before: the short notice, before the first request.
+            _told.add((self.provider, self.model))
+            print(f"rad2v: sending to {self.provider}, model {self.model}: {SENT}; at most {self.budget:.2f} USD.", file=sys.stderr)
         estimate = self.estimate(system, prompt)
         call = {"anthropic": self._anthropic, "google": self._google, "vertex": self._google}[self.provider]
         waited, failures = 0, []
