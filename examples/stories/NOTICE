@@ -2,13 +2,17 @@ Example stories written by rad2v
 
 Each folder here was written by `python -m rad2v story` (see the README) from a project of
 Rattle, https://github.com/anthropics/rattle, at commit
-3237c1496bb7566637d2bacf51c67d8c984d4e56, and from the P1 evidence of its builds:
+3237c1496bb7566637d2bacf51c67d8c984d4e56, and from the evidence of its builds (P1's, and P8b's for
+Rattle's library and the third_party crates). `status-rule/` is rad2v's own project:
 
   cat/            fixtures/standalone/cat (from rattle/tests/programs/cat)
   vec/            fixtures/standalone/vec (from rattle/tests/programs/vec)
   cat-broken/     the same cat with one line changed (tests/cat_broken.py), so that its build fails;
                   its evidence is tests/fixtures/p6/cat-broken, one of P1's deliberate variants
   zlib-compress/  rattle/examples/zlib/compress, with the crates it depends on
+  exprc/          rattle/examples/exprc, a workspace of 2 crates
+  zlib/           rattle/examples/zlib, a workspace of 18 crates
+  status-rule/    rattle/status_rule of this repository, rad2v's own code (see its NOTICE)
 
 The comments, README paragraphs, clauses and definitions quoted in them are the Rattle authors'
 text, Copyright 2026 Anthropic PBC, licensed under the Apache License, Version 2.0

@@ -1,9 +1,9 @@
-# The rad2v viz file, format `rad2v/0.5`
+# The rad2v viz file, format `rad2v/0.6`
 
 A `.rad2v` file is the product of rad2v's **Pack** stage: one compact file with everything a
 viewer shows about one Rattle project, of one crate or a workspace of several. Every rendering (the interactive viewer, the self-contained
 `index.html`, `STORY.md`) is made from this file alone: no source tree, no evidence folder and no
-network are needed to read it. The JSON Schema is [`schema/rad2v-v0.5.schema.json`](../schema/rad2v-v0.5.schema.json) (0.1's to 0.4's are kept beside it).
+network are needed to read it. The JSON Schema is [`schema/rad2v-v0.6.schema.json`](../schema/rad2v-v0.6.schema.json) (0.1's to 0.5's are kept beside it).
 
 ```
 rad2v build <project> --evidence <folder> --out cat.rad2v [--gzip] [--readme <path>] [--llm anthropic,google|vertex [--yes]]
@@ -17,7 +17,7 @@ rad2v story cat.rad2v --out STORY.md [--provider anthropic]
 - UTF-8 JSON, keys sorted, no spaces (`separators=(",", ":")`), one trailing newline. The same
   input gives the same bytes, on every machine: no timestamps, no absolute paths, no hash-ordered collections.
 - `--gzip` wraps the same bytes in gzip with `mtime=0`. Readers detect gzip by its magic bytes `1f 8b`.
-- `format` is `"rad2v/0.5"`. A reader refuses a file whose `format` does not start with `rad2v/`,
+- `format` is `"rad2v/0.6"`. A reader refuses a file whose `format` does not start with `rad2v/`,
   and should refuse a major version it does not know.
 
 ## What is the same on every machine
@@ -121,6 +121,14 @@ their parts, edges and leaves, unreached parts), `insights.features` and `insigh
 fixed order with no randomness.
 
 ## Changes
+
+### 0.6 (P8b)
+
+- `lang`: new, optional, on a `code` block. The language of a quoted block that is not AnTT; `markdown` for a section of a
+  README quoted whole. A renderer shows the block's text as it is and must not format it.
+- `project.evidence` may hold runs of several evidence folders. The paths of the first folder are as before; those of a
+  later one start with that folder's name and a colon.
+- No value was added to a fact's status. The order in which statuses are tried changed: see `rad2v/status_rule.py`.
 
 ### 0.5 (P8a)
 

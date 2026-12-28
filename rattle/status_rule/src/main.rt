@@ -1,0 +1,132 @@
+//! rad2v's rule for the proof status of a claim: from what the captured evidence holds for it, one word.
+//! The program prints the rule's whole table, which rad2v's own function, in Python, is compared with.
+
+#![targets("x86_64-linux")]
+
+/// What was captured of the build of the claim's own crate.
+#[derive(Clone, Copy)]
+pub enum Build {
+    NotCaptured,
+    Passed,
+    Failed,
+}
+
+/// The compiler's error that names the claim's function, if there is one.
+#[derive(Clone, Copy)]
+pub enum Goal {
+    NotNamed,
+    Unanswered,
+    TacticFailed,
+}
+
+/// All that the evidence can hold for one claim.
+#[derive(Clone, Copy)]
+pub struct Evidence {
+    /// A compiler verdict covers the claim.
+    pub verdict: bool,
+    pub build: Build,
+    pub goal: Goal,
+    /// A verdict's list of axioms names the claim.
+    pub assumed: bool,
+    /// A trial of the claim passed.
+    pub trial: bool,
+}
+
+/// The words that rad2v shows. Only `Verdict` may be shown as proved.
+#[derive(Clone, Copy)]
+pub enum Status {
+    UnansweredGoal,
+    GoalFailed,
+    BuildFailed,
+    Assumed,
+    Verdict,
+    TrialPassed,
+    NotRun,
+}
+
+/// The status of a claim. A failure is said first, then an assumption, then a verdict. A trial is no verdict.
+#[total]
+pub fn status_of(evidence: Evidence) -> Status
+    ensures proved_only_by_a_verdict { result ≡ types.Verdict → evidence.verdict ≡ true }
+    ensures failed_build_never_looks_better { evidence.build ≡ types.Failed → specs.IsFailure result }
+    ensures nothing_captured_is_not_run { specs.NothingCaptured evidence → result ≡ types.NotRun }
+{
+    match evidence.goal {
+        Goal::Unanswered => return Status::UnansweredGoal,
+        Goal::TacticFailed => return Status::GoalFailed,
+        Goal::NotNamed => {}
+    }
+    if let Build::Failed = evidence.build {
+        return Status::BuildFailed;
+    }
+    if evidence.assumed {
+        Status::Assumed
+    } else if evidence.verdict {
+        Status::Verdict
+    } else if evidence.trial {
+        Status::TrialPassed
+    } else {
+        Status::NotRun
+    }
+}
+
+#[total]
+fn build_word(build: Build) -> &'static str {
+    match build {
+        Build::NotCaptured => "none",
+        Build::Passed => "passed",
+        Build::Failed => "failed",
+    }
+}
+
+#[total]
+fn goal_word(goal: Goal) -> &'static str {
+    match goal {
+        Goal::NotNamed => "none",
+        Goal::Unanswered => "unanswered",
+        Goal::TacticFailed => "tactic",
+    }
+}
+
+#[total]
+fn yes_or_no(holds: bool) -> &'static str {
+    if holds { "yes" } else { "no" }
+}
+
+#[total]
+fn status_word(status: Status) -> &'static str {
+    match status {
+        Status::UnansweredGoal => "unanswered-goal",
+        Status::GoalFailed => "tactic-failed",
+        Status::BuildFailed => "build-failed",
+        Status::Assumed => "assumed",
+        Status::Verdict => "verdict",
+        Status::TrialPassed => "trial-passed",
+        Status::NotRun => "not-run",
+    }
+}
+
+/// Prints one line for each of the 72 inputs: `verdict build goal assumed trial -> status`.
+#[unconfined]
+fn main() {
+    for verdict in [false, true] {
+        for build in [Build::NotCaptured, Build::Passed, Build::Failed] {
+            for goal in [Goal::NotNamed, Goal::Unanswered, Goal::TacticFailed] {
+                for assumed in [false, true] {
+                    for trial in [false, true] {
+                        let status = status_of(Evidence { verdict, build, goal, assumed, trial });
+                        println!(
+                            "{} {} {} {} {} -> {}",
+                            yes_or_no(verdict),
+                            build_word(build),
+                            goal_word(goal),
+                            yes_or_no(assumed),
+                            yes_or_no(trial),
+                            status_word(status),
+                        );
+                    }
+                }
+            }
+        }
+    }
+}

@@ -31,7 +31,7 @@ from .workspace_view import WorkspaceView
 from .story import Story, dependency_folders, short
 from .workspace import Workspace, find_rattle, find_workspace
 
-FORMAT = "rad2v/0.5"
+FORMAT = "rad2v/0.6"
 FUNCTION_KINDS = ("fn", "async fn", "asm fn")
 story_module.PREFIXES.update({"control": "X", "value": "V"})
 FACT_ORDER = "ACMDSFKRXVGQ"
@@ -1360,7 +1360,7 @@ def main(arguments=None):
     options = argparse.ArgumentParser(prog="rad2v build", description=__doc__.split("\n")[0])
     options.add_argument("project", metavar="PROJECT", nargs="*", help="a crate's folder, or a workspace: a folder with several crates")
     options.add_argument("--crate", action="append", default=[], metavar="PATH", help="one more crate or folder of the workspace; repeat it for each")
-    options.add_argument("--evidence", help="a folder of captured toolchain runs, as `rad2v ingest` reads")
+    options.add_argument("--evidence", action="append", help="a folder of captured toolchain runs, as `rad2v capture` writes; repeat it for more, such as a build of Rattle's library")
     options.add_argument("--out", required=True, help="the viz file to write, such as cat.rad2v")
     options.add_argument("--gzip", action="store_true", help="write it gzip-compressed")
     options.add_argument("--readme", help="a README above the project to quote (by default only the project's own README is read)")

@@ -392,12 +392,15 @@ class Story:
         """The status of a crate of Rattle's library, from the evidence of the project's own build."""
         row, name = self.library_status.get(crate) or {"outcome": "no-build"}, self.crates[crate]["name"]
         value = tpl.LIBRARY[row["outcome"]]
+        left_out = self.crates[crate]["unproved"] if value == "library-verdict" else []
+        template = f"crate_status.{value}" + (".part" if left_out else "")
         evidence = tpl.render("evidence.none", reason="no evidence folder was given")
         if row.get("file"):
             run = self.runs.get(row["run"], {})
             at = f", line {row['line']}" if row["line"] else ""
             evidence = tpl.render("evidence", file=row["file"], at=at, sha=row["sha256"][:12], command=short(" ".join(run.get("command") or []), 400), exit=run.get("exit"))
-        return self.fact("status", f"library:{crate}", tpl.STATUS, f"crate_status.{value}", tpl.render(f"crate_status.{value}", name=name, theorem=row.get("theorem")),
+        reading = tpl.render(template, name=name, theorem=row.get("theorem"), count=len(left_out), modules=", ".join(f"`{it}`" for it in left_out))
+        return self.fact("status", f"library:{crate}", tpl.STATUS, template, reading,
                          subject=crate, value=value, evidence=evidence, evidence_row={k: row.get(k) for k in ("run", "file", "sha256", "line")} if row.get("file") else None)
 
     def library_unproved_fact(self, crate):

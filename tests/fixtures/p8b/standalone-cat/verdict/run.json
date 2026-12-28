@@ -1,0 +1,24 @@
+{
+ "command": [
+  "bazel",
+  "build",
+  "--color=no",
+  "--curses=no",
+  "--noshow_progress",
+  "--keep_going",
+  "--build_event_json_file=bep.json",
+  "--disk_cache=~/work/cache-cat",
+  "//:cat"
+ ],
+ "cwd": "~/standalone/cat",
+ "exit": 0,
+ "kind": "verdict-build",
+ "project": "cat",
+ "rattle_commit": "3237c1496bb7566637d2bacf51c67d8c984d4e56",
+ "seconds": 0.681,
+ "started": "2026-12-28T05:51:59Z",
+ "targets": [
+  "//:cat"
+ ],
+ "timed_out": false
+}

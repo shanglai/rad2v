@@ -42,7 +42,9 @@ Each stage reads only what the one before it wrote, and renderings read only the
 1. **Fetch.** `extract` ([rad2v/extract.py](../rad2v/extract.py), [rad2v/parser.py](../rad2v/parser.py))
    reads source text only; it never runs a compiler. It records each function with its byte
    span, its clauses verbatim, its marks, the names of `specs` its clauses use, and its *calls*.
-   `ingest` ([rad2v/ingest.py](../rad2v/ingest.py)) reads what a build left behind.
+   `ingest` ([rad2v/ingest.py](../rad2v/ingest.py)) reads what a build left behind, from one evidence folder or several.
+   `rad2v capture` writes such a folder: it is the only command that runs something, and it runs the build that you type
+   ([CAPTURE.md](CAPTURE.md)).
 2. **Process.** Calls are *resolved* by path or `self`'s type, *by type* when the receiver's type
    can be read from the source (see below), *by name* when only one function anywhere has that name, and
    otherwise *ambiguous*, with every candidate listed ([rad2v/metrics.py](../rad2v/metrics.py)).
@@ -58,6 +60,22 @@ Each stage reads only what the one before it wrote, and renderings read only the
 4. **Render.** `rad2v story FILE` writes `STORY.md` ([rad2v/markdown.py](../rad2v/markdown.py));
    `rad2v html FILE` writes the viewer with the file inside ([rad2v/viewer.py](../rad2v/viewer.py));
    the empty viewer opens any `.rad2v`.
+
+## How a status is picked
+
+What the evidence holds for one claim is five answers: whether a verdict covers it, whether its crate's build passed or
+failed, whether an error names its function, whether a verdict's list of axioms names it, and whether a trial passed.
+[rad2v/status_rule.py](../rad2v/status_rule.py) turns them into one word, trying in this order: `unanswered-goal`,
+`tactic-failed`, `build-failed`, `assumed`, `verdict`, `trial-passed`, `not-run`. So a failure is said before anything good,
+an assumption before a verdict, and `verdict` only when a verdict covers the claim.
+
+The same rule is written in Rattle in [rattle/status_rule](../rattle/status_rule/README.md), with three contracts about it.
+rad2v doesn't run that program. Python and Rattle are compared on every one of the 72 possible inputs, through
+[one table](../tests/fixtures/status_rule/table.txt): the proof is about the Rattle function, and the comparison ties the
+Python one to it. How evidence is read from files is in neither.
+
+A crate of Rattle's library, or of another folder, is not judged function by function. With a verdict of its own, rad2v says so
+and names the modules that its build file lists as `unproved`: the verdict doesn't cover those.
 
 ## How a method call finds its function
 

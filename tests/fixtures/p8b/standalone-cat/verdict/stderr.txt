@@ -1,0 +1,9 @@
+INFO: Invocation ID: 6b95207a-d8e1-401f-9c53-43b276b65571
+INFO: Analyzed target //:cat (0 packages loaded, 2 targets configured).
+INFO: Found 1 target...
+Target //:cat up-to-date:
+  bazel-bin/cat
+INFO: Elapsed time: 0.642s, Critical Path: 0.06s
+INFO: 1 process: 39 action cache hit, 1 internal.
+INFO: Build completed successfully, 1 total action
+INFO: Build Event Protocol files produced successfully.

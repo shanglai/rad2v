@@ -34,14 +34,14 @@ def first_view(name):
 class Headline(unittest.TestCase):
     """U1: a count of proved crates never stands without the code it leaves out."""
 
-    def test_a_called_crate_without_a_verdict_is_named_in_the_proof_line(self):
+    def test_every_called_crate_outside_is_named_in_the_proof_line(self):
+        """With a verdict or without one (P8b): the line names each crate outside the project that its functions call."""
         for name, data in every():
-            known, outside = facts(data), data["project"]["outside"]
-            unproved = [it for it in outside if known[it["status"]]["value"] not in ("success", "library-verdict")]
-            self.assertTrue(unproved, name)
+            outside = data["project"]["outside"]
+            self.assertEqual(bool(outside), name != "status-rule", name)  # Its functions call only each other, and `println!`.
             topdown = [data["renderings"]["units"][b["u"]] for b in data["renderings"]["documents"]["topdown"] if b["t"] == "li"]
             line = next(u for u in topdown if u["text"].startswith("Proof: "))
-            for it in unproved:
+            for it in outside:
                 with self.subTest(project=name, crate=it["crate"]):
                     self.assertIn(f"`{it['name'] if it['origin'] == 'library' else it['crate']}`", line["text"])
                     self.assertIn(it["status"], line["ids"])
@@ -68,7 +68,7 @@ class FirstView(unittest.TestCase):
     def test_the_readmes_headings_in_order_with_their_lines(self):
         for name in WORKSPACES:
             text = first_view(name)
-            found = re.findall(r"\"([^\"]+)\" \(`README\.md:(\d+)`\)", text)
+            found = re.findall(r"<summary>\"([^\"]+)\" \(<code>README\.md:(\d+)</code>\)</summary>", text)
             lines = [int(n) for _, n in found]
             self.assertEqual(lines, sorted(lines))
             for heading in ("The Top-Level Theorem", "What is Trusted"):

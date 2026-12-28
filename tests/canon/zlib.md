@@ -63,3 +63,23 @@ The sentence now says 3.
 | S10 | R940, R964 | **yes** :40, :41 "It may never end." for both programs; the reason is not said | yes |
 | S11 | R2333 | **partial** :9 only the heading "What is Trusted", with its line in the README; what it says is not repeated | no |
 | S12 | A46 | **yes** :30 | yes |
+
+## P8b (filled after the build; evidence only, steering and the owner judge)
+
+Same legend. P8b quotes each README section whole under a fold, so the lines moved. Line numbers are in the `STORY.md` that
+`README.md`'s command writes from the committed `zlib.rad2v`. [V: lines read from that file]
+
+| # | First view | One fold down | P8a's first view |
+|---|---|---|---|
+| S1 | **yes** :7 | | yes |
+| S2 | **yes, as a fact about the contracts** :374; `README.md:3`'s "all prove the same theorem" is in the first paragraph, which :7 quotes only in part | | yes, as a fact |
+| S3 | **yes** :373 | **yes** :178 the README | yes |
+| S4 | **yes** :389 | | yes |
+| S5 | **partial** :411 to :421 | **yes** :56 "The correctness theorem is then the contracts of `compress` and `decompress`" | partial |
+| S6 | **yes** :411, :412 | :56 | yes |
+| S7 | **yes** :416, :421 | :56 | yes |
+| S8 | **yes** :379 | | yes |
+| S9 | **yes** :380 | | yes |
+| S10 | **yes** :400, :401; the reason is not said there | **yes** :339 "since a read or write may block forever" | yes |
+| S11 | **partial** :345 the heading "What is Trusted" | **yes** :352 "That the reference matches the format used in practice cannot be proven" | partial |
+| S12 | **yes** :390 | | yes |

@@ -71,7 +71,7 @@ def shots(b, out, keep=False):
     return {"folder": out, "shots": made, "all_levels_reached": all(it["level"] in it["file"] for it in made)}
 
 
-SITE = {"cat": ("map", "story", "proof"), "exprc": ("map", "crate", "story", "proof"), "zlib": ("map", "crate", "story", "proof"), "cat-broken": ("proof",)}
+SITE = {"cat": ("map", "story", "proof"), "exprc": ("map", "crate", "story", "proof"), "zlib": ("map", "crate", "story", "proof"), "cat-broken": ("proof",), "status-rule": ("map", "story", "proof")}
 OPENED = {"exprc": "examples/exprc", "zlib": "examples/zlib/inflate"}  # The crate that a "crate" picture opens.
 SITE_LIMIT = 600_000
 

@@ -1,0 +1,23 @@
+from RattleGenerated.Prelude use false, ⊤, ◌≡◌
+from Rattle.status_rule.types use
+    Assumed, BuildFailed, Evidence, GoalFailed, NotCaptured, NotNamed, NotRun, Status, TrialPassed,
+    UnansweredGoal, Verdict
+
+-- The statuses that say that a claim is not proved because something failed: none is better than `build-failed`.
+abbrev pub IsFailure : Status → Type 0
+IsFailure UnansweredGoal = ⊤
+IsFailure GoalFailed = ⊤
+IsFailure BuildFailed = ⊤
+IsFailure Assumed = ⊥
+IsFailure Verdict = ⊥
+IsFailure TrialPassed = ⊥
+IsFailure NotRun = ⊥
+
+-- The evidence holds nothing for the claim: no verdict, no build, no error that names it, no assumption, no trial.
+abbrev pub NothingCaptured : Evidence → Type 0
+NothingCaptured evidence =
+    (evidence.verdict ≡ false)
+    × (evidence.build ≡ NotCaptured)
+    × (evidence.goal ≡ NotNamed)
+    × (evidence.assumed ≡ false)
+    × (evidence.trial ≡ false)

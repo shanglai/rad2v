@@ -391,7 +391,8 @@ class ProofView(ProofWords):
         by_value = {}
         for crate, ident in facts.items():
             by_value.setdefault(self.value_of(ident, "value"), []).append(f"`{self.crates[crate]['name']}`")
-        said = [tpl.render(f"proof.library.{value}", crates=("crate " if len(found) == 1 else "crates ") + ", ".join(found) + ("" if value == "library-no-record" else " was" if len(found) == 1 else " were"))
+        said = [tpl.render(f"proof.library.{value}", crates=("crate " if len(found) == 1 else "crates ") + ", ".join(found) + ("" if value == "library-no-record" else " was" if len(found) == 1 else " were"),
+                           verdict="a verdict of its" if len(found) == 1 else "verdicts of their")
                 for value, found in sorted(by_value.items())]
         left_out = [name for name, it in outside.items() if self.value_of(self.status_fact(it), "value") == "library-unproved"]
         if left_out:

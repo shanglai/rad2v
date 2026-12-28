@@ -23,7 +23,7 @@ import os
 import re
 import sys
 
-from . import store
+from . import status_rule, store
 from .catalog import Catalog
 
 STATUSES = {
@@ -36,9 +36,6 @@ STATUSES = {
     "trial-passed": "It passed a trial only: a `.dev` run, or one with `--only`. A trial isn't a verdict.",
     "not-run": "No evidence was captured, or none applies; `reason` says which.",
 }
-# From strongest to weakest: a function has the first status that some evidence gives it.
-ORDER = ("unanswered-goal", "tactic-failed", "assumed", "verdict", "build-failed", "trial-passed", "not-run")
-
 # The two kinds of error that are about a goal of one function; any other that names a function fails its build.
 CODE_STATUS = {"prover::Error::Unanswered": "unanswered-goal", "prover::Error::TacticFailed": "tactic-failed"}
 UNCLASSIFIED = "unclassified"
@@ -97,26 +94,41 @@ def crate_of_label(label):
 
 
 class Evidence:
-    """Every run under a folder, read once."""
+    """Every run under one or more folders, read once. A path is relative to its folder; one in the second folder or a later
+    one begins with that folder's name and `:`, so that the same path in two folders stays two paths."""
 
     def __init__(self, folder, variant=False):
         """`variant`: the project is the edited copy that a variant's build was about, so that build is its verdict build."""
-        self.folder, self.variant = os.path.abspath(folder), variant
+        given = [folder] if isinstance(folder, str) else list(folder)
+        self.folders, self.variant = [os.path.abspath(it) for it in given], variant
+        self.prefixes = [""] + [os.path.basename(it) + ":" for it in self.folders[1:]]
+        if len(set(self.prefixes)) < len(self.prefixes):
+            raise ValueError("two evidence folders have the same name: rename one")
         self.runs, self.axioms = [], []
-        for at, folders, names in os.walk(self.folder):
-            folders.sort()
-            if "run.json" in names:
-                self.runs.append(self.read_run(at))
-            for name in sorted(names):
-                if name.endswith(".verdict.axioms"):
-                    self.axioms.append(self.relative(os.path.join(at, name)))
+        for folder in self.folders:
+            for at, folders, names in os.walk(folder):
+                folders.sort()
+                if "run.json" in names:
+                    self.runs.append(self.read_run(at))
+                for name in sorted(names):
+                    if name.endswith(".verdict.axioms"):
+                        self.axioms.append(self.relative(os.path.join(at, name)))
         self.runs.sort(key=lambda it: it["id"])
 
     def relative(self, path):
-        return os.path.relpath(path, self.folder).replace(os.sep, "/")
+        for folder, prefix in zip(self.folders, self.prefixes):
+            if (path + os.sep).startswith(folder + os.sep):
+                return prefix + os.path.relpath(path, folder).replace(os.sep, "/")
+        raise ValueError(f"{path} is in no evidence folder")
+
+    def full(self, relative):
+        for folder, prefix in reversed(list(zip(self.folders, self.prefixes))):
+            if relative.startswith(prefix):
+                return os.path.join(folder, relative[len(prefix):])
+        return relative
 
     def text(self, relative):
-        path = os.path.join(self.folder, relative)
+        path = self.full(relative)
         if not os.path.exists(path):
             return ""
         with open(path, encoding="utf-8", errors="replace") as file:
@@ -128,7 +140,7 @@ class Evidence:
         found = {it["about"]["rattle_commit"] for it in self.runs if it["about"].get("rattle_commit")}
         if len(found) == 1:
             return found.pop()
-        above = [self.folder]
+        above = [self.folders[0]]
         for _ in range(3):
             above.append(os.path.dirname(above[-1]))
         for folder in above:
@@ -325,14 +337,15 @@ class Ingest:
         its own for it, or only lists the theorem file that the build made for it on the way, with the line."""
         rows = []
         builds = [it for it in self.evidence.runs if it["about"].get("kind") == "verdict-build" and "bep.json" in it["files"]]
-        texts = [(run, self.evidence.text(run["files"]["bep.json"]["path"])) for run in builds]
+        texts = [(run, text, read_bep(text)[0]) for run in builds for text in [self.evidence.text(run["files"]["bep.json"]["path"])]]
         for crate in sorted((it for it in self.facts["crates"] if it.get("origin") == "library"), key=lambda it: it["id"]):
             folder = "library/" + crate["package"].rpartition("library/")[2]
             row = {"crate": crate["id"], "name": crate["name"], "outcome": "no-build" if not builds else "not-in-record", "run": None,
                    "file": None, "sha256": None, "line": None, "theorem": None}
-            for run, text in texts:
-                outcome = next((value for label, value in read_bep(text)[0].items() if label.endswith(f"//{folder}:{crate['name']}")), None)
-                file = run["files"]["bep.json"]
+            # A build that names the crate as a target says more than one that built it on the way.
+            named = {run["id"]: next((value for label, value in found.items() if label.endswith(f"//{folder}:{crate['name']}")), None) for run, _, found in texts}
+            for run, text, _ in sorted(texts, key=lambda it: (named[it[0]["id"]] is None, named[it[0]["id"]] == "success")):
+                outcome, file = named[run["id"]], run["files"]["bep.json"]
                 row.update(run=run["id"], file=file["path"], sha256=file["sha256"])
                 if outcome:
                     row["outcome"] = "verdict" if outcome == "success" and crate["proved"] else "failed"
@@ -470,7 +483,7 @@ class Ingest:
         """`axiom NAME, of the symbol ...`: the verdict assumes NAME's contract."""
         for relative in self.evidence.axioms:
             text = self.evidence.text(relative)
-            path = os.path.join(self.evidence.folder, relative)
+            path = self.evidence.full(relative)
             file = {"path": relative, "sha256": sha256(path)}
             target = re.sub(r"\.verdict\.axioms$", "", relative.split("axioms/", 1)[-1])
             label = "//" + os.path.dirname(target) + ":" + os.path.basename(target)
@@ -514,9 +527,10 @@ class Ingest:
             item = row["item"]
             crate = self.crates[self.items[item]["crate"]]
             found = by_item.get(item, [])
-            # Among failures, the line that names the function says more than its crate's first line.
-            best = min(found, key=lambda it: (ORDER.index(it["status"]), it["status"] == "build-failed" and not self.names(it), it["run"], it["line"] or 0),
-                       default=None)
+            status = status_rule.status_of(self.evidence_for(crate["id"], found))
+            # The row to show: one that gives this status. Among failures, the line that names the function says more than its crate's first line.
+            best = min((it for it in found if it["status"] == status),
+                       key=lambda it: (status == "build-failed" and not self.names(it), it["run"], it["line"] or 0), default=None)
             if best is None:
                 reason = self.reason_not_run(crate, row)
                 status_rows.append({"item": item, "crate": crate["id"], "status": "not-run", "reason": reason,
@@ -553,6 +567,15 @@ class Ingest:
                 "proof_status": status_rows, "proof_evidence": self.evidence_rows,
                 "named_errors": self.named_rows, "diagnostics": self.diagnostic_rows, "compiler": [self.compiler()],
                 "library_status": self.library_rows()}
+
+    def evidence_for(self, crate, rows):
+        """What the evidence holds for one function, as the closed set of inputs of `status_rule`."""
+        has = {it["status"] for it in rows}
+        return status_rule.Evidence(
+            verdict="verdict" in has,
+            build="failed" if "build-failed" in has else "passed" if self.crate_rows.get(crate, {}).get("outcome") == "success" else "none",
+            goal="unanswered" if "unanswered-goal" in has else "tactic" if "tactic-failed" in has else "none",
+            assumed="assumed" in has, trial="trial-passed" in has)
 
     def names(self, row):
         """Whether a failure's evidence is a line that names its function."""
@@ -593,7 +616,7 @@ def ingest(folder, facts, variant=False):
 
 def main(arguments=None):
     options = argparse.ArgumentParser(prog="rad2v.ingest", description=__doc__.split("\n")[0])
-    options.add_argument("evidence", metavar="EVIDENCE")
+    options.add_argument("evidence", metavar="EVIDENCE", nargs="+")
     options.add_argument("--facts", required=True, help="the JSON that `rad2v.extract` wrote")
     options.add_argument("--out", default="out/status")
     given = options.parse_args(arguments)

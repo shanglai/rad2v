@@ -73,6 +73,7 @@ pre { background:var(--code); padding:.5rem; border-radius:6px; overflow:auto; f
 table { border-collapse:collapse; margin:.3rem 0 .6rem; font-size:.82rem; width:100%; }
 th, td { border:1px solid var(--line); padding:.2rem .35rem; vertical-align:top; text-align:left; }
 th { background:var(--code); font-weight:600; }
+pre.prose { white-space:pre-wrap; overflow-wrap:anywhere; }
 details.fold { margin:.4rem 0; color:var(--muted); }
 details.fold summary { cursor:pointer; }
 details.fold.group { color:inherit; border-left:2px solid var(--line); padding-left:.6rem; }
@@ -271,9 +272,9 @@ function renderDoc(key) {
       if (!list) { list = el('ul'); at.append(list); }
       list.append(unitEl(b.u, 'li'));
     } else if (b.t === 'p') {
-      if (b.fold) { const d = el('details', { class: 'fold' }, el('summary', {}, b.fold), unitEl(b.u, 'p')); at.append(d); } else at.append(unitEl(b.u, 'p'));
+      if (b.fold) { const d = el('details', { class: 'fold' }, el('summary', {}, inline(b.fold)), unitEl(b.u, 'p')); at.append(d); } else at.append(unitEl(b.u, 'p'));
     } else if (b.t === 'code') {
-      const pre = el('pre', {}, b.text); at.append(pre); at.append(chips(b.ids));
+      const pre = el('pre', b.lang ? { class: 'prose' } : {}, b.text); at.append(pre); at.append(chips(b.ids));
     } else if (b.t === 'table') {
       const t = el('table');
       if (b.caption) t.append(el('caption', {}, b.caption));

@@ -1,0 +1,10 @@
+rad2v's status rule in Rattle
+
+The sources in src/, specs/ and proofs/ are rad2v's own, Apache License, Version 2.0, like the rest
+of rad2v. The layout of the Bazel module (MODULE.bazel, BUILD.bazel, .bazelrc, .bazelversion) follows
+rattle/tests/outside of Rattle, https://github.com/anthropics/rattle, at commit
+3237c1496bb7566637d2bacf51c67d8c984d4e56, Copyright 2026 Anthropic PBC, Apache License, Version 2.0
+(https://www.apache.org/licenses/LICENSE-2.0). Rattle itself is not included: it is a dependency.
+
+rad2v is an independent project, not affiliated with or endorsed by Anthropic. Rattle is an
+unmaintained research preview.

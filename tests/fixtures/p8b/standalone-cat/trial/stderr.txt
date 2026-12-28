@@ -1,0 +1,9 @@
+INFO: Invocation ID: 69ac030c-0d40-435d-b132-a47c1f8dea9e
+INFO: Analyzed target //:cat.dev (0 packages loaded, 0 targets configured).
+INFO: Found 1 target...
+Target //:cat.dev up-to-date:
+  bazel-bin/cat.dev
+INFO: Elapsed time: 0.389s, Critical Path: 0.00s
+INFO: 1 process: 1 internal.
+INFO: Build completed successfully, 1 total action
+INFO: Running command line: bazel-bin/cat.dev

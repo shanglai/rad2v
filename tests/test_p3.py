@@ -29,7 +29,7 @@ CAT = os.path.join(ROOT, "fixtures", "standalone", "cat")
 RATTLE = os.environ.get("RAD2V_RATTLE", os.path.join(ROOT, "..", "rattle-src", "rattle"))
 EVIDENCE = os.environ.get("RAD2V_EVIDENCE", os.path.join(ROOT, "..", "rattle-evidence", "p1-2026-12-21", "evidence"))
 STORIES = os.path.join(ROOT, "examples", "stories")
-SCHEMA = os.path.join(ROOT, "schema", "rad2v-v0.5.schema.json")
+SCHEMA = os.path.join(ROOT, "schema", "rad2v-v0.6.schema.json")
 HAVE_RATTLE = os.path.isdir(os.path.join(RATTLE, "library"))
 
 

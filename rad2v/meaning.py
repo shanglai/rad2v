@@ -171,9 +171,23 @@ def readme_file(workspace, path, words):
 
 
 def readme_sections(workspace, path):
-    """[(heading, line)] of a README's own sections, in order: every heading but the title, outside code blocks."""
+    """[(heading, first line, last line, text)] of a README's own sections, in order: every heading but the title, outside
+    code blocks, each with all that stands before the next one, as written."""
+    lines = workspace.read(path).split("\n")
+    starts = section_headings(lines)
+    found = []
+    for (heading, line), (_, following) in zip(starts, starts[1:] + [("", len(lines) + 1)]):
+        end = following - 1
+        while end > line and not lines[end - 1].strip():
+            end -= 1
+        found.append((heading, line, end, "\n".join(it.rstrip("\r") for it in lines[line - 1:end])))
+    return found
+
+
+def section_headings(lines):
+    """[(heading, line)] of every heading but the title."""
     found, fenced = [], False
-    for number, line in enumerate(workspace.read(path).split("\n"), 1):
+    for number, line in enumerate(lines, 1):
         if line.strip().startswith(("```", "~~~")):
             fenced = not fenced
         heading = None if fenced else re.match(r"(#{1,6})\s+(.*?)\s*#*\s*$", line)

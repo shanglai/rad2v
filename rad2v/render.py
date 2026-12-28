@@ -41,7 +41,7 @@ def story_main(arguments=None):
     options.add_argument("source", metavar="FILE.rad2v|PROJECT")
     options.add_argument("--out", required=True, help="STORY.md for a file; a folder for a project")
     options.add_argument("--provider", help="render STORY.llm.<provider>.md from the file's model section")
-    options.add_argument("--evidence")
+    options.add_argument("--evidence", action="append")
     options.add_argument("--readme")
     options.add_argument("--rattle")
     options.add_argument("--variant", action="store_true", help="as for `rad2v build`")

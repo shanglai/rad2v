@@ -1,0 +1,9 @@
+"""rad2v's status rule, written and proved in Rattle, in a Bazel module of its own.
+
+Rattle's folder is a setting, not a path written here: `user.bazelrc` (not tracked) holds
+`common --override_module=rattle=/path/to/rattle-repo/rattle`. See README.md.
+"""
+
+module(name = "status_rule")
+
+bazel_dep(name = "rattle")

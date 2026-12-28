@@ -26,7 +26,10 @@ def words(text):
 def before_folds(lines):
     """The lines that show before any fold is opened. Of a fold, its summary shows."""
     shown, depth = [], 0
-    for line in lines:
+    for line, code in zip(lines, markdown.fenced(lines)):
+        if code:  # Quoted text is not the story's own markup.
+            shown += [line] * (depth == 0)
+            continue
         inline = re.sub(r"<details>(<summary>.*?</summary>).*?</details>", r"\1", line)
         if line.strip() == "<details>":
             depth += 1

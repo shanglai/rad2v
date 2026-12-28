@@ -1,14 +1,185 @@
 # The story of `exprc`
 
-Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.5`), from facts alone: no language model was used. Crates: `examples/exprc`, `examples/exprc/cli`. Every line ends with the ids of the facts it words; the fact index at the end lists them. Quoted comments, README lines and definitions are the project authors' own text, under the license their files state.
+Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.6`), from facts alone: no language model was used. Crates: `examples/exprc`, `examples/exprc/cli`. Every line ends with the ids of the facts it words; the fact index at the end lists them. Quoted comments, README lines and definitions are the project authors' own text, under the license their files state.
 
 ## 1. The story, top-down
 
 **`exprc`**: "This example is a compiler from a small expression language to x86 Linux executables, written in Rattle and proven correct against our formal model of x86 processors. …" (author's words) [A9]
 
-- Its README (`examples/exprc/README.md`) has these sections: "The Top-Level Theorem" (`README.md:11`); "Connecting Rattle to AnTT" (`README.md:45`); "Connecting to the x86 Model" (`README.md:82`); "Structure of the Proof" (`README.md:104`); "What is Trusted" (`README.md:132`). [R396]
+- Its README (`examples/exprc/README.md`) has 5 section(s). Each opens to its authors' own text, whole. [R396]
+
+<details>
+<summary>"The Top-Level Theorem" (<code>README.md:11</code>)</summary>
+
+The section "The Top-Level Theorem" of `examples/exprc/README.md`, lines 11 to 43, word for word (author's words): [R396]
+
+````markdown
+## The Top-Level Theorem
+
+Defining correctness of a compiler requires defining what a source program means. We define the semantics of the language with an interpreter, which is ordinary Rattle code in `src/expr.rt` and `src/lib.rt`.
+
+```rattle
+pub fn eval(&self) -> u64
+    ensures { word result ≡ twin.eval self.now }
+{
+    match self {
+        Expr::Const(n) => n.cast_unsigned(),
+        Expr::Un(op, operand) => op.eval(operand.eval()),
+        Expr::Bin(op, left, right) => op.eval(left.eval(), right.eval()),
+    }
+}
+
+pub fn interpret(expr: &Expr) -> String
+    ensures { result ≡ twin.interpret expr.now }
+{
+    let mut text = expr.eval().cast_signed().to_string();
+    text.push('\n');
+    text
+}
+```
+
+The correctness theorem is then the contract of `compile`. It states that the generated file prints exactly what the interpreter returns. The crate is marked `#![total]`, so `compile` is additionally proven to terminate and to never panic. The only way for compilation to fail is to run out of heap or stack memory.
+
+```rattle
+pub fn compile(expr: Expr) -> Vec<u8>
+    ensures { Prints result (twin.interpret expr) }
+{
+    link(&evaluate(expr))
+}
+```
+````
+
+</details>
+
+<details>
+<summary>"Connecting Rattle to AnTT" (<code>README.md:45</code>)</summary>
+
+The section "Connecting Rattle to AnTT" of `examples/exprc/README.md`, lines 45 to 80, word for word (author's words): [R396]
+
+````markdown
+## Connecting Rattle to AnTT
+
+Contracts are written in AnTT, and cannot yet call Rattle functions directly. Instead, each function that a contract needs has a *twin* in `specs/Twins.antt`, written over types that Rattle generates from the source enums. We admit that this duplication is a little ugly.
+
+```antt
+abbrev pub eval : Expr → U64
+eval (Const n) = bits n
+eval (Un op e) = UnOp-eval op (eval e)
+eval (Bin op left right) = BinOp-eval op (eval left) (eval right)
+
+abbrev pub interpret : Expr → List ℕ
+interpret e = line (eval e)
+```
+
+Importantly, the twins do not need to be trusted. The contract of `interpret` states that it returns `twin.interpret`, and the contract of `compile` states that the file prints `twin.interpret`. If the twin disagreed with the interpreter on any expression, the first contract would fail to prove, so the Rattle code remains the source of truth.
+
+Rattle lifts each contract into proof obligations named after the source function. Concretely, the compiler generates the following obligation for `interpret` (abridged), with one entry per call in the body that contains the contract of the callee.
+
+```text
+args : { expr : RefValue expr-Expr-Value; }
+eval : { result : ℕ; ensures : { value : ⟦word result ≡ twin.eval self.now⟧ … }; range : eval.result < (2 ^ 64); }
+cast_signed : { result : ℤ; ensures : … }
+to_string-text : { result : string-String-Value; ensures : … }
+push : { result : ⊤; ensures : { value : ⟦self.new ≡ self.old ++ specs.utf8.encode character⟧ … } }
+goal returns : ⟦result ≡ twin.interpret expr.now⟧
+```
+
+The obligation is discharged in `proofs/Compile.antt` by rewriting with each of these contracts in turn. Obligations without a hand-written proof, such as the one for `eval`, are discharged by a default tactic.
+
+```antt
+pub interpret-returns : needs.interpret-returns-goal
+interpret-returns it =
+    let value = back it.eval.result it.eval.range in
+    rw (it.push.ensures.value, it.to_string-text.ensures.value, it.cast_signed.ensures.value,
+      sym it.eval.ensures.value, value)
+```
+````
+
+</details>
+
+<details>
+<summary>"Connecting to the x86 Model" (<code>README.md:82</code>)</summary>
+
+The section "Connecting to the x86 Model" of `examples/exprc/README.md`, lines 82 to 102, word for word (author's words): [R396]
+
+````markdown
+## Connecting to the x86 Model
+
+It remains to define what it means for a file to print a string. We do not define any machine semantics in this example: `Prints` in `specs/Process.antt` is an instance of `Correct` from the user-level x86 model, which covers loading the ELF file, decoding and executing instructions, and servicing system calls. However Linux loads the file, every fair execution writes the text to standard output, performs no other visible action, and exits with status zero.
+
+```antt
+pub record Ready (host : Host) (launch : Launch) : Type 0 where
+  pub settings_valid : Settings.valid host.settings ≡ true
+  pub launch_valid : Launch-valid launch ≡ true
+  pub may_write : Passes launch.seccomp Sysno.write
+  pub may_exit : Passes launch.seccomp Sysno.exit_group
+  pub output_open : 1 ∈ launch.descriptors
+
+abbrev pub Prints : (executable text : List Nat) → Type 0
+Prints executable text =
+    (host : Host) (launch : Launch)
+    → Ready host launch
+    → Correct x86Isa host Allocator.any Scope-alone writes_succeed (file executable) launch
+        λ _ trace status. Wrote text trace × (status ≡ exited 0)
+```
+
+The assumptions about the environment are explicit in this statement. `Ready` describes how the process is launched, and `writes_succeed` is an environment where writes to standard output never fail and nothing else, such as a signal, interferes with the process.
+````
+
+</details>
+
+<details>
+<summary>"Structure of the Proof" (<code>README.md:104</code>)</summary>
+
+The section "Structure of the Proof" of `examples/exprc/README.md`, lines 104 to 130, word for word (author's words): [R396]
+
+````markdown
+## Structure of the Proof
+
+A caller only sees the contracts of the functions it calls, so the proof decomposes along the passes of the compiler. `evaluate` emits code that leaves the value of the expression in `rax`, and `link` turns any such code into an executable that prints the value. The theorem follows by composing the two.
+
+```rattle
+pub fn evaluate(expr: Expr) -> Vec<u8>
+    ensures { Computes result (twin.eval expr) }
+
+pub fn link(body: &[u8]) -> Vec<u8>
+    ensures { (value : U64) → Computes body.now value → Prints result (line value) }
+```
+
+Below these, each function that emits code has a contract describing what that code does when executed, stated as a Hoare triple over runs of the model (`specs/Machine.antt`). At the bottom, `encode` is proven against the decoder of the model: every modeled processor decodes the emitted bytes as the intended instruction.
+
+```rattle
+fn push_char(c: u8) -> Vec<u8>
+    ensures runs {
+        Triple (λ _. ⊤) result 1 λ before after.
+          (after.stack ≡ slot c ∷ before.stack)
+          × (rax after ≡ rax before)
+          × (after.trace ≡ before.trace)
+    }
+    ensures size { length result ≤ 11 }
+{
+    assemble(&[MovImm(Rdx, c as u64), Push(Rdx)])
+}
+```
+````
+
+</details>
+
+<details>
+<summary>"What is Trusted" (<code>README.md:132</code>)</summary>
+
+The section "What is Trusted" of `examples/exprc/README.md`, lines 132 to 134, word for word (author's words): [R396]
+
+```markdown
+## What is Trusted
+
+To believe the theorem, a reader needs to read `src/lib.rt`, `src/expr.rt` and `specs/Process.antt` . The command-line driver, which parses the input and writes the output file is proven memory-safe, but has no functional contracts. The [threat model](../../docs/THREAT_MODEL.md) lists what every Rattle proof trusts.
+```
+
+</details>
+
 - `exprc` is a workspace of 2 crates: 1 program(s) and 1 library crate(s), with 41 functions, not counting closures and what macros expand to. [R397]
-- Proof: of this workspace's 2 crates, 2 have a verdict and 0 do not. By the calls that rad2v resolved, its functions also use code outside this project with no verdict captured: Rattle's library crates `alloc`, `core`, `std` (25 functions), built as part of this build. [S64, S65, S66, S67, S68]
+- Proof: of this workspace's 2 crates, 2 have a verdict and 0 do not. By the calls that rad2v resolved, its functions also use code outside this project that has a verdict of its own in this evidence: Rattle's library crates `alloc` (20 functions), `core` (9 functions), `std` (2 functions). [S64, S65, S66, S67, S68]
 
 ### The crates, and what each is for
 
@@ -23,7 +194,14 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.5`), from facts alone: no la
 ### What the programs call in other crates, and what that promises
 
 - `compile` of `exprc`: When it returns: "If writes succeed, every fair run prints the text, does nothing else and exits with zero." (author's words, on `Prints`). Here `executable` is `result` and `text` is `twin.interpret expr`. [C24, D24, A23, F21]
-- `compile` of `exprc`: When it returns: for every `host` of `Host`, every `launch` of `Launch`, if `Ready host launch` holds, then `Correct x86Isa host Allocator.any Scope-alone writes_succeed (file result) launch λ _ trace status. Wrote (twin.interpret expr) trace × (status ≡ exited 0)` holds (`Prints` unfolded once). [C24, D24, D23, F21]
+
+<details>
+<summary>The formula of <code>Prints</code>, unfolded once</summary>
+
+`compile` of `exprc`: When it returns: for every `host` of `Host`, every `launch` of `Launch`, if `Ready host launch` holds, then `Correct x86Isa host Allocator.any Scope-alone writes_succeed (file result) launch λ _ trace status. Wrote (twin.interpret expr) trace × (status ≡ exited 0)` holds (`Prints` unfolded once). [C24, D24, D23, F21]
+
+</details>
+
 - `twin.interpret` is what the function `interpret` returns, by its contract ("What a compiled program should print.", author's words). By definition, `interpret e` is `line (eval e)`, where `line` is "The number, and a line feed." (author's words), and `eval` is what the function `expr::Expr::eval` returns, read as `word result`, by its contract. [D23, F20, C23, A17, D26, A24, D13, F18, C22]
 - `compile` of `exprc` ends on every run, and never panics. It is made of `evaluate::evaluate`, `link::link`. [R207, R208, X174, X175]
 - Without an `ensures` clause: `exprc: expr::free`. [F19]
@@ -2403,10 +2581,10 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.5`), from facts alone: no la
 
 ## 3. Proof, in plain English
 
-Proof: of this workspace's 2 crates, 2 have a verdict and 0 do not. By the calls that rad2v resolved, its functions also use code outside this project with no verdict captured: Rattle's library crates `alloc`, `core`, `std` (25 functions), built as part of this build. [S64, S65, S66, S67, S68]
+Proof: of this workspace's 2 crates, 2 have a verdict and 0 do not. By the calls that rad2v resolved, its functions also use code outside this project that has a verdict of its own in this evidence: Rattle's library crates `alloc` (20 functions), `core` (9 functions), `std` (2 functions). [S64, S65, S66, S67, S68]
 
-- `cli`: proved; the verdict build covers 10 of its 10 functions. By the calls that rad2v resolved, its functions also use code outside this project with no verdict captured: Rattle's library crates `alloc`, `core`, `std` (6 functions), built as part of this build. [S65, S66, S67, S68]
-- `exprc`: proved; the verdict build covers 31 of its 31 functions. By the calls that rad2v resolved, its functions also use code outside this project with no verdict captured: Rattle's library crates `alloc`, `core` (19 functions), built as part of this build. [S64, S66, S67]
+- `cli`: proved; the verdict build covers 10 of its 10 functions. By the calls that rad2v resolved, its functions also use code outside this project that has a verdict of its own in this evidence: Rattle's library crates `alloc` (4 functions), `core` (3 functions), `std` (2 functions). [S65, S66, S67, S68]
+- `exprc`: proved; the verdict build covers 31 of its 31 functions. By the calls that rad2v resolved, its functions also use code outside this project that has a verdict of its own in this evidence: Rattle's library crates `alloc` (16 functions), `core` (6 functions). [S64, S66, S67]
 
 ### Crate `examples/exprc/cli`
 
@@ -2437,7 +2615,7 @@ Rattle's compiler checked crate `examples/exprc/cli`'s functions against their c
 
 #### What the proof rests on
 
-- It uses the contracts of at least 11 library function(s): `vec::Vec::new`, `io::read`, `vec::editing::Vec::extend_from_slice`, `vec::Vec::push`, `vec::Vec::len`, `vec::editing::Vec::pop`, `option::Option::unwrap`, `boxed::Box::new`, 3 more. Their crates `alloc`, `core`, `std` were built as part of this build; no separate verdict captured. [S42, S46, S58, S43, S59, S44, S45, S51, S48, S60, S61, S62, S50, S63, M13, M14, M15] <details><summary>More</summary>The `BUILD.bazel` of library crate `alloc` lists 3 module(s) as `unproved`: `alloc-unproved`, `object-unproved`, `vec-unproved`. (`library/alloc/BUILD.bazel:11`) The `BUILD.bazel` of library crate `core` lists 4 module(s) as `unproved`: `any-outline-unproved`, `mem-unproved`, `object-unproved`, `slice-disjoint-unproved`. (`library/core/BUILD.bazel:11`) The `BUILD.bazel` of library crate `std` lists 5 module(s) as `unproved`: `error-unproved`, `object-unproved`, `rc-object-counts-unproved`, `string-unproved`, `sync-arc-object-counts-unproved`. (`library/std/BUILD.bazel:12`)</details>
+- It uses the contracts of at least 11 library function(s): `vec::Vec::new`, `io::read`, `vec::editing::Vec::extend_from_slice`, `vec::Vec::push`, `vec::Vec::len`, `vec::editing::Vec::pop`, `option::Option::unwrap`, `boxed::Box::new`, 3 more. Their crates `alloc`, `core`, `std` were proved by verdicts of their own. [S42, S46, S58, S43, S59, S44, S45, S51, S48, S60, S61, S62, S50, S63, M13, M14, M15] <details><summary>More</summary>The `BUILD.bazel` of library crate `alloc` lists 3 module(s) as `unproved`: `alloc-unproved`, `object-unproved`, `vec-unproved`. (`library/alloc/BUILD.bazel:11`) The `BUILD.bazel` of library crate `core` lists 4 module(s) as `unproved`: `any-outline-unproved`, `mem-unproved`, `object-unproved`, `slice-disjoint-unproved`. (`library/core/BUILD.bazel:11`) The `BUILD.bazel` of library crate `std` lists 5 module(s) as `unproved`: `error-unproved`, `object-unproved`, `rc-object-counts-unproved`, `string-unproved`, `sync-arc-object-counts-unproved`. (`library/std/BUILD.bazel:12`)</details>
 - No list of axioms was captured; the build writes one only when the crate's rule allows axioms. [S65, G2]
 - One build proves every function that its crate's rule covers, or none. [G3]
 
@@ -2507,7 +2685,7 @@ Rattle's compiler checked crate `examples/exprc`'s functions against their contr
 
 #### What the proof rests on
 
-- It uses the contracts of at least 14 library function(s): `vec::Vec::new`, `vec::editing::Vec::extend_from_slice`, `vec::Vec::push`, `num::signed::signs::i64::cast_unsigned`, `vec::editing::Vec::pop`, `vec::Vec::destroy_empty`, `slice::RefSlice::len`, `vec::Vec::len`, 6 more. Their crates `alloc`, `core` were built as part of this build; no separate verdict captured. [S42, S46, S43, S44, S45, S47, S48, S49, S50, S51, S52, S53, S54, S55, S56, S57, M13, M14] <details><summary>More</summary>The `BUILD.bazel` of library crate `alloc` lists 3 module(s) as `unproved`: `alloc-unproved`, `object-unproved`, `vec-unproved`. (`library/alloc/BUILD.bazel:11`) The `BUILD.bazel` of library crate `core` lists 4 module(s) as `unproved`: `any-outline-unproved`, `mem-unproved`, `object-unproved`, `slice-disjoint-unproved`. (`library/core/BUILD.bazel:11`)</details>
+- It uses the contracts of at least 14 library function(s): `vec::Vec::new`, `vec::editing::Vec::extend_from_slice`, `vec::Vec::push`, `num::signed::signs::i64::cast_unsigned`, `vec::editing::Vec::pop`, `vec::Vec::destroy_empty`, `slice::RefSlice::len`, `vec::Vec::len`, 6 more. Their crates `alloc`, `core` were proved by verdicts of their own. [S42, S46, S43, S44, S45, S47, S48, S49, S50, S51, S52, S53, S54, S55, S56, S57, M13, M14] <details><summary>More</summary>The `BUILD.bazel` of library crate `alloc` lists 3 module(s) as `unproved`: `alloc-unproved`, `object-unproved`, `vec-unproved`. (`library/alloc/BUILD.bazel:11`) The `BUILD.bazel` of library crate `core` lists 4 module(s) as `unproved`: `any-outline-unproved`, `mem-unproved`, `object-unproved`, `slice-disjoint-unproved`. (`library/core/BUILD.bazel:11`)</details>
 - No list of axioms was captured; the build writes one only when the crate's rule allows axioms. [S64, G2]
 - One build proves every function that its crate's rule covers, or none. [G3]
 
@@ -3501,28 +3679,28 @@ digits_within (suc fuel) n = cond (ltb n 10) [] (digits_within fuel (n / 10)) ++
 | S39 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
 | S40 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
 | S41 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S42 | status | `crate_status.library-built` | `verdicts/bep.json` line 1094, sha256 `c4fdfd732bda` |
-| S43 | status | `status.library-built` |  |
-| S44 | status | `status.library-built` |  |
-| S45 | status | `status.library-built` |  |
-| S46 | status | `crate_status.library-built` | `verdicts/bep.json` line 385, sha256 `c4fdfd732bda` |
-| S47 | status | `status.library-built` |  |
-| S48 | status | `status.library-built` |  |
-| S49 | status | `status.library-built` |  |
-| S50 | status | `status.library-built` |  |
-| S51 | status | `status.library-built` |  |
-| S52 | status | `status.library-built` |  |
-| S53 | status | `status.library-built` |  |
-| S54 | status | `status.library-built` |  |
-| S55 | status | `status.library-built` |  |
-| S56 | status | `status.library-built` |  |
-| S57 | status | `status.library-built` |  |
-| S58 | status | `crate_status.library-built` | `verdicts/bep.json` line 1102, sha256 `c4fdfd732bda` |
-| S59 | status | `status.library-built` |  |
-| S60 | status | `status.library-built` |  |
-| S61 | status | `status.library-built` |  |
-| S62 | status | `status.library-built` |  |
-| S63 | status | `status.library-built` |  |
+| S42 | status | `crate_status.library-verdict.part` | `library:alloc/bep.json`, sha256 `3245195495b4` |
+| S43 | status | `status.library-verdict` |  |
+| S44 | status | `status.library-verdict` |  |
+| S45 | status | `status.library-verdict` |  |
+| S46 | status | `crate_status.library-verdict.part` | `library:core/bep.json`, sha256 `5e311aa1be16` |
+| S47 | status | `status.library-verdict` |  |
+| S48 | status | `status.library-verdict` |  |
+| S49 | status | `status.library-verdict` |  |
+| S50 | status | `status.library-verdict` |  |
+| S51 | status | `status.library-verdict` |  |
+| S52 | status | `status.library-verdict` |  |
+| S53 | status | `status.library-verdict` |  |
+| S54 | status | `status.library-verdict` |  |
+| S55 | status | `status.library-verdict` |  |
+| S56 | status | `status.library-verdict` |  |
+| S57 | status | `status.library-verdict` |  |
+| S58 | status | `crate_status.library-verdict.part` | `library:std/bep.json`, sha256 `d088cd01de6f` |
+| S59 | status | `status.library-verdict` |  |
+| S60 | status | `status.library-verdict` |  |
+| S61 | status | `status.library-verdict` |  |
+| S62 | status | `status.library-verdict` |  |
+| S63 | status | `status.library-verdict` |  |
 | S64 | status | `crate_status.success` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
 | S65 | status | `crate_status.success` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
 | S66 | status | `outside.crate` |  |

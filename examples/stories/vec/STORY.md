@@ -1,13 +1,13 @@
 # The story of `vec`
 
-Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.5`), from facts alone: no language model was used. Crates: `app`, `vec`. Every line ends with the ids of the facts it words; the fact index at the end lists them. Quoted comments, README lines and definitions are the project authors' own text, under the license their files state.
+Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.6`), from facts alone: no language model was used. Crates: `app`, `vec`. Every line ends with the ids of the facts it words; the fact index at the end lists them. Quoted comments, README lines and definitions are the project authors' own text, under the license their files state.
 
 ## 1. The story, top-down
 
 **`vec`**: "`Node::clone` and `Vec::clone` call each other, though `Vec` was compiled and proved first." (author's words) [A1]
 
 - `vec` is a workspace of 2 crates: 1 program(s) and 1 library crate(s), with 12 functions, not counting closures and what macros expand to. [R82]
-- Proof: of this workspace's 2 crates, 2 have a verdict and 0 do not. By the calls that rad2v resolved, its functions also use code outside this project with no verdict captured: Rattle's library crates `alloc`, `core` (7 functions), built as part of this build. [S21, S22, S23, S24]
+- Proof: of this workspace's 2 crates, 2 have a verdict and 0 do not. By the calls that rad2v resolved, its functions also use code outside this project that has a verdict of its own in this evidence: Rattle's library crates `alloc` (4 functions), `core` (6 functions). [S21, S22, S23, S24]
 
 ### The crates, and what each is for
 
@@ -666,10 +666,10 @@ No process reaches `Vec::clone`, `Vec::drop` by a call that rad2v resolved; see 
 
 ## 3. Proof, in plain English
 
-Proof: of this workspace's 2 crates, 2 have a verdict and 0 do not. By the calls that rad2v resolved, its functions also use code outside this project with no verdict captured: Rattle's library crates `alloc`, `core` (7 functions), built as part of this build. [S21, S22, S23, S24]
+Proof: of this workspace's 2 crates, 2 have a verdict and 0 do not. By the calls that rad2v resolved, its functions also use code outside this project that has a verdict of its own in this evidence: Rattle's library crates `alloc` (4 functions), `core` (6 functions). [S21, S22, S23, S24]
 
 - `app`: proved; the verdict build covers 4 of its 4 functions. [S21]
-- `vec`: proved; the verdict build covers 8 of its 8 functions. By the calls that rad2v resolved, its functions also use code outside this project with no verdict captured: Rattle's library crates `alloc`, `core` (7 functions), built as part of this build. [S22, S23, S24]
+- `vec`: proved; the verdict build covers 8 of its 8 functions. By the calls that rad2v resolved, its functions also use code outside this project that has a verdict of its own in this evidence: Rattle's library crates `alloc` (4 functions), `core` (6 functions). [S22, S23, S24]
 
 ### Crate `app`
 
@@ -738,7 +738,7 @@ Rattle's compiler checked crate `vec`'s functions against their contracts and ac
 
 #### What the proof rests on
 
-- It uses the contracts of at least 6 library function(s): `alloc::allocate`, `ptr::NonNull::as_ptr`, `ptr::copy_nonoverlapping`, `alloc::deallocate`, `ptr::write`, `ptr::read`. Their crates `alloc`, `core` were built as part of this build; no separate verdict captured. [S13, S15, S14, S16, S17, S18, S19, S20, M12, M13] <details><summary>More</summary>The `BUILD.bazel` of library crate `alloc` lists 3 module(s) as `unproved`: `alloc-unproved`, `object-unproved`, `vec-unproved`. (`@rattle/rattle/library/alloc/BUILD.bazel:11`) The `BUILD.bazel` of library crate `core` lists 4 module(s) as `unproved`: `any-outline-unproved`, `mem-unproved`, `object-unproved`, `slice-disjoint-unproved`. (`@rattle/rattle/library/core/BUILD.bazel:11`)</details>
+- It uses the contracts of at least 6 library function(s): `alloc::allocate`, `ptr::NonNull::as_ptr`, `ptr::copy_nonoverlapping`, `alloc::deallocate`, `ptr::write`, `ptr::read`. Their crates `alloc`, `core` were proved by verdicts of their own. [S13, S15, S14, S16, S17, S18, S19, S20, M12, M13] <details><summary>More</summary>The `BUILD.bazel` of library crate `alloc` lists 3 module(s) as `unproved`: `alloc-unproved`, `object-unproved`, `vec-unproved`. (`@rattle/rattle/library/alloc/BUILD.bazel:11`) The `BUILD.bazel` of library crate `core` lists 4 module(s) as `unproved`: `any-outline-unproved`, `mem-unproved`, `object-unproved`, `slice-disjoint-unproved`. (`@rattle/rattle/library/core/BUILD.bazel:11`)</details>
 - No list of axioms was captured; the build writes one only when the crate's rule allows axioms. [S22, G2]
 - One build proves every function that its crate's rule covers, or none. [G3]
 
@@ -960,14 +960,14 @@ In words: `get_elem? list index` is `some x`. [D3]
 | S10 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
 | S11 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
 | S12 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
-| S13 | status | `crate_status.library-built` | `verdict/bep.json` line 111, sha256 `d33c3c06ad3a` |
-| S14 | status | `status.library-built` |  |
-| S15 | status | `crate_status.library-built` | `verdict/bep.json` line 97, sha256 `d33c3c06ad3a` |
-| S16 | status | `status.library-built` |  |
-| S17 | status | `status.library-built` |  |
-| S18 | status | `status.library-built` |  |
-| S19 | status | `status.library-built` |  |
-| S20 | status | `status.library-built` |  |
+| S13 | status | `crate_status.library-verdict.part` | `library:alloc/bep.json`, sha256 `3245195495b4` |
+| S14 | status | `status.library-verdict` |  |
+| S15 | status | `crate_status.library-verdict.part` | `library:core/bep.json`, sha256 `5e311aa1be16` |
+| S16 | status | `status.library-verdict` |  |
+| S17 | status | `status.library-verdict` |  |
+| S18 | status | `status.library-verdict` |  |
+| S19 | status | `status.library-verdict` |  |
+| S20 | status | `status.library-verdict` |  |
 | S21 | status | `crate_status.success` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
 | S22 | status | `crate_status.success` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
 | S23 | status | `outside.crate` |  |

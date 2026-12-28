@@ -18,19 +18,20 @@ rad2v is an independent project. It is not affiliated with or endorsed by Anthro
 | P5 | Map polish: rooms that show their control skeleton at every zoom, a building that fills its pane, labels that never overlap, a right column that cuts nothing off, a faster and smaller page; no branches as `fan_out` in the ad2v bridge; a budget ledger with actual and worst case | Done: [reports/REPORT-P5.md](reports/REPORT-P5.md) |
 | P6 | Proof worded in plain English by templates; each claim of model prose checked against the facts; a diagnostic catalog generated from the compiler's source; two model tiers per provider; small map fixes; format `rad2v/0.3` | Done: [reports/REPORT-P6.md](reports/REPORT-P6.md) |
 | P7 | A shorter Proof section that words each named definition; the claim check on trial (it marks, never replaces) with a blind set for it; what the evidence says of Rattle's library; a story and a map for a whole workspace; notice of what is sent to a model; format `rad2v/0.4` | Done: [reports/REPORT-P7.md](reports/REPORT-P7.md) |
-| P8a | Headlines that name the code outside a project with no verdict captured; a workspace's theorem in words, its README's headings and the build's choice at the top; more definitions worded; method calls resolved by the receiver's type and through Rattle's macros; a workspace's map that opens one crate at a time; data compared across machines, not compressed bytes; format `rad2v/0.5` | Done: [REPORT.md](REPORT.md) |
-| P8b | Work that needs a machine that can build Rattle | Not started |
+| P8a | Headlines that name the code outside a project with no verdict captured; a workspace's theorem in words, its README's headings and the build's choice at the top; more definitions worded; method calls resolved by the receiver's type and through Rattle's macros; a workspace's map that opens one crate at a time; data compared across machines, not compressed bytes; format `rad2v/0.5` | Done: [reports/REPORT-P8a.md](reports/REPORT-P8a.md) |
+| P8b | What a build costs on three machine sizes; `rad2v capture`, which keeps the evidence of your own build; verdicts of the library crates and `third_party` crates that the examples call; rad2v's own status rule written and proved in Rattle; a README's sections quoted whole in a workspace's story; format `rad2v/0.6` | Done: [REPORT.md](REPORT.md) |
 
 Start here:
 
 - [docs/HOW-RAD2V-WORKS.md](docs/HOW-RAD2V-WORKS.md): what rad2v reads and writes, and why each line can be traced.
+- [docs/CAPTURE.md](docs/CAPTURE.md): how to capture your own build, and what that evidence does and doesn't establish.
 - [docs/WALKTHROUGH-cat.md](docs/WALKTHROUGH-cat.md): one claim of `cat`, from source to screen.
 - [docs/GLOSSARY.md](docs/GLOSSARY.md): the terms.
-- [docs/FORMAT.md](docs/FORMAT.md): the viz file, format `rad2v/0.5` (schema in [schema/](schema/rad2v-v0.5.schema.json)).
+- [docs/FORMAT.md](docs/FORMAT.md): the viz file, format `rad2v/0.6` (schema in [schema/](schema/rad2v-v0.6.schema.json)).
 - [docs/ISO-MAP.md](docs/ISO-MAP.md): how to read the isometric map, and which fact each shape draws.
 - [docs/AD2V-BRIDGE.md](docs/AD2V-BRIDGE.md): the same file in ad2v's viewer, what carries over and what does not.
-- Example stories, each with its viz file (`.rad2v`), `STORY.md` and `index.html` (open it in a browser; it loads nothing), and for two of them model-worded versions `STORY.llm.<provider>.md`: [cat](examples/stories/cat/STORY.md), [vec](examples/stories/vec/STORY.md), [zlib compress](examples/stories/zlib-compress/STORY.md), and [cat with one line changed so that its build fails](examples/stories/cat-broken/STORY.md).
-- Two workspaces, from Rattle's own examples:
+- Seven example stories, each with its viz file (`.rad2v`), `STORY.md` and `index.html` (open it in a browser; it loads nothing), and for two of them model-worded versions `STORY.llm.<provider>.md`: [cat](examples/stories/cat/STORY.md), [vec](examples/stories/vec/STORY.md), [zlib compress](examples/stories/zlib-compress/STORY.md), and [cat with one line changed so that its build fails](examples/stories/cat-broken/STORY.md).
+- Three more: two workspaces of several crates from Rattle's own examples, and one crate of rad2v's:
   - [exprc](examples/stories/exprc/STORY.md): a compiler from expressions to x86 executables, 2 crates and 41 functions. Its theorem is the contract of one function, `compile`.
   - [zlib](examples/stories/zlib/): a compressor and decompressor, 18 crates and 317 functions. Open its `index.html`. Its `STORY.md` is over 3 MB, so it isn't kept here (no story over 1 MB is); this writes it:
 
@@ -38,13 +39,21 @@ Start here:
 python -m rad2v story examples\stories\zlib\zlib.rad2v --out examples\stories\zlib\STORY.md
 ```
 
+  - [status-rule](examples/stories/status-rule/STORY.md): rad2v's own rule for the proof status of a claim, in Rattle, with three contracts ([rattle/status_rule](rattle/status_rule/README.md)). It is a showcase, not what rad2v runs: the rule that ships is Python, and a test compares the two on all 72 possible inputs.
+
 ![The viewer on vec: the story, the isometric map of the program at middle zoom, the top-down diagram and main's process map](docs/img/iso-vec-middle-dark.png)
 
 The quoted comments, README lines and definitions in them are the Rattle authors' text, under Rattle's license.
 
 ## Install and run
 
-You need Python 3.11 or later, and nothing else: no packages, no network, no WSL (the browser tests use a local Chrome and `websocket-client` if present, and skip otherwise). It runs on Windows, macOS and Linux. rad2v never runs Rattle's compiler: you build your project as usual (Rattle runs on x86-64 Linux only), and rad2v reads what the build left.
+You need Python 3.11 or later, and nothing else: no packages, no network, no WSL (the browser tests use a local Chrome and `websocket-client` if present, and skip otherwise). It runs on Windows, macOS and Linux. rad2v doesn't build anything by itself: you build your project as usual (Rattle runs on x86-64 Linux only), and rad2v reads what the build left. The one command that runs something is `rad2v capture`, and it runs the build that you type.
+
+To keep the evidence of your build, put `rad2v capture` before it, in the project's folder ([docs/CAPTURE.md](docs/CAPTURE.md); a build file can run any command, so do this only with a project that you would build anyway):
+
+```sh
+rad2v capture --out evidence -- bazel build //:cat
+```
 
 ```powershell
 python -m rad2v extract path\to\project --out out\facts
@@ -52,7 +61,7 @@ python -m rad2v extract path\to\project --out out\facts
 
 The folder may be one crate or hold many. rad2v finds Rattle's `rattle/` folder, whose `library/` it reads for the contracts of `core`, `alloc`, `std` and the allocators, in this order: the folder that holds the project, `--override_module=rattle=PATH` in the project's `user.bazelrc` or `.bazelrc`, `local_path_override` in its `MODULE.bazel`, or `--rattle PATH`. `--no-library` skips it. This writes `out\facts.sqlite` and `out\facts.json`, with the same tables. The same input gives the same output, byte for byte in the JSON, on every machine.
 
-Then, with the output of your builds captured as folders that each hold `run.json` (command, exit status), `stdout.txt`, `stderr.txt` and Bazel's build event file `bep.json`, plus any `*.verdict.axioms`:
+Then, with the evidence that `rad2v capture` wrote, or folders made by hand that each hold `run.json` (command, exit status), `stdout.txt`, `stderr.txt` and Bazel's build event file `bep.json`, plus any `*.verdict.axioms`:
 
 ```powershell
 python -m rad2v ingest path\to\evidence --facts out\facts.json --out out\status
@@ -108,7 +117,7 @@ python -m tests.gates g1 ..\rattle-src\rattle
 python -m rad2v extract fixtures\standalone\cat --out out\standalone_cat
 ```
 
-The P1 evidence (raw toolchain output for the corpus and for the standalone `cat`) is kept in the private bucket `gs://example-bucket/p1/2026-12-21/`, with a `MANIFEST.txt` of sizes and SHA-256s. See [REPORT.md](REPORT.md).
+The P1 evidence (raw toolchain output for the corpus and for the standalone `cat`) is kept in the private bucket `gs://example-bucket/p1/2026-12-21/`, with a `MANIFEST.txt` of sizes and SHA-256s; P8b's (the library, three `third_party` crates, the standalone `cat` through the wrapper, `rattle/status_rule`, and the measurements) in `p8b/2026-12-27/` beside it. `python -m tests.examples write` rebuilds the seven stories from the two.
 
 ## What it records
 
@@ -144,16 +153,17 @@ A free-tier key may let the provider keep and use what you send, for example to 
 - Proof status is per crate: a verdict build succeeds or fails as a whole. A failure is pinned to a function only when the compiler's diagnostic names it; a failure that names no function (such as an `omega` step) marks every function of the crate `build-failed`, with the diagnostic's file and line. Per function there is only a trial (`--only PREFIX --no-callees`), which is not a verdict: P1 ran 100 sampled functions, all passed, median 2.7 s each after the crate's own trial. The trial's output doesn't say which functions a prefix selected, so a prefix that begins other names covers them too.
 - A build of an edited copy (a variant) gives no status to the project as it is; `tests/p1_cat_variants.py` shows how to read one as the edited copy's own verdict.
 - It doesn't infer types as a compiler does. A method call is resolved when the receiver's type can be read from the source (a parameter, a `let`, a field, a cast, a resolved function's result), and Rattle's library's own item-level macros are expanded for it; macros inside function bodies are not. In `zlib`, 92 of 1,263 calls still lead to nothing that rad2v resolved, and in `exprc` 8 of 180. Each step after an ambiguous call is marked, since that call may hide steps.
-- It doesn't build anything. Where the evidence holds no verdict for a crate, such as the `third_party` crates that `zlib` calls, rad2v says that none was captured; it can't say whether one would succeed.
+- Where the evidence holds no verdict for a crate, rad2v says that none was captured; it can't say whether one would succeed. Evidence isn't signed, and nothing ties it to the version of the sources that you give rad2v ([docs/CAPTURE.md](docs/CAPTURE.md)).
 - The control skeleton is syntactic. It does not track values through calls, fields, references or closures (a closure's calls are marked as such, with no guard of when the closure runs), and says a value is "known only at run time" unless it is a literal or a constant. Statements it cannot parse are shown as `opaque`, with their text: 2 of 7,989 statement steps in the corpus, both in `$name` macro templates.
 - 35% of the corpus's project clauses still have no content template and are shown as their original AnTT text (or a model's wording, labelled, if you bring one).
 - It reads only `//!` and `///` comments in `.rt`, not plain `//` comments, and only README paragraphs that come first or name a crate.
-- The proof of Rattle's own library is only partly known: its crates were built as part of the captured builds, with no verdict of their own captured, and rad2v says that, with the modules that their build files list as `unproved`.
+- A verdict of Rattle's own library leaves out the modules that its build files list as `unproved` (4 in `core`, 3 in `alloc`, 5 in `std`). rad2v names them, and says when a project calls into one; it doesn't say what follows from that.
+- The status rule is proved in Rattle for the Rattle function only. rad2v runs the Python one, compared with it on every input; how rad2v reads evidence from files is covered by tests, not by a proof.
 - A definition of the specs that neither a template nor its author words is shown as its original text, marked "no plain wording yet".
 - The claim check depends on a model to read the sentence: on 54 labelled sentences it missed 3 of the 28 that the facts do not support, and it flags some true ones ([P6's report](reports/REPORT-P6.md), section 3). It is on trial: a set of 200 sentences waits for labels by hand (`tests/claims/blind/`).
 - 45 of the 1,822 expected error lines in Rattle's own tests fit more than one kind of error, and stay `unclassified`; so do 27 of the 122 error lines of P1's edited copies, mostly texts the compiler builds freely.
 - It has no measure of which tests reach a function. In a workspace it follows a build file's default choice of an alias, and does not tell the story of the other choices from the programs down. It says that two choices state the same contract only when their clauses are the same, word for word, and use the same definitions.
-- It lists a README's headings but quotes only its first paragraph, so limits that the authors state further down are pointed to, not repeated.
+- It quotes a workspace's README section by section, but it doesn't read it: a limit that the authors state there is no fact, and no status depends on it.
 - A workspace's map opens one crate at a time at middle zoom. Calls into other crates end at those crates' blocks, and a crate of 94 functions, `zlib`'s largest, still hides many names until you zoom in or select.
 - The isometric map draws one room per function and no per-closure maps. It hides labels that do not fit: on a 216-function file most names appear only on zooming in or selecting. That file's page is 1.5 MB, and a pan, a zoom step or a selection takes 22 to 33 ms (medians, headless Chrome without its frame limit); the slowest 5% of selections take about 100 ms.
 - Vertex AI is supported in code but not tried: the owner's key is a Gemini API key, and the Vertex API is not enabled in its project.

@@ -39,7 +39,9 @@ fixtures/**/ad2v.yaml
 
 # Third-party clones and downloaded evidence (they belong outside this tree; listed as a safety net)
 rattle-src/
-rattle/
+# A clone of Rattle, but not rad2v's own crate in `rattle/status_rule/`
+rattle/*
+!rattle/status_rule/
 rattle-evidence/
 *.tar.zst
 

@@ -1,0 +1,22 @@
+{
+ "arguments": [],
+ "command": [
+  "bazel",
+  "run",
+  "--color=no",
+  "--curses=no",
+  "--noshow_progress",
+  "--disk_cache=~/work/cache-cat",
+  "//:cat.dev"
+ ],
+ "crate_label": "//:cat",
+ "cwd": "~/standalone/cat",
+ "exit": 0,
+ "kind": "trial",
+ "project": "cat",
+ "rattle_commit": "3237c1496bb7566637d2bacf51c67d8c984d4e56",
+ "seconds": 7.192,
+ "started": "2026-12-28T05:52:00Z",
+ "target": "//:cat.dev",
+ "timed_out": false
+}

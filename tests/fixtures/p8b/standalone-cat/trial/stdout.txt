@@ -1,0 +1,1 @@
+cat passes its trial. Only a build checks the rest, and gives a verdict.

@@ -168,7 +168,9 @@ class Renderer:
             elif kind == "code":
                 if out and out[-1] != "":
                     out.append("")
-                out += ["```antt", block["text"], "```", ""]
+                # A quoted README may hold fences of its own: ours is longer than any of them.
+                fence = "`" * max(3, 1 + max((len(it) for it in re.findall(r"^\s*(`{3,})", block["text"], re.M)), default=0))
+                out += [fence + block.get("lang", "antt"), block["text"], fence, ""]
             elif kind == "table":
                 if out and out[-1] != "":
                     out.append("")
@@ -247,11 +249,27 @@ def render(data, provider=None):
     return Renderer(data, provider).render()
 
 
+def fenced(lines):
+    """For each line, whether it is a fence of a code block or inside one. A block ends at a fence as long as its first,
+    so a quoted README may hold shorter ones."""
+    found, open_ = [], ""
+    for line in lines:
+        mark = re.match(r"\s*(`{3,})", line)
+        inside = bool(open_ or mark)
+        if mark and not open_:
+            open_ = mark.group(1)
+        elif mark and len(mark.group(1)) >= len(open_) and not line.strip().strip("`"):
+            open_ = ""
+        found.append(inside)
+    return found
+
+
 def section_lines(text, number):
     """The lines of section `number` (1-5) of a rendered STORY.md, heading included."""
     lines = text.split("\n")
-    start = next(i for i, line in enumerate(lines) if line.startswith(f"## {number}."))
-    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
+    code = fenced(lines)
+    start = next(i for i, line in enumerate(lines) if line.startswith(f"## {number}.") and not code[i])
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## ") and not code[i]), len(lines))
     while end > start and not lines[end - 1].strip():
         end -= 1
     return lines[start:end]

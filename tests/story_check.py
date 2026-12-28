@@ -19,13 +19,12 @@ IDS = re.compile(r"\[((?:[A-Z]\d+)(?:,\s*[A-Z]\d+)*)\][.!?]?\s*$")
 def sentence_lines(markdown):
     """(line number, text) of each line that must end in ids: prose and list items after the
     title block, outside code fences, headings, the fact index and quoted model notes."""
-    lines, fenced, started, index = [], False, False, False
-    for number, line in enumerate(markdown.splitlines(), 1):
+    from rad2v.markdown import fenced
+    lines, started, index = [], False, False
+    written = markdown.splitlines()
+    for number, (line, code) in enumerate(zip(written, fenced(written)), 1):
         text = line.strip()
-        if text.startswith("```"):
-            fenced = not fenced
-            continue
-        if fenced or not text:
+        if code or not text:
             continue
         # Longer material folded at the end of a line belongs to the line's sentence and has its ids; a fold that is
         # the whole line ("Evidence:", "- And:") holds sentences of its own.

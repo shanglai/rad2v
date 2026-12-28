@@ -1,4 +1,4 @@
-"""Rebuilds the six committed example stories, or checks that a rebuild holds the same data.
+"""Rebuilds the seven committed example stories, or checks that a rebuild holds the same data.
 
     python -m tests.examples write [NAME ...]          # into examples/stories
     python -m tests.examples check [NAME ...] [--seeds 1,42]
@@ -6,7 +6,8 @@
     python -m tests.examples digest [NAME ...]         # needs only this repository
 
 Each build runs in its own process, one at a time. The projects are this repository's fixtures and Rattle's
-clone (`RAD2V_RATTLE`); the evidence is P1's (`RAD2V_EVIDENCE`). Model wording, where an example has any, is
+clone (`RAD2V_RATTLE`); the evidence is P1's (`RAD2V_EVIDENCE`) and P8b's builds of the library, of three third_party
+crates and of `rattle/status_rule` (`RAD2V_EVIDENCE_P8B`). Model wording, where an example has any, is
 replayed from `out/llm_cache`: this script never calls a model, and stops if an answer is missing.
 `check` compares the data (the JSON inside each file), not compressed bytes: see `docs/FORMAT.md`.
 `digest` writes each committed viz file and page again on this machine, compares the data, and prints its SHA-256.
@@ -27,17 +28,20 @@ ROOT = os.path.dirname(HERE)
 STORIES = os.path.join(ROOT, "examples", "stories")
 RATTLE = os.environ.get("RAD2V_RATTLE", os.path.normpath(os.path.join(ROOT, "..", "rattle-src", "rattle")))
 EVIDENCE = os.environ.get("RAD2V_EVIDENCE", os.path.normpath(os.path.join(ROOT, "..", "rattle-evidence", "p1-2026-12-21", "evidence")))
+OUTSIDE = os.environ.get("RAD2V_EVIDENCE_P8B", os.path.normpath(os.path.join(ROOT, "..", "rattle-evidence", "p8b-2026-12-27", "evidence")))
+LIBRARY, THIRD_PARTY = os.path.join(OUTSIDE, "library"), os.path.join(OUTSIDE, "third-party")
 LLM = ("anthropic", "google")
 BIG = 1_000_000  # A STORY.md over this many bytes is not committed (P8a).
 
-# name: (project folder, evidence, file's name, extra options, whether it has model wording)
+# name: (project folder, evidence folders, file's name, extra options, whether it has model wording)
 EXAMPLES = {
-    "cat": (os.path.join(ROOT, "fixtures", "standalone", "cat"), os.path.join(EVIDENCE, "standalone-cat"), "cat.rad2v", [], True),
-    "cat-broken": (None, cat_broken.EVIDENCE, "cat-broken.rad2v", ["--variant"], False),
-    "vec": (os.path.join(ROOT, "fixtures", "standalone", "vec"), os.path.join(EVIDENCE, "standalone-vec"), "vec.rad2v", [], False),
-    "zlib-compress": (os.path.join(RATTLE, "examples", "zlib", "compress"), os.path.join(EVIDENCE, "corpus"), "compress.rad2v", [], True),
-    "exprc": (os.path.join(RATTLE, "examples", "exprc"), os.path.join(EVIDENCE, "corpus"), "exprc.rad2v", [], False),
-    "zlib": (os.path.join(RATTLE, "examples", "zlib"), os.path.join(EVIDENCE, "corpus"), "zlib.rad2v", ["--gzip"], False),
+    "cat": (os.path.join(ROOT, "fixtures", "standalone", "cat"), [os.path.join(EVIDENCE, "standalone-cat"), LIBRARY], "cat.rad2v", [], True),
+    "cat-broken": (None, [cat_broken.EVIDENCE, LIBRARY], "cat-broken.rad2v", ["--variant"], False),
+    "vec": (os.path.join(ROOT, "fixtures", "standalone", "vec"), [os.path.join(EVIDENCE, "standalone-vec"), LIBRARY], "vec.rad2v", [], False),
+    "zlib-compress": (os.path.join(RATTLE, "examples", "zlib", "compress"), [os.path.join(EVIDENCE, "corpus"), LIBRARY, THIRD_PARTY], "compress.rad2v", [], True),
+    "exprc": (os.path.join(RATTLE, "examples", "exprc"), [os.path.join(EVIDENCE, "corpus"), LIBRARY, THIRD_PARTY], "exprc.rad2v", [], False),
+    "zlib": (os.path.join(RATTLE, "examples", "zlib"), [os.path.join(EVIDENCE, "corpus"), LIBRARY, THIRD_PARTY], "zlib.rad2v", ["--gzip"], False),
+    "status-rule": (os.path.join(ROOT, "rattle", "status_rule"), [os.path.join(OUTSIDE, "status-rule"), LIBRARY], "status-rule.rad2v", [], False),
 }
 
 
@@ -52,7 +56,7 @@ def build(name, folder, seed="0"):
     environment.update({key: "cached-answers-only" for key in ("ANTHROPIC_API_KEY", "GOOGLE_API_KEY")})
     with tempfile.TemporaryDirectory() as scratch:
         project = project or cat_broken.make(scratch)
-        command = [sys.executable, "-m", "rad2v", "build", project, "--evidence", evidence, "--rattle", RATTLE, "--out", out] + options
+        command = [sys.executable, "-m", "rad2v", "build", project, *(part for it in evidence for part in ("--evidence", it)), "--rattle", RATTLE, "--out", out] + options
         if worded:
             command += ["--llm", ",".join(LLM), "--yes", "--budget", "0"]
         subprocess.run(command, cwd=ROOT, env=environment, check=True, stdout=subprocess.DEVNULL)

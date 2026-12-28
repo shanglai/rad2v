@@ -9,7 +9,7 @@ Rendered by rad2v 0.6.0 from the viz file, with feature texts worded by `claude-
 - It promises: after each system call: "At any time: it wrote nothing yet, or it read all and wrote the start of a right output." (author's words, on `OnCourse`). [C3, A2, D1, D2, D4]
 - It promises: of its system calls, once it returns: "At the end: it read all and the output is right, unless a call failed. Then the status is 1." (author's words, on `Exits`). [C4, A3, D5, D6, D4]
 - Crate `examples/zlib/compress` is marked `#![never_panics]`: by default its functions don't panic; rad2v reads `main`'s behavior as `may-not-end`: it never panics, but it may run forever (rule behavior.may-not-end). [M1, R7]
-- Proof: Proved (crate verdict): the verdict build of crate `examples/zlib/compress` succeeded, so every function in it that the build covers is proved against its contract. By the calls that rad2v resolved, its functions also use code outside this project with no verdict captured: Rattle's library crates `alloc`, `core`, `std` (2 functions), built as part of this build. [S16, S19, S20, S21]
+- Proof: Proved (crate verdict): the verdict build of crate `examples/zlib/compress` succeeded, so every function in it that the build covers is proved against its contract. By the calls that rad2v resolved, its functions also use code outside this project that has a verdict of its own in this evidence: crates `examples/zlib/cli` (1 function), `examples/zlib/zip` (1 function); Rattle's library crates `alloc` (1 function), `core` (1 function), `std` (1 function). [S16, S18, S20, S21, S22, S23]
 - To do that it has 1 process(es): `main`. [R25, R26]
 
 ### Process `main`
@@ -199,8 +199,8 @@ Rattle's compiler checked crate `examples/zlib/compress`'s functions against the
 
 #### What the proof rests on
 
-- It uses the contracts of 5 library function(s): `env::args`, `env::Args::next_bytes`, `slice::RefSlice::len`, `vec::zeroed::Vec::zeroed`, `vec::Vec::truncate`. Their crates `alloc`, `core`, `std` were built as part of this build; no separate verdict captured. [S12, S9, S6, S7, S8, S10, S13, S15, M4, M5, M6] <details><summary>More</summary>The `BUILD.bazel` of library crate `alloc` lists 3 module(s) as `unproved`: `alloc-unproved`, `object-unproved`, `vec-unproved`. (`library/alloc/BUILD.bazel:11`) The `BUILD.bazel` of library crate `core` lists 4 module(s) as `unproved`: `any-outline-unproved`, `mem-unproved`, `object-unproved`, `slice-disjoint-unproved`. (`library/core/BUILD.bazel:11`) The `BUILD.bazel` of library crate `std` lists 5 module(s) as `unproved`: `error-unproved`, `object-unproved`, `rc-object-counts-unproved`, `string-unproved`, `sync-arc-object-counts-unproved`. (`library/std/BUILD.bazel:12`)</details>
-- It uses the contracts of 4 function(s) of `examples/zlib/cli`, `examples/zlib/zip`, outside this project, each proved by the verdict build of its own crate: `read_input`, `write_output`, `compress_bound`, `compress`. [S4, S5, S11, S14, S17, S22, S18, S23]
+- It uses the contracts of 5 library function(s): `env::args`, `env::Args::next_bytes`, `slice::RefSlice::len`, `vec::zeroed::Vec::zeroed`, `vec::Vec::truncate`. Their crates `alloc`, `core`, `std` were proved by verdicts of their own. [S12, S9, S6, S7, S8, S10, S13, S15, M4, M5, M6] <details><summary>More</summary>The `BUILD.bazel` of library crate `alloc` lists 3 module(s) as `unproved`: `alloc-unproved`, `object-unproved`, `vec-unproved`. (`library/alloc/BUILD.bazel:11`) The `BUILD.bazel` of library crate `core` lists 4 module(s) as `unproved`: `any-outline-unproved`, `mem-unproved`, `object-unproved`, `slice-disjoint-unproved`. (`library/core/BUILD.bazel:11`) The `BUILD.bazel` of library crate `std` lists 5 module(s) as `unproved`: `error-unproved`, `object-unproved`, `rc-object-counts-unproved`, `string-unproved`, `sync-arc-object-counts-unproved`. (`library/std/BUILD.bazel:12`)</details>
+- It uses the contracts of 4 function(s) of `examples/zlib/cli`, `examples/zlib/zip`, outside this project, each proved by the verdict build of its own crate: `read_input`, `write_output`, `compress_bound`, `compress`. [S4, S5, S11, S14, S17, S18, S19, S20]
 - No list of axioms was captured; the build writes one only when the crate's rule allows axioms. [S16, G3]
 - One build proves every function that its crate's rule covers, or none. [G4]
 
@@ -735,20 +735,20 @@ abbrev pub fail : Parser A
 | S3 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
 | S4 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
 | S5 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S6 | status | `crate_status.library-built` | `verdicts/bep.json` line 1102, sha256 `c4fdfd732bda` |
-| S7 | status | `status.library-built` |  |
-| S8 | status | `status.library-built` |  |
-| S9 | status | `crate_status.library-built` | `verdicts/bep.json` line 385, sha256 `c4fdfd732bda` |
-| S10 | status | `status.library-built` |  |
+| S6 | status | `crate_status.library-verdict.part` | `library:std/bep.json`, sha256 `d088cd01de6f` |
+| S7 | status | `status.library-verdict` |  |
+| S8 | status | `status.library-verdict` |  |
+| S9 | status | `crate_status.library-verdict.part` | `library:core/bep.json`, sha256 `5e311aa1be16` |
+| S10 | status | `status.library-verdict` |  |
 | S11 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S12 | status | `crate_status.library-built` | `verdicts/bep.json` line 1094, sha256 `c4fdfd732bda` |
-| S13 | status | `status.library-built` |  |
+| S12 | status | `crate_status.library-verdict.part` | `library:alloc/bep.json`, sha256 `3245195495b4` |
+| S13 | status | `status.library-verdict` |  |
 | S14 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S15 | status | `status.library-built` |  |
+| S15 | status | `status.library-verdict` |  |
 | S16 | status | `crate_status.success` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
 | S17 | status | `crate_status.success` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S18 | status | `crate_status.success` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S19 | status | `outside.crate` |  |
+| S18 | status | `outside.crate` |  |
+| S19 | status | `crate_status.success` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
 | S20 | status | `outside.crate` |  |
 | S21 | status | `outside.crate` |  |
 | S22 | status | `outside.crate` |  |

@@ -47,3 +47,19 @@ Same legend. Line numbers are in `examples/stories/exprc/STORY.md` as committed 
 | S6 | X174, X175 | **partial** :28 "It is made of `evaluate::evaluate`, `link::link`"; that the theorem is their composition is not said | no |
 | S7 | A1 | **yes** :15 | yes |
 | S8 | A1 | **yes** :15 | yes |
+
+## P8b (filled after the build; evidence only, steering and the owner judge)
+
+Same legend. P8b quotes each README section whole under a fold and folds the unfolded formula of `Prints`, so the lines moved.
+Line numbers are in `examples/stories/exprc/STORY.md` as committed by P8b. [V: lines read from the committed file]
+
+| # | First view | One fold down | P8a's first view |
+|---|---|---|---|
+| S1 | **yes** :7, :187 | | yes |
+| S2 | **yes** :196, :205 | the formula :201 | yes |
+| S3 | **partial** :205 | **yes** :15 the README's own words, "We define the semantics of the language with an interpreter" | partial |
+| S4 | **yes** :187, :196, :205 | **yes** :12 "The Top-Level Theorem", quoted whole | yes |
+| S5 | **yes** :206 | | yes |
+| S6 | **partial** :206 | **yes** :140 "The theorem follows by composing the two." | partial |
+| S7 | **yes** :186 | | yes |
+| S8 | **yes** :186 | **yes** :176 "proven memory-safe, but has no functional contracts" | yes |

@@ -97,14 +97,27 @@ class WorkspaceView:
                          value=self.value_of(sid, "value"), evidence=self.value_of(sid, "evidence"), rule="workspace_view.read_outside")
 
     def outside_words(self, who="its functions", callers=None):
-        """(sentence, fact ids): the crates outside the project, with no verdict captured, that `callers` (all of the project's
-        functions by default) call, each with the count of calling functions. Empty when there is none."""
-        others, library, ids = [], {}, []
+        """(sentences, fact ids): the crates outside the project that `callers` (all of the project's functions by default)
+        call, each with the count of calling functions: first those with no verdict captured, and what a verdict leaves
+        out, then those with a verdict. Empty when there is none."""
+        others, library, ids, proved, left_out = [], {}, [], ([], []), []
         for crate, row in sorted(self.outside.items(), key=lambda it: (it[1]["origin"] == "library", it[0])):
             calling = {it for found in row["calls"].values() for it in found if callers is None or it in callers}
-            if not calling or self.has_verdict(crate):
+            if not calling:
                 continue
             ids.append(self.outside_fact(crate))
+            if self.has_verdict(crate):
+                inner = row["origin"] == "library"
+                name = self.crates[crate]["name"] if inner else crate
+                proved[inner].append(f"`{name}` ({len(calling)} function{'' if len(calling) == 1 else 's'})")
+                missed = {it: [c for c in found if callers is None or c in callers] for it, found in row["calls"].items()
+                          if inner and "unproved-module" in (self.rows.get(it) or {}).get("deductions", [])}
+                missed = {it: found for it, found in missed.items() if found}
+                if missed:
+                    ids += [self.status_fact(it) for it in missed]
+                    count = len(set().union(*missed.values()))
+                    left_out.append(tpl.render("outside.left_out", names=listed(self.name(it) for it in missed), crate=name, count=count, s="" if count == 1 else "s"))
+                continue
             if row["origin"] == "library":
                 library.setdefault(self.value_of(ids[-1], "value"), []).append((self.crates[crate]["name"], calling))
             else:
@@ -114,7 +127,13 @@ class WorkspaceView:
             calling = set().union(*(it for _, it in found))
             said.append(f"Rattle's library crate{'' if len(found) == 1 else 's'} {', '.join(f'`{name}`' for name, _ in found)} ({len(calling)} function{'' if len(calling) == 1 else 's'})"
                         + tpl.render(f"outside.library.{value}"))
-        return (tpl.render("workspace.proof.outside", who=who, crates="; ".join(said)) if said else ""), ids
+        said += left_out
+        text = tpl.render("workspace.proof.outside", who=who, crates="; ".join(said)) if said else ""
+        good = [("crate " if len(found) == 1 else "crates ") + ", ".join(found) for found in proved[:1] if found]
+        good += [f"Rattle's library crate{'' if len(found) == 1 else 's'} " + ", ".join(found) for found in proved[1:] if found]
+        if good:
+            text += tpl.render("workspace.proof.outside.proved", lead="By the same calls" if said else "By the calls that rad2v resolved", who="they" if said else who, crates="; ".join(good))
+        return text, ids
 
     def proof_summary(self):
         """(sentence, ids): how many of the workspace's crates have a verdict, how many have none, by outcome, and which
@@ -262,7 +281,13 @@ class WorkspaceView:
                 for said, ids, source in first:  # The author's words before the template's.
                     if feature["source"] != "author":
                         self.li(f"`{name}` of `{self.label(crate)}`: When it returns: {said}", ids + [fn], nodes=[fn, f"crate:{crate}"], source=source)
-                self.li(f"`{name}` of `{self.label(crate)}`: {text}", feature["basis"] + [fn], nodes=[fn, f"crate:{crate}"], source=feature["source"], label=feature["id"])
+                if feature["source"] == "unfolded" and first and "λ" in text:
+                    # The authors' sentence stands above, and what is left of the unfolded clause is still a formula (P8b, decision 8c).
+                    unfolded = self.definitions[self.value_of(feature["basis"][1], "subject")]["name"]
+                    self.p(f"`{name}` of `{self.label(crate)}`: {text}", feature["basis"] + [fn], nodes=[fn, f"crate:{crate}"], source=feature["source"], label=feature["id"])
+                    self.current_doc[-1]["fold"] = f"The formula of `{unfolded}`, unfolded once"
+                else:
+                    self.li(f"`{name}` of `{self.label(crate)}`: {text}", feature["basis"] + [fn], nodes=[fn, f"crate:{crate}"], source=feature["source"], label=feature["id"])
                 for said, ids, source in links:
                     if (said, ids, source) not in first and said not in linked:
                         linked.add(said)
@@ -299,10 +324,15 @@ class WorkspaceView:
         found = meaning.readme_sections(self.workspace, self.readme["file"])
         if not found:
             return
-        reading = tpl.render("workspace.sections", file=self.readme["file"], sections="; ".join(f"\"{it}\" (`README.md:{line}`)" for it, line in found))
+        reading = tpl.render("workspace.sections", file=self.readme["file"], count=len(found))
         ident = self.fact("derived", "readme:sections", tpl.DERIVED, "workspace.sections", reading, rule="meaning.readme_sections",
-                          value=[{"heading": it, "line": line} for it, line in found], source={"file": self.readme["file"], "line": found[0][1]})
+                          value=[{"heading": it, "line": line, "end": end} for it, line, end, _ in found], source={"file": self.readme["file"], "line": found[0][1]})
         self.li(reading, [ident], nodes=["SYS"])
+        for heading, line, end, text in found:
+            self.fold(f"\"{heading}\" (`README.md:{line}`)")
+            self.p(tpl.render("workspace.section", heading=heading, file=self.readme["file"], line=line, end=end), [ident], nodes=["SYS"])
+            self.current_doc.append({"t": "code", "lang": "markdown", "text": text, "ids": [ident]})
+            self.fold_end()
 
     def variants(self, kfacts):
         """Which of several crates the programs use, by the build file, and whether those crates state one contract."""

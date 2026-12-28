@@ -330,8 +330,12 @@ template("crate_status.library-built", STATUS, "A library crate that the project
          "Library crate `{name}` was built as part of this build; no separate verdict captured. The build's record lists its theorem file, `{theorem}`.",
          {"name": "std", "theorem": "library/std/std.tests.theorem"},
          "Library crate `std` was built as part of this build; no separate verdict captured. The build's record lists its theorem file, `library/std/std.tests.theorem`.")
-template("crate_status.library-verdict", STATUS, "A library crate with a verdict of its own", "Library crate `{name}` has a verdict of its own in this build.",
-         {"name": "std"}, "Library crate `std` has a verdict of its own in this build.")
+template("crate_status.library-verdict", STATUS, "A library crate with a verdict of its own", "Library crate `{name}` has a verdict of its own in this evidence.",
+         {"name": "std"}, "Library crate `std` has a verdict of its own in this evidence.")
+template("crate_status.library-verdict.part", STATUS, "A library crate with a verdict of its own, whose rule leaves modules out",
+         "Library crate `{name}` has a verdict of its own in this evidence, which leaves out the {count} module(s) that its rule lists as `unproved`: {modules}.",
+         {"name": "alloc", "count": 1, "modules": "`vec-unproved`"},
+         "Library crate `alloc` has a verdict of its own in this evidence, which leaves out the 1 module(s) that its rule lists as `unproved`: `vec-unproved`.")
 template("crate_status.library-failed", STATUS, "A library crate whose own target gave no verdict", "Library crate `{name}` has no verdict: its own target in this build did not succeed, or its rule turns proofs off.",
          {"name": "std"}, "Library crate `std` has no verdict: its own target in this build did not succeed, or its rule turns proofs off.")
 template("crate_status.library-no-record", STATUS, "A library crate that the build's record doesn't mention",
@@ -509,6 +513,12 @@ template('outside.library.library-built', STATUS, "Headline: library crates that
 template('outside.library.library-failed', STATUS, 'Headline: library crates whose own target gave no verdict', ', a target of this build that gave none', {}, ', a target of this build that gave none')
 template('outside.library.library-no-record', STATUS, "Headline: library crates that the build's record doesn't mention", ", which the build's record does not mention", {}, ", which the build's record does not mention")
 template('outside.library.library-no-build', STATUS, 'Headline: library crates, with no evidence of a build', ', with no build captured', {}, ', with no build captured')
+template('workspace.proof.outside.proved', STATUS, 'Crates outside the project that its functions call, with a verdict in the evidence',
+         ' {lead}, {who} also use code outside this project that has a verdict of its own in this evidence: {crates}.', {'lead': 'By the calls that rad2v resolved', 'who': 'its functions', 'crates': "crate `adler2` (1 function); Rattle's library crate `std` (4 functions)"},
+         " By the calls that rad2v resolved, its functions also use code outside this project that has a verdict of its own in this evidence: crate `adler2` (1 function); Rattle's library crate `std` (4 functions).")
+template('outside.left_out', STATUS, "Headline: a library crate whose verdict leaves out modules that the project's functions call",
+         "{names} of Rattle's library crate `{crate}` ({count} function{s}), in a module that its verdict leaves out", {'names': '`f`', 'crate': 'alloc', 'count': 1, 's': ''},
+         "`f` of Rattle's library crate `alloc` (1 function), in a module that its verdict leaves out")
 template('workspace.proof.proved', STATUS, "One crate's line at the top of a workspace's Proof section",
          'proved; the verdict build covers {covered} of its {total} functions.', {'covered': 3, 'total': 3},
          'proved; the verdict build covers 3 of its 3 functions.')
@@ -537,8 +547,11 @@ template('workspace.empty', DERIVED, 'A crate with no function to tell',
          '`{crate}`: it has no function outside its tests and proofs.', {'crate': 'lemmas'},
          '`lemmas`: it has no function outside its tests and proofs.')
 template('workspace.sections', DERIVED, "The section headings of the project's README, in order",
-         "Its README (`{file}`) has these sections: {sections}.", {'file': 'README.md', 'sections': '"What is Trusted" (`README.md:280`)'},
-         'Its README (`README.md`) has these sections: "What is Trusted" (`README.md:280`).')
+         "Its README (`{file}`) has {count} section(s). Each opens to its authors' own text, whole.", {'file': 'README.md', 'count': 9},
+         "Its README (`README.md`) has 9 section(s). Each opens to its authors' own text, whole.")
+template('workspace.section', DERIVED, "One section of the project's README, quoted whole under its heading",
+         "The section \"{heading}\" of `{file}`, lines {line} to {end}, word for word (author's words):", {'heading': 'What is Trusted', 'file': 'README.md', 'line': 280, 'end': 283},
+         "The section \"What is Trusted\" of `README.md`, lines 280 to 283, word for word (author's words):")
 template('workspace.variant', DERIVED, 'Which of several crates the programs use, chosen in a build file',
          "{users} use{s} `{alias}`, a name in the build file (`{place}`) for one of {count} crates: {choices}. Its default is `{chosen}`, and that is the one in this story.",
          {'users': 'Crate `zip`', 's': 's', 'alias': '//examples/zlib:codec', 'place': 'BUILD.bazel:27', 'count': 2, 'choices': '`variants/assembly`, `variants/faster`', 'chosen': 'variants/faster'},
@@ -728,8 +741,8 @@ template("proof.dependency.other", STATUS, "Block 3: functions of crates outside
          "It uses the contracts of 1 function(s) of `adler2`, outside this project, for which no successful verdict build was captured: `adler32`.")
 template("proof.library.library-built", STATUS, "Block 3: library crates that this build proved on the way", "Their {crates} built as part of this build; no separate verdict captured.",
          {"crates": "crate `std` was"}, "Their crate `std` was built as part of this build; no separate verdict captured.")
-template("proof.library.library-verdict", STATUS, "Block 3: library crates with a verdict", "Their {crates} proved by a verdict of its own.",
-         {"crates": "crate `std` was"}, "Their crate `std` was proved by a verdict of its own.")
+template("proof.library.library-verdict", STATUS, "Block 3: library crates with a verdict", "Their {crates} proved by {verdict} own.",
+         {"crates": "crate `std` was", "verdict": "a verdict of its"}, "Their crate `std` was proved by a verdict of its own.")
 template("proof.library.library-failed", STATUS, "Block 3: library crates whose own target gave no verdict", "Their {crates} a target of this build and got no verdict.",
          {"crates": "crate `std` was"}, "Their crate `std` was a target of this build and got no verdict.")
 template("proof.library.library-no-record", STATUS, "Block 3: library crates that the build's record doesn't mention",

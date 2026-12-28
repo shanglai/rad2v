@@ -9,7 +9,7 @@ Rendered by rad2v 0.6.0 from the viz file, with feature texts worded by `claude-
 - It promises: after each system call: "The output is a prefix of the input, and at most one buffer behind." (author's words, on `Copying`). [C9, A3, D2, D3]
 - It promises: of its system calls, once it returns: either both the result is `0` and `IsDone (specs.all_calls io.log)` holds, or both the result is `1` and `HasFailed (specs.all_calls io.log)` holds (`Exits` unfolded once). [C10, D6, D7]
 - Crate `.` is marked `#![never_panics]`: by default its functions don't panic; rad2v reads `main`'s behavior as `may-not-end`: it never panics, but it may run forever (rule behavior.may-not-end). [M1, R19]
-- Proof: Proved (crate verdict): the verdict build of crate `.` succeeded, so every function in it that the build covers is proved against its contract. By the calls that rad2v resolved, its functions also use code outside this project with no verdict captured: Rattle's library crates `core`, `std` (2 functions), which the build's record does not mention. [S10, S11, S12]
+- Proof: Proved (crate verdict): the verdict build of crate `.` succeeded, so every function in it that the build covers is proved against its contract. By the calls that rad2v resolved, its functions also use code outside this project that has a verdict of its own in this evidence: Rattle's library crates `core` (2 functions), `std` (2 functions). [S10, S11, S12]
 - To do that it has 1 process(es): `main`. [R21, R22]
 
 ### Process `main`
@@ -203,7 +203,7 @@ Rattle's compiler checked crate `.`'s functions against their contracts and acce
 
 #### What the proof rests on
 
-- It uses the contracts of 4 library function(s): `io::read`, `slice::RefSlice::split_at (slice.rt:93)`, `slice::RefSlice::len`, `io::write`. The captured build record does not mention their crates `core`, `std`, so nothing captured says whether they are proved. [S6, S4, S5, S7, S8, S9, M3, M4] <details><summary>More</summary>The `BUILD.bazel` of library crate `core` lists 4 module(s) as `unproved`: `any-outline-unproved`, `mem-unproved`, `object-unproved`, `slice-disjoint-unproved`. (`@rattle/rattle/library/core/BUILD.bazel:11`) The `BUILD.bazel` of library crate `std` lists 5 module(s) as `unproved`: `error-unproved`, `object-unproved`, `rc-object-counts-unproved`, `string-unproved`, `sync-arc-object-counts-unproved`. (`@rattle/rattle/library/std/BUILD.bazel:12`)</details>
+- It uses the contracts of 4 library function(s): `io::read`, `slice::RefSlice::split_at (slice.rt:93)`, `slice::RefSlice::len`, `io::write`. Their crates `core`, `std` were proved by verdicts of their own. [S6, S4, S5, S7, S8, S9, M3, M4] <details><summary>More</summary>The `BUILD.bazel` of library crate `core` lists 4 module(s) as `unproved`: `any-outline-unproved`, `mem-unproved`, `object-unproved`, `slice-disjoint-unproved`. (`@rattle/rattle/library/core/BUILD.bazel:11`) The `BUILD.bazel` of library crate `std` lists 5 module(s) as `unproved`: `error-unproved`, `object-unproved`, `rc-object-counts-unproved`, `string-unproved`, `sync-arc-object-counts-unproved`. (`@rattle/rattle/library/std/BUILD.bazel:12`)</details>
 - No list of axioms was captured; the build writes one only when the crate's rule allows axioms. [S10, G2]
 - One build proves every function that its crate's rule covers, or none. [G3]
 
@@ -456,12 +456,12 @@ output_of file call =
 | S1 | status | `status.verdict` | `verdict/bep.json`, sha256 `6aaa3392c875` |
 | S2 | status | `status.verdict` | `verdict/bep.json`, sha256 `6aaa3392c875` |
 | S3 | status | `status.verdict` | `verdict/bep.json`, sha256 `6aaa3392c875` |
-| S4 | status | `crate_status.library-no-record` | `verdict/bep.json`, sha256 `6aaa3392c875` |
-| S5 | status | `status.library-no-record` |  |
-| S6 | status | `crate_status.library-no-record` | `verdict/bep.json`, sha256 `6aaa3392c875` |
-| S7 | status | `status.library-no-record` |  |
-| S8 | status | `status.library-no-record` |  |
-| S9 | status | `status.library-no-record` |  |
+| S4 | status | `crate_status.library-verdict.part` | `library:std/bep.json`, sha256 `d088cd01de6f` |
+| S5 | status | `status.library-verdict` |  |
+| S6 | status | `crate_status.library-verdict.part` | `library:core/bep.json`, sha256 `5e311aa1be16` |
+| S7 | status | `status.library-verdict` |  |
+| S8 | status | `status.library-verdict` |  |
+| S9 | status | `status.library-verdict` |  |
 | S10 | status | `crate_status.success` | `verdict/bep.json`, sha256 `6aaa3392c875` |
 | S11 | status | `outside.crate` |  |
 | S12 | status | `outside.crate` |  |
