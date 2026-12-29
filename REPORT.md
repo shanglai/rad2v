@@ -1,368 +1,189 @@
-# REPORT P8b: what a build costs, a capture wrapper, the missing verdicts, and rad2v's own rule proved in Rattle
+# REPORT P8c: ready to be public (clean the repo and its history, finish the stories, package 0.7.0)
 
-Date: 2026-12-28 (the evidence folder is named for the day the session began, 2026-12-27). Rattle is read and built at
-`3237c1496bb7566637d2bacf51c67d8c984d4e56`. Evidence marks: **[V]** verified (run, or the source line read), **[I]** inferred,
-**[N]** not checked. Parts A to F are done. No model was called.
+Date: 2026-12-28. Evidence marks: **[V]** verified (run, or the source line read), **[I]** inferred, **[N]** not checked. Parts A, B and D are in this commit.
+Part C ran twice: a rehearsal before this commit, on a throwaway mirror with this tree as its last commit, whose numbers are here; and the real one after it, in
+`../rad2v-clean`, whose numbers are in the closing message, because a commit can't hold its own hash. Nothing was made public, published, tagged, deleted on GitHub or forced.
+
+**Read first: version 0.6.0 is already public on PyPI, and it holds account details.** PyPI lists `rad2v` 0.6.0, uploaded 2026-12-26; both files have the SHA-256s of
+the ones in the local `dist/` [V]. Its README (also the PyPI page) names the cloud project, the bucket and the key files. No key, no address and no e-mail is in it. Cleaning this
+repository doesn't change that page: §4 step 7, question 1.
 
 ## 1. Gates
 
 | Gate | Result | Numbers |
 |---|---|---|
-| W1 budget | **Pass** | Estimate before any resource: about 7.0 USD (limit to proceed 12). Spent: about **0.92 USD** of the 15 cap, computed from run times and list prices, not from an invoice [I]. Three VMs, never two at once. [V] |
-| W2 compiler | **Pass** | The stored compiler's archive matched its SHA-256 on the laptop and on each VM; `build/rattle` is `f33002fb…747e0`, as in P1. `hello` built and printed `hello`, exit 0. No Rust toolchain was installed. [V] |
-| W3 sizes | **Pass** | 3 sizes, 35 runs, table in §4. 2 vCPU / 8 GB fails for memory on the first cold build; 4 / 16 and 8 / 32 build all five projects. [V] |
-| W4 capture | **Pass** | §5. Standalone `cat` captured on a VM, copied here: 0 of 3 statuses differ from P1's evidence. 9 wrapper tests with a fake build. [V] |
-| W5 verdicts | **Pass** | 10 of 10 crates have a verdict (7 library, 3 `third_party`). All six headlines changed. §6. [V] |
-| W6 rule | **Pass** | 3 of 3 contracts proved, none weakened, 0 axioms. The program's table and the fixture have the same SHA-256, `a2a6520a…1bb6`. 3 deliberately wrong versions were rejected. §7. [V] |
-| W7 intact | **Pass** | Suite: 183 tests in 10 modules, all pass, 101 s with the modules run side by side. 0 uncited sentences, 0 unresolved ids, 0 uncited statuses in seven stories; 0 word-lint violations in 11 renderings. `digest`: "same data" for all 14 files. P0's G1 and G2 pass. P8a's U1 to U4, U6, U7: below. [V] |
-| W8 clean | **Pass** | 0 instances, disks, images, snapshots, addresses; 4 default firewall rules; 6 service accounts, as before, none of rad2v's. §2, §3. [V] |
+| X1 stories | **Pass** | 9 tests on a made-up crate and library, 3 on the committed stories. Seven examples rebuilt, seeds 1 and 42: "same data" for all 48 files compared, 0 different. §5, §6. [V] |
+| X2 tree | **Pass** | Audit: 0 hits. 6 audit and 2 redaction tests with planted values, each kind found and never printed. `CLAUDE.md` has its line; nothing else in it changed. §2. [V] |
+| X3 history | **Pass** in rehearsal | Every ref: 0 hits. `git fsck --full --strict`: 0 lines, exit 0. Last tree identical. 16 commits before and after, with the same messages, names and dates. In a checkout on Python 3.11: 203 tests, 0 failures, 35 of them skipped (no clone, evidence or browser there); `digest`: "same data" for all 14 files. git-filter-repo 2.47.0. §2, §3. [V] |
+| X4 handover | **Pass** | Commands in §4, in order, with what is lost. None was run [N]; the options of the `gh` commands were checked against its help [V]. |
+| X5 package | **Pass** | 0.7.0 in both places (a test compares them). Wheel 529,272 bytes, sdist 515,841. `twine check --strict` passes both. `rad2v demo` ran from the installed wheel in clean virtualenvs, Python 3.11 and 3.12, installed with `--no-index`. Audit of both unpacked archives: 0 hits. §7. [V] The workflows have not run on GitHub [N]. |
+| X6 intact | **Pass** | Suite: 206 tests in 11 modules, all pass, 124 s with the modules side by side (183 in P8b, 23 new). P0's G1 and G2 pass. W4, W6, W7: their tests pass; two of W4's now use a made-up environment, since the fixture has none any more. 0 sentences without ids, 0 unresolved ids, 0 uncited statuses in seven stories; 0 word-lint violations. [V] |
+| X7 clean | **Pass** | No cloud resource, no VM. LLM: 0 calls, 0.00 USD; the two worded examples replay cached answers. Leftovers: §8. [V] |
 
-P8a's gates again. U1: its test now asks for *every* outside crate in the proof line, with a verdict or without. U2: zlib shows 85 lines before any
-fold, exprc 25 (limit 90; were 76 and 20, one line per README section now). U3, U4: their tests pass. U7: `cat`'s Proof is 388 visible words (limit 400).
-Seeds 1 and 42 give the committed data for `cat`, `cat-broken`, `vec` and `zlib-compress`; exprc, zlib and status-rule were rebuilt once more and are
-byte-identical, but not under those two seeds [N]. [V]
+## 2. Audits
 
-New data hashes, first 16 digits (`python -m tests.examples digest` prints them whole):
+`tools/public_audit.py`, with the owner's address and name read at run time from the original evidence, and with a private file of known values. Matches, in files or
+objects; "before" is commit `beac511`. The archives are the unpacked wheel (49 files) and sdist (55 files).
 
-| Example | P8a | P8b |
-|---|---|---|
-| `cat` | `d478e6b8d1aac281` | `d3357beb501b9002` |
-| `cat-broken` | `afe9ec47b96cf6b0` | `88aebb6cec120214` |
-| `vec` | `e1a0e41d87d36608` | `3a6475b11141df44` |
-| `zlib-compress` | `a2b113c982d0b446` | `86afae1b1e7321e6` |
-| `exprc` | `568410c85d1d3897` | `cfb19d02b03f6ecf` |
-| `zlib` | `b663bd49a68a9e53` | `d05c00f4a4dcde7b` |
-| `status-rule` | `new` | `df2ef501e45dad27` |
-
-**What went wrong or changed on the way**
-
-- **The status rule changed its order.** The old one tried `assumed` and `verdict` before `build-failed`, so a failed build could show as proved if other
-  evidence also held a verdict. That contradicts contract 2, so I changed Python to match the contract, not the reverse. The two orders
-  differ on 6 of the 72 inputs, all contradictory evidence. No function of the six examples changed status. [V] Question 1.
-- **The order of trials with the wrapper lost Bazel's version**: a trial after a build overwrote it in `versions.txt`. Fixed, with a test; `cat` was captured again. [V]
-- **Two defects showed up once library crates had verdicts:** a status fact that no sentence cited, and "crates … were proved by a verdict of its own". Both fixed. [V]
-- **Google gave the third VM the first one's address**, so SSH refused its new host key. I compared the key with the VM's own boot log through Google's API before
-  accepting it. The refused step also skipped the `shutdown` timer; it was set by hand before any work. `maxRunDuration` was on from creation. [V]
-- **Files were not moved with `gcloud compute scp`**, as the prompt says, but with plain `scp` and a key made for this session. `gcloud` would have written a key to the
-  project's metadata; this one was only ever in each VM's own. [V]
-
-## 2. Cloud
-
-Project `example-project`, zone us-central1-a. Rates per hour, fetched 2026-12-27 from cloud.google.com: `/products/compute/pricing/general-purpose`,
-`/spot-vms/pricing`, `/compute/disks-image-pricing`, `/vpc/network-pricing`. [V] for rates and times, [I] for cost.
-
-| Resource | Created (UTC, 12-28) | Deleted | Minutes | Rate, USD/h | Cost, USD |
+| Pattern | Tree before | Tree now | History before | Cleaned history (rehearsal) | Archives |
 |---|---|---|---|---|---|
-| `rad2v-p8b-s`, n2-standard-2 | 03:19:18 | 03:49:28 | 30 | 0.0971 | 0.058 |
-| `rad2v-p8b-m`, n2-standard-4 | 03:49:29 | 06:08:17 | 139 | 0.1942 | 0.493 |
-| `rad2v-p8b-l`, n2-standard-8 | 06:08:17 | 07:03:10 | 55 | 0.3885 | 0.373 |
-| **Total** | | | | | **0.92** |
+| environment | 216 in 3 | 0 | 216 in 3, 2 commits | 0 | 0 |
+| home-path | 1181 in 34 | 0 | 4495 in 158, 9 commits | 0 | 0 |
+| windows-path | 0 in 0 | 0 | 0 in 0, 0 commits | 0 | 0 |
+| cloud-project | 20 in 8 | 0 | 28 in 16, 10 commits | 0 | 0 |
+| bucket | 10 in 7 | 0 | 18 in 15, 10 commits | 0 | 0 |
+| service-account | 1 in 1 | 0 | 1 in 1, 1 commits | 0 | 0 |
+| key-file | 10 in 3 | 0 | 20 in 8, 7 commits | 0 | 0 |
+| machine | 5 in 4 | 0 | 7 in 6, 6 commits | 0 | 0 |
+| fingerprint | 1 in 1 | 0 | 2 in 2, 3 commits | 0 | 0 |
+| email | 2 in 2 | 0 | 34 in 20, 15 commits | 0 | 0 |
+| api-key | 0 in 0 | 0 | 0 in 0, 0 commits | 0 | 0 |
+| private-key | 0 in 0 | 0 | 0 in 0, 0 commits | 0 | 0 |
+| ipv4 | 32 in 4 | 0 | 34 in 5, 4 commits | 0 | 0 |
+| owner's address | 30 in 3 | 0 | 30 in 3, 2 commits | 0 | 0 |
+| owner's name in a path | 1188 in 36 | 0 | 4504 in 161, 10 commits | 0 | 0 |
 
-Each cost includes its 100 GiB `pd-balanced` disk (0.0137/h, deleted with the VM) and its address (0.005/h). Traffic out was a few MB, inside the free GiB [I].
-Every VM had the label `project=rad2v`, `maxRunDuration` with DELETE (8, 9 and 6 h) and a `shutdown` timer; none had a service account (the metadata server answers 404 for a token). [V]
+Five more literals from the private file (project, machine name, key file names, e-mail, key fingerprint) and another project's id: 0 now, everywhere. [V]
 
-**What stays:** `gs://example-bucket`, 45,657,650 bytes, of which P8b added 435,753 (113 files under `p8b/2026-12-27/`). At 0.020 USD per GB-month: under 0.001 USD a month [I].
+What the audit looks into: gzip files, the data inside a page, the cells of SQLite files, the text parts of PNGs, and Bazel's `\u003d` escapes, which hid the environment from a plain
+search. It can't read pictures. I ran Windows' own text recognition, offline, on all 149 pictures (127 versions in the history, 22 new): 0 with the user's name, a home folder, a project,
+a bucket or an address [V]; recognition can miss text [I].
 
-## 3. Side effects outside the repo
+**Found beyond your list** [V]: Bazel's cache folder is named after the user, `_bazel_` and then the name, and my first audit pattern missed it, since no slash comes before the name; a machine name with
+the Windows user, as an SSH key's comment, and that key's fingerprint (P1's and P2's reports); a service account; the id of a second cloud project (P1's report).
 
-| What | State |
+**No key was ever in the history**: 0 matches for each key prefix and for private-key headers in 680 objects. [V]
+
+**Kept on purpose**: the owner's full name in the copyright line of `LICENSE` (question 2), and the name `Shanglai` on commits.
+
+## 3. What was replaced
+
+| Kind | Now | Tree: files | History: objects | Commits that held it |
+|---|---|---|---|---|
+| Environment block of event files | Only the events that `rad2v capture` keeps | 3 | 3 | 2 |
+| Home folder and Bazel's cache folder of the user | `/home/builder`, `_bazel_builder` | 34 | 158 | 9 |
+| Cloud project ids | `example-project`, `another-project` | 8 | 16 | 10 |
+| Bucket | `example-bucket`; in `tests/vm/*.sh`, `$RAD2V_BUCKET` | 7 | 15 | 10 |
+| Key folder and files | "a folder outside the repository", in words that fit | 3 | 8 | 7 |
+| Machine name, key fingerprint | `owner@example-host`, a phrase | 4 | 6 | 6 |
+| The owner's address | Gone with the environment block | 3 | 3 | 2 |
+| Author and committer e-mail | `shanglai@users.noreply.github.com` | | | 15 of 15 (GitHub's own noreply address stays as the committer of the first) |
+
+The rewrite changed 174 blobs and dropped 1: the 3,002,967-byte `examples/stories/zlib/STORY.md`, the only version over 2 MB. Largest five now: `zlib/index.html` four times (1,788,785;
+1,778,631; 1,768,749; 1,717,680) and `exprc/exprc.rad2v` (1,236,996). [V]
+
+`../rattle-evidence` is untouched: the SHA-256 over all its files' hashes is the same before and after [V]. The examples are built from a redacted copy, `../rattle-evidence-redacted`. A
+folder with changed files has a `REDACTED.txt`, and a story says "redacted copy" beside such a file's hash.
+
+**A slip of mine.** While checking the private file of replacements, one of my commands printed the owner's address in this session's own output, and another printed the owner's e-mail.
+Both stayed in the local session log; neither is in a file of the repository. [V]
+
+## 4. For the owner: from here to public
+
+Do these in order, in PowerShell, in the folder that holds `rad2v` and `rad2v-clean`, after steering has read the closing message's numbers.
+
+**What is lost**: stars, watchers, issues, pull requests and Actions history of the old repository, which stay with the archive; every commit hash changes, so the hashes that old reports quote
+don't resolve (`reports/README.md` says so); links to old commits. The archive keeps the originals, so it must stay private.
+
+1. Rename the current repository. It stays private.
+
+```powershell
+gh repo rename rad2v-private-archive --repo shanglai/rad2v --yes
+```
+
+2. Create the new, empty one, private.
+
+```powershell
+gh repo create shanglai/rad2v --private
+```
+
+3. Push the cleaned history: one branch, one tag. (Your GitHub login needs the `workflow` scope, since the commit adds workflows: `gh auth refresh -s workflow` if the push says so.)
+
+```powershell
+git -C rad2v-clean push https://github.com/shanglai/rad2v.git refs/heads/main refs/tags/v0.6.0
+```
+
+4. Point the working clone at it. Its address is the same as before, so only its history changes. First, these two must print nothing:
+
+```powershell
+git -C rad2v status --short
+```
+
+```powershell
+git -C rad2v fetch --force --prune --tags origin; git -C rad2v diff --stat HEAD origin/main
+```
+
+Then, and this moves your branch to the cleaned history:
+
+```powershell
+git -C rad2v reset --hard origin/main
+```
+
+```powershell
+git -C rad2v config user.email shanglai@users.noreply.github.com
+```
+
+```powershell
+git -C rad2v status
+```
+
+It must say "up to date with 'origin/main'" and "nothing to commit". Without the `config` line the next commit would carry your real e-mail again. Never push an old branch or tag of this
+clone, or of any other old clone: that would bring the old history back.
+
+5. Settings, before going public. At `github.com/settings/emails`: turn on **Keep my email addresses private** and **Block command line pushes that expose my email**, and check that the noreply
+address shown there is `shanglai@users.noreply.github.com`; newer accounts get one with a number in front, and then commits show your name but don't link to your profile. In the repository, Settings, then the
+security page: **Secret scanning** and **Push protection**. On a private repository of a personal account they may only appear once it is public [N]; then turn them on right after step 6.
+
+6. Only after steering has checked the new repository again:
+
+```powershell
+gh repo edit shanglai/rad2v --visibility public --accept-visibility-change-consequences
+```
+
+7. PyPI. The project exists, so add the publisher at `pypi.org/manage/project/rad2v/settings/publishing/` with these fields:
+
+| Field | Value |
 |---|---|
-| VMs, disks | Deleted. `gcloud compute instances list`, `disks list`, `images list --no-standard-images`, `snapshots list`, `addresses list`, `machine-images list`: each "Listed 0 items." [V] |
-| Firewall | `default-allow-icmp`, `-internal`, `-rdp`, `-ssh`: the four that were there [V] |
-| Service accounts | 6 before, 6 after; none created [V] |
-| SSH keys | Project metadata has no items. The session's key was in each VM's metadata, gone with it; `~/.ssh` is unchanged; the key file goes with the scratch folder [V] |
-| `gcloud` configuration | Unchanged; project and zone were given on each command [V] |
-| `..\rattle-evidence\p8b-2026-12-27\` | Added, 0.6 MB: evidence, measurements, `MANIFEST.txt` (same SHA-256 as the copy in the bucket) [V] |
-| Laptop temp files | The scratch folder (99 MB: compiler copy, SSH key, price pages), `gcloud`'s usage files and the test suite's Chrome profiles: removed as the last step after the push; the closing message confirms it |
-| Third-party code | Ran only on the VMs. Nothing of the clone ran on the laptop [V] |
+| Project | `rad2v` |
+| Owner | `shanglai` |
+| Repository name | `rad2v` |
+| Workflow name | `release.yml` |
+| Environment name | `pypi` |
 
-## 4. What a build costs
+Create the environment `pypi` in the repository's settings, best with yourself as required reviewer. The name is this workflow's own choice; ad2v's release workflow uses the same word but has never been enabled.
+Then a tag `v0.7.0` on `main` publishes. The tag must equal the version, or the job stops.
 
-Memory is the largest sample that can't be dropped; the page cache comes on top and uses whatever there is. **cold**: nothing cached, so Rattle's
-library is proved too. **warm**: the library's proofs are cached, the project's are not (`hello` warm has itself cached). Building again with no change takes 9 to 23 s. [V]
+**What Actions costs**: nothing before step 6. Both workflows skip themselves while the repository is private; a skipped job uses no minutes [I]. A run by hand of `ci.yml` would be metered: four jobs, two on
+Windows. On a public repository standard runners are free [I]. Pushing the tag `v0.6.0` in step 3 starts nothing: its commit has no workflow. The first CI run comes with the first push after step 6, or
+by hand: `gh workflow run ci.yml --repo shanglai/rad2v`.
 
-| Project | 2 vCPU / 8 GB, cold | 4 / 16, cold | 8 / 32, cold | 4 / 16, warm | 8 / 32, warm | 2 processors, 8 GB limit, warm* |
-|---|---|---|---|---|---|---|
-| hello | **out of memory**, 1,593 s | 985 s, 9.3 GB | 496 s, 16.8 GB | 15 s, 0.5 GB | 11 s, 0.6 GB | not run |
-| cat | not run | 999 s, 10.0 GB | 513 s, 17.0 GB | 40 s, 1.4 GB | 33 s, 1.6 GB | 52 s, 1.4 GB |
-| vec | not run | 997 s, 9.5 GB | 508 s, 17.4 GB | 49 s, 1.9 GB | 39 s, 2.0 GB | 68 s, 1.4 GB |
-| exprc (2 crates, 41 functions) | not run | 1,018 s, 9.6 GB | 529 s, 16.8 GB | 100 s, 2.1 GB | 72 s, 2.2 GB | 159 s, 1.7 GB |
-| zlib (18 crates, 317 functions) | not run | 1,247 s, 9.5 GB | 643 s, 12.1 GB | 277 s, 4.9 GB | 147 s, 7.6 GB | 517 s, 2.8 GB |
+## 5. Story changes
 
-Every run but the first exited 0. Disk: 7.7 to 8.6 GB of build output and 7.3 to 8.0 GB of cache when cold; 3.4 to 4.4 GB of output when warm.
-*A memory and processor limit set on the 16 GB VM, not a real n2-standard-2. That machine was stopped at its first failure, as the prompt asks.
-
-**Reading it.** Almost all of a cold build is Rattle's own library: `core` 503 s and `std` 451 s on 4 vCPU, one after the other. Two processors with
-8 GB fail there: the kernel killed `rattle theorem` for `core` and again for `std`, at 7.2 GB each. Memory grows with processors, since the prover runs more at once.
-A cache filled inside Rattle's repository did not serve a project outside it; one outside project's cache served another. [V]
-
-**Smallest size.** Cold: n2-standard-4 for all five. With the library already proved: 2 vCPU / 8 GB for cat, vec, exprc and zlib, by the limited runs [I for the real machine].
-
-**Start-up.** From `create` to SSH 39 to 42 s; to the first build possible 120 to 137 s, with the packages, the clone and the compiler copied in. With a prepared image, about 40 s [I].
-**Image.** System, compiler and clone 4.4 GB, plus 7.4 GB of proved library: about 12 GB, 0.60 USD a month at 0.05 per GB-month; the cache alone compresses to 1.6 GB [I].
-
-**Cost of one job, USD, on demand / spot** (build time plus 40 s, disk and address included) [I]:
-
-| Job | 2 / 8, warm | 4 / 16, warm | 8 / 32, warm | 4 / 16, cold | 8 / 32, cold |
-|---|---|---|---|---|---|
-| cat | 0.003 / 0.002 | 0.005 / 0.003 | 0.008 / 0.005 | 0.062 / 0.038 | 0.063 / 0.038 |
-| vec | 0.004 / 0.002 | 0.005 / 0.003 | 0.009 / 0.005 | 0.061 / 0.038 | 0.062 / 0.038 |
-| exprc | 0.006 / 0.004 | 0.008 / 0.005 | 0.013 / 0.008 | 0.063 / 0.039 | 0.064 / 0.039 |
-| zlib | 0.018 / 0.012 | 0.019 / 0.012 | 0.021 / 0.013 | 0.076 / 0.047 | 0.077 / 0.047 |
-
-**Proposed limit for a free service:** 20 crates and 350 functions, stopped after 15 minutes, on n2-standard-4 with a prepared image. The largest project measured is just under it and took 4.6 minutes
-with 4.9 of 16 GB, so there is a margin of three in both. A job that uses all 15 minutes costs about 0.05 on demand, 0.03 on spot. Functions are a rough guide: proof effort varies, so the clock is the limit that holds. [I]
-
-**What a service would need**
-
-1. A prepared image with the library already proved for projects *outside* Rattle's repository, rebuilt when the compiler changes.
-2. One disposable VM per job: a build file runs any command, so no two users may share one.
-3. No credentials on it, and no network during the build; dependencies have to be in the image or refused.
-4. Limits on time, memory, disk and output size, and a hard `maxRunDuration`.
-5. Upload of sources through a separate service, with a size limit, and deletion after the job.
-6. `rad2v capture` on the VM; rad2v itself elsewhere, on the evidence only.
-7. A queue with a daily cap on spend, and a retry when a spot machine is taken back.
-8. A plain warning that the evidence is unsigned, and Rattle's own warning against untrusted code, which this service would be running.
-
-## 5. The capture wrapper
-
-What a stranger types, in the project's folder (`docs/CAPTURE.md`):
-
-```sh
-rad2v capture --out evidence -- bazel build //:cat
-rad2v build . --evidence evidence --rattle /path/to/rattle --out cat.rad2v
-rad2v html cat.rad2v --out cat.html
-```
-
-```
-evidence/
-  MANIFEST.txt     size and SHA-256 of each file
-  versions.txt     system, Python, gcc, Bazel, Rattle's commit, the compiler's SHA-256
-  verdict/         run.json (command, exit status, times), stdout.txt, stderr.txt, bep.json
-  trial/           the same for a `.dev` run, without bep.json
-  axioms/          the lists of assumptions this build wrote, if any
-```
-
-**Against P1.** The same crate, captured by hand in P1 and by the wrapper now: 3 functions, 3 `verdict` in both, 0 differences. The two stories are the same but for the build command and the file's hash. The capture is committed as
-`tests/fixtures/p8b/standalone-cat`, and a test repeats the comparison. [V]
-
-**Privacy.** Bazel's event file holds the whole environment, keys included. The wrapper has it written to a private folder and copies only the events rad2v reads. Three of P1's fixtures, already public,
-were made without that and hold the network address P1 connected from. I didn't change them. Question 2. [V]
-
-It refuses anything but `bazel build` and `bazel run ….dev`, and passes the build's exit status on. `docs/CAPTURE.md` says that it runs a command as you, that a build file can run anything, and that the evidence is neither signed nor tied to a version of the sources.
-
-## 6. Verdicts
-
-Each crate named as the target of its own build, on the 4 vCPU VM, from clean, with no cache. All exit 0, no diagnostics. `NAME.verdict.axioms` is written only for crates whose rule lists axioms (`bazel/rules.bzl:244`); none of these does. [V]
-
-| Crate | Result | Seconds | Modules its rule lists as `unproved` |
-|---|---|---|---|
-| `library/core` | verdict | 503 | `any-outline-unproved`, `mem-unproved`, `object-unproved`, `slice-disjoint-unproved` |
-| `library/alloc` | verdict | 44 | `alloc-unproved`, `object-unproved`, `vec-unproved` |
-| `library/std` | verdict | 451 | `error-unproved`, `object-unproved`, `rc-object-counts-unproved`, `string-unproved`, `sync-arc-object-counts-unproved` |
-| `library/os` | verdict | <1, built for `std` | none |
-| `library/heap` | verdict | <1, built for `std` | none |
-| `library/access` | verdict | <1, built for `std` | none |
-| `library/global` | verdict | <1, built for `alloc` | none |
-| `third_party/adler2/checksum` | verdict | 20 | none |
-| `third_party/lean-zip/lean_deflate` | verdict | 50 | none |
-| `third_party/lean-zip/lean_inflate` | verdict | 10 | none |
-
-A library verdict does not cover the modules in the last column. By the calls that rad2v resolved, no example calls into one. [V]
-No word was added to the status vocabulary. One template was: a crate's sentence names the modules its verdict leaves out.
-
-**The six headlines** (fact ids left out here)
-
-**cat**, before:
-
-> Proof: Proved (crate verdict): the verdict build of crate `.` succeeded, so every function in it that the build covers is proved against its contract. By the calls that rad2v resolved, its functions also use code outside this project with no verdict captured: Rattle's library crates `core`, `std` (2 functions), which the build's record does not mention.
-
-after:
-
-> Proof: Proved (crate verdict): the verdict build of crate `.` succeeded, so every function in it that the build covers is proved against its contract. By the calls that rad2v resolved, its functions also use code outside this project that has a verdict of its own in this evidence: Rattle's library crates `core` (2 functions), `std` (2 functions).
-
-**cat-broken**, before:
-
-> Proof: Not proved: the verdict build of crate `.` failed: error: missing field(s) of `main-needs`: abort-allowed at proofs/Lib.antt:73. By the calls that rad2v resolved, its functions also use code outside this project with no verdict captured: Rattle's library crates `core`, `std` (2 functions), which the build's record does not mention.
-
-after:
-
-> Proof: Not proved: the verdict build of crate `.` failed: error: missing field(s) of `main-needs`: abort-allowed at proofs/Lib.antt:73. By the calls that rad2v resolved, its functions also use code outside this project that has a verdict of its own in this evidence: Rattle's library crates `core` (2 functions), `std` (2 functions).
-
-**vec**, before:
-
-> Proof: of this workspace's 2 crates, 2 have a verdict and 0 do not. By the calls that rad2v resolved, its functions also use code outside this project with no verdict captured: Rattle's library crates `alloc`, `core` (7 functions), built as part of this build.
-
-after:
-
-> Proof: of this workspace's 2 crates, 2 have a verdict and 0 do not. By the calls that rad2v resolved, its functions also use code outside this project that has a verdict of its own in this evidence: Rattle's library crates `alloc` (4 functions), `core` (6 functions).
-
-**zlib-compress**, before:
-
-> Proof: Proved (crate verdict): the verdict build of crate `examples/zlib/compress` succeeded, so every function in it that the build covers is proved against its contract. By the calls that rad2v resolved, its functions also use code outside this project with no verdict captured: Rattle's library crates `alloc`, `core`, `std` (2 functions), built as part of this build.
-
-after:
-
-> Proof: Proved (crate verdict): the verdict build of crate `examples/zlib/compress` succeeded, so every function in it that the build covers is proved against its contract. By the calls that rad2v resolved, its functions also use code outside this project that has a verdict of its own in this evidence: crates `examples/zlib/cli` (1 function), `examples/zlib/zip` (1 function); Rattle's library crates `alloc` (1 function), `core` (1 function), `std` (1 function).
-
-**exprc**, before:
-
-> Proof: of this workspace's 2 crates, 2 have a verdict and 0 do not. By the calls that rad2v resolved, its functions also use code outside this project with no verdict captured: Rattle's library crates `alloc`, `core`, `std` (25 functions), built as part of this build.
-
-after:
-
-> Proof: of this workspace's 2 crates, 2 have a verdict and 0 do not. By the calls that rad2v resolved, its functions also use code outside this project that has a verdict of its own in this evidence: Rattle's library crates `alloc` (20 functions), `core` (9 functions), `std` (2 functions).
-
-**zlib**, before:
-
-> Proof: of this workspace's 18 crates, 18 have a verdict and 0 do not. By the calls that rad2v resolved, its functions also use code outside this project with no verdict captured: crates `third_party/adler2/checksum` (1 function), `third_party/lean-zip/lean_deflate` (1 function), `third_party/lean-zip/lean_inflate` (1 function); Rattle's library crates `alloc`, `core`, `std` (167 functions), built as part of this build.
-
-after:
-
-> Proof: of this workspace's 18 crates, 18 have a verdict and 0 do not. By the calls that rad2v resolved, its functions also use code outside this project that has a verdict of its own in this evidence: crates `third_party/adler2/checksum` (1 function), `third_party/lean-zip/lean_deflate` (1 function), `third_party/lean-zip/lean_inflate` (1 function); Rattle's library crates `alloc` (33 functions), `core` (148 functions), `std` (7 functions).
-
-Inside the projects, 0 functions changed status. In zlib, the three `third_party` functions went from no verdict to `verdict`. [V]
-
-## 7. The rule
-
-`rattle/status_rule/`: one crate, 6 functions. **rad2v doesn't run it.** The rule that ships is `rad2v/status_rule.py`; the two are compared on every input, through the table.
-
-```rattle
-/// The status of a claim. A failure is said first, then an assumption, then a verdict. A trial is no verdict.
-#[total]
-pub fn status_of(evidence: Evidence) -> Status
-    ensures proved_only_by_a_verdict { result ≡ types.Verdict → evidence.verdict ≡ true }
-    ensures failed_build_never_looks_better { evidence.build ≡ types.Failed → specs.IsFailure result }
-    ensures nothing_captured_is_not_run { specs.NothingCaptured evidence → result ≡ types.NotRun }
-{
-    …
-}
-```
-
-```antt
-from RattleGenerated.Prelude use false, ⊤, ◌≡◌
-from Rattle.status_rule.types use
-    Assumed, BuildFailed, Evidence, GoalFailed, NotCaptured, NotNamed, NotRun, Status, TrialPassed,
-    UnansweredGoal, Verdict
-
--- The statuses that say that a claim is not proved because something failed: none is better than `build-failed`.
-abbrev pub IsFailure : Status → Type 0
-IsFailure UnansweredGoal = ⊤
-IsFailure GoalFailed = ⊤
-IsFailure BuildFailed = ⊤
-IsFailure Assumed = ⊥
-IsFailure Verdict = ⊥
-IsFailure TrialPassed = ⊥
-IsFailure NotRun = ⊥
-
--- The evidence holds nothing for the claim: no verdict, no build, no error that names it, no assumption, no trial.
-abbrev pub NothingCaptured : Evidence → Type 0
-NothingCaptured evidence =
-    (evidence.verdict ≡ false)
-    × (evidence.build ≡ NotCaptured)
-    × (evidence.goal ≡ NotNamed)
-    × (evidence.assumed ≡ false)
-    × (evidence.trial ≡ false)
-```
-
-| Contract | In words | Status |
+| Kind | Before | After |
 |---|---|---|
-| `proved_only_by_a_verdict` | `Verdict` only if a verdict covers the claim | `verdict` |
-| `failed_build_never_looks_better` | a failed build gives one of the three failures | `verdict` |
-| `nothing_captured_is_not_run` | nothing captured gives `NotRun` | `verdict` |
+| After earlier arms (`status-rule`) | `status_of` ends with `Status::BuildFailed` when `let Build::Failed = evidence.build`. [X3] | `status_of` ends with `Status::BuildFailed` when `match evidence.goal` takes none of the arms `Goal::Unanswered`, `Goal::TacticFailed`, when `let Build::Failed = evidence.build`. [X3, X1, X2] |
+| After a `?` (`cat`) | `copy` ends with `Ok(())` in each iteration of `loop`, when `count == 0`. [X14] | `copy` ends with `Ok(())` if the `?` exit above did not happen, and in each iteration of `loop`, when `count == 0`. [X14, X13] |
+| Long condition (`exprc`) | `true`: always. [X292] | `parse::read_word` ends with `true` if none of the returns above happened. [X292, X289, X290, X291] |
+| Panic line without a call | The body of `status_of` has no other end: 7 in all, each listed above; a call in it may still panic or never return. | The body of `status_of` has no other end: 7 in all, each listed above. |
+| Comment of a field | (not shown) | `Evidence.verdict`: "A compiler verdict covers the claim." (author's words) [A9] |
+| Printing macro | `main` calls the macro `println!(…)` …; the proof line named no outside crate | `main` calls the library's macro `println!(…)` …; "… Rattle's library crate `std` (1 function)." |
+| Redacted file | Captured in: `verdict/bep.json` (sha256 …). | Captured in: `verdict/bep.json` (sha256 …, redacted copy). |
 
-**Blockers: none.** Rattle's default tactic closed all three on the first trial. Part E took about 10 minutes of VM time of the 3 hours allowed. As that proves little by itself, three wrong versions were tried on the VM, and each was rejected with
-"`status_of` has goals that its tactic doesn't prove": a trial that gives `Verdict`; a verdict tried before the failed build (P1's order), rejected at `failed_build_never_looks_better`; nothing captured giving `TrialPassed`. [V]
+The same conditions are in the process map's list of ends and the map's notes. A macro is followed only if all its rules lead to one library function; otherwise the call counts as unresolved, as before.
+In the examples one more call of `zlib` (92 of 1,264 still lead to nothing) and one of `status-rule` are followed. [V]
 
-**The table**, printed by the program and by Python, 72 lines, SHA-256 `a2a6520a1caf385c4f3a8f62c8e7f0e19a7605de203b8e3b2d9dbdf8b1691bb6` for both (`verdict build goal assumed trial -> status`):
+**Limits.** An end in a loop doesn't mention that earlier iterations didn't end. A function without calls can still panic by an index or an overflow, and the shorter line doesn't say so (question 3).
 
-```
-no none none no no -> not-run
-no none none no yes -> trial-passed
-no none none yes no -> assumed
-no none none yes yes -> assumed
-no none unanswered no no -> unanswered-goal
-no none unanswered no yes -> unanswered-goal
-no none unanswered yes no -> unanswered-goal
-no none unanswered yes yes -> unanswered-goal
-no none tactic no no -> tactic-failed
-no none tactic no yes -> tactic-failed
-no none tactic yes no -> tactic-failed
-no none tactic yes yes -> tactic-failed
-no passed none no no -> not-run
-no passed none no yes -> trial-passed
-no passed none yes no -> assumed
-no passed none yes yes -> assumed
-no passed unanswered no no -> unanswered-goal
-no passed unanswered no yes -> unanswered-goal
-no passed unanswered yes no -> unanswered-goal
-no passed unanswered yes yes -> unanswered-goal
-no passed tactic no no -> tactic-failed
-no passed tactic no yes -> tactic-failed
-no passed tactic yes no -> tactic-failed
-no passed tactic yes yes -> tactic-failed
-no failed none no no -> build-failed
-no failed none no yes -> build-failed
-no failed none yes no -> build-failed
-no failed none yes yes -> build-failed
-no failed unanswered no no -> unanswered-goal
-no failed unanswered no yes -> unanswered-goal
-no failed unanswered yes no -> unanswered-goal
-no failed unanswered yes yes -> unanswered-goal
-no failed tactic no no -> tactic-failed
-no failed tactic no yes -> tactic-failed
-no failed tactic yes no -> tactic-failed
-no failed tactic yes yes -> tactic-failed
-yes none none no no -> verdict
-yes none none no yes -> verdict
-yes none none yes no -> assumed
-yes none none yes yes -> assumed
-yes none unanswered no no -> unanswered-goal
-yes none unanswered no yes -> unanswered-goal
-yes none unanswered yes no -> unanswered-goal
-yes none unanswered yes yes -> unanswered-goal
-yes none tactic no no -> tactic-failed
-yes none tactic no yes -> tactic-failed
-yes none tactic yes no -> tactic-failed
-yes none tactic yes yes -> tactic-failed
-yes passed none no no -> verdict
-yes passed none no yes -> verdict
-yes passed none yes no -> assumed
-yes passed none yes yes -> assumed
-yes passed unanswered no no -> unanswered-goal
-yes passed unanswered no yes -> unanswered-goal
-yes passed unanswered yes no -> unanswered-goal
-yes passed unanswered yes yes -> unanswered-goal
-yes passed tactic no no -> tactic-failed
-yes passed tactic no yes -> tactic-failed
-yes passed tactic yes no -> tactic-failed
-yes passed tactic yes yes -> tactic-failed
-yes failed none no no -> build-failed
-yes failed none no yes -> build-failed
-yes failed none yes no -> build-failed
-yes failed none yes yes -> build-failed
-yes failed unanswered no no -> unanswered-goal
-yes failed unanswered no yes -> unanswered-goal
-yes failed unanswered yes no -> unanswered-goal
-yes failed unanswered yes yes -> unanswered-goal
-yes failed tactic no no -> tactic-failed
-yes failed tactic no yes -> tactic-failed
-yes failed tactic yes no -> tactic-failed
-yes failed tactic yes yes -> tactic-failed
-```
+`status-rule`'s Proof section, in full:
 
-The proof is about the Rattle function. That the Python one agrees is a comparison of all inputs, not a proof. How evidence is read from files is in neither.
-
-**The Proof section of `status-rule`, whole:**
-
-~~~~markdown
+````markdown
 ## 3. Proof, in plain English
 
 ### Crate `.`
 
 #### What was checked
 
-Rattle's compiler checked crate `.`'s functions against their contracts and accepted the proof: 6 of 6 are proved. [S7, S1, S2, S3, S4, S5, S6]
+Rattle's compiler checked crate `.`'s functions against their contracts and accepted the proof: 6 of 6 are proved. [S9, S1, S2, S3, S4, S5, S6]
 
 #### Function by function
 
@@ -380,7 +201,8 @@ Rattle's compiler checked crate `.`'s functions against their contracts and acce
 
 #### What the proof rests on
 
-- No list of axioms was captured; the build writes one only when the crate's rule allows axioms. [S7, G2]
+- It uses the contracts of 1 library function(s): `fmt::printing::output::Arguments::begin`. Their crate `std` was proved by a verdict of its own. [S7, S8, M7] <details><summary>More</summary>The `BUILD.bazel` of library crate `std` lists 5 module(s) as `unproved`: `error-unproved`, `object-unproved`, `rc-object-counts-unproved`, `string-unproved`, `sync-arc-object-counts-unproved`. (`@rattle/rattle/library/std/BUILD.bazel:12`)</details>
+- No list of axioms was captured; the build writes one only when the crate's rule allows axioms. [S9, G2]
 - One build proves every function that its crate's rule covers, or none. [G3]
 
 #### What it does not tell you
@@ -392,7 +214,7 @@ Rattle's compiler checked crate `.`'s functions against their contracts and acce
 <details>
 <summary>Show evidence</summary>
 
-Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=bep.json --disk_cache=~/work/cache-cat //:status_rule`. Exit status: 0. Captured in: `verdict/bep.json` (sha256 `ea791b575c72`). [S7]
+Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=bep.json --disk_cache=~/work/cache-cat //:status_rule`. Exit status: 0. Captured in: `verdict/bep.json` (sha256 `ea791b575c72`). [S9]
 
 </details>
 
@@ -410,57 +232,70 @@ Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --bu
 - "A verified program can still abort by running out of a resource, such as stack, heap or threads, and the backend's theorem allows a stack overflow at any call." (`rattle/docs/THREAT_MODEL.md:15`) [Q6]
 
 </details>
-~~~~
+````
 
-## 8. What a reader of `status-rule` still can't tell
+## 6. New data hashes, and what steering should run
 
-- **That `BuildFailed` comes only when no error names the function.** The story says it ends so "when `let Build::Failed = evidence.build`" and leaves out that the `match` before it may already have returned. The sentence is incomplete, for any function with an early return. Question 3.
-- What each field means. `verdict: "A compiler verdict covers the claim"` is a comment on a struct's field, and rad2v doesn't show those.
-- That this crate isn't what rad2v runs. The README says so; the story quotes only the README's first paragraph.
-- That the table was compared with Python, and equal. That is a test, and no fact of the crate.
-- That `main` relies on Rattle's `std` to print. `println!` isn't followed, so the headline names no outside crate.
-- "A call in it may still panic or never return" is said even of functions that call nothing.
-- `main`'s five nested loops are spelled out in full at each of its calls, which is long to read.
+| Example | P8b, first 16 | P8c |
+|---|---|---|
+| `cat` | `d3357beb501b9002` | `d228c28f56de9ff2a51c58a7f2f0ec22cf12333c6cad6117c8cc7651a8a11154` |
+| `cat-broken` | `88aebb6cec120214` | `188eea0b56996c94a31c9a09201fcbbf0dfd356d8bc1e9256bd0e57b15038a96` |
+| `vec` | `3a6475b11141df44` | `6193c8bb848adecceca5b4143d0aa8204a5a9c7a8bf311ab554f2a1e0062a07e` |
+| `zlib-compress` | `86afae1b1e7321e6` | `9d477dbb745976b8a2c6f4476dec33d7286822789e891120bc730cec32af83e1` |
+| `exprc` | `cfb19d02b03f6ecf` | `132be2fbbe7f5cbb46aa55b6cfc155eb649428ac807ce596f4c6dcfd652488a5` |
+| `zlib` | `d05c00f4a4dcde7b` | `5c073422afeb11a421f23620489f34765edadd56985d9b6f93753437bc3fbe12` |
+| `status-rule` | `df2ef501e45dad27` | `16b546ccc3ec94d454013ad4969ecf3ff45d8f3429824c880486f53eba94b66a` |
 
-Canon: `tests/canon/status-rule.md`, 6 statements written before the story; in the top-down story 4 yes, 2 partial, and those two are yes in the Proof section. My scores; steering judges.
+On Linux, on the new repository (or on a copy of `../rad2v-clean`), with no evidence and no clone:
 
-## 9. Speed
+```sh
+git clone https://github.com/shanglai/rad2v.git && cd rad2v
+python tools/public_audit.py history .
+python tools/public_audit.py tree .
+git fsck --full --strict
+git log --all --format='%ae %ce' | sort | uniq -c
+git rev-list --count main
+python -m unittest
+python -m tests.examples digest
+```
 
-| Example | Build on the laptop, alone |
-|---|---|
-| cat | 33.8 s |
-| cat-broken | 33.7 s |
-| vec | 32.4 s |
-| zlib-compress | 33.5 s |
-| exprc | 34.4 s |
-| zlib | 42.6 s |
-| status-rule | 33.9 s |
+Expect: "no hit" twice (the two rows that need the owner's evidence say "not checked"), no line from `fsck`, two noreply addresses, 16 commits, about 203 tests with some 35 skipped, 0 failures, "same data" 14 times.
+To check the two owner rows too, add `--evidence` with the original evidence folder.
 
-About 32 s of each is reading Rattle's library [I]. Recorded only, as decided: no cache was made.
+## 7. The package
 
-**Pan** on zlib, medians in ms: 15.3 far, 15.4 middle (limit 33), beside an idle frame of 15.3 and 15.2: one frame. P8a's 35.3 was a day of 35 ms frames. Without the frame limit, far: 19.6. Zoom 15.5 far, 20.3 middle; select 25.1 and 39.7. [V]
-zlib's page is 1,778,655 bytes (limit 3 MB). 30 site pictures, all under 600,000 bytes; six are new.
+- **Wheel**, 49 files: 38 modules of `rad2v/`, `diagnostics.json`, `rad2v/examples/` with `NOTICE`, `cat/cat.rad2v` (111,893 bytes), `cat-broken/cat-broken.rad2v` (115,330) and
+  `status-rule/status-rule.rad2v` (152,618), together 379,841 bytes of the 500 KB allowed; and in `dist-info`: `LICENSE`, `METADATA`, `WHEEL`, `entry_points.txt`, `top_level.txt`, `RECORD`.
+- **Sdist**, 55 files: the same modules and examples, `LICENSE`, `MANIFEST.in`, `PKG-INFO`, `README.md`, `pyproject.toml`, `setup.cfg` and the `egg-info` (6 files). The tests are left out: they need the repository.
+- The package takes the three examples from `examples/stories/`, so there is one copy. setuptools 80.9.0 warns that it sees a data folder as a possible package; the build works. [V]
+- **A bug that this phase found**: the declared minimum is Python 3.11, but since P7 one line in `workspace_view.py` parsed only on 3.12 and later, so most commands failed on 3.11. PyPI's 0.6.0 is older and its 38 modules parse on 3.11.
+  Fixed; the suite passes on 3.11 and 3.12 [V].
+  Python 3.13 isn't on this machine: CI will be its first run [N].
+- The five actions are pinned by commit; each hash was compared with its tag on GitHub [V]. `build` 1.6.1 and `twine` 7.0.0 are pinned, the versions used here.
+- README is rewritten for a first reader; its links and picture are absolute, so they work on PyPI, but only once the repository is public. The long command reference moved to `docs/REFERENCE.md`.
 
-## 10. On disk
+## 8. On disk, outside the repository
 
-| What | Size |
-|---|---|
-| `../rattle-evidence` | 12 MB: P1's, and P8b's 0.6 |
-| `../rattle-src` | From earlier phases, unchanged; not measured |
-| `out/` (ignored) | From earlier phases; this session's part, `out/p8b*`, removed |
-| `examples/`, `docs/img/` | 7.8 MB and 15 MB, tracked |
+| Path | Size | What to do |
+|---|---|---|
+| `../rad2v-clean` | see the closing message | The cleaned mirror. Needed for step 3 |
+| `../rad2v-private` | 6 KB | The real values that were replaced, and the mailmap. Needed to run the rewrite or the full audit again. Delete it after step 6 |
+| `../rattle-evidence-redacted` | 2.8 MB | What the examples are built from. Keep |
+| `../rattle-evidence` | 12 MB | The owner's original. Untouched |
+| `../rattle-src` | 945 MB | From earlier phases, unchanged |
 
-## 11. Git
+The bucket of P1 and P8b was not touched; it still holds the original evidence, private [N]. git-filter-repo was installed only in a scratch virtualenv (a first install into the system's Python failed halfway and was
+undone). Scratch folders, the virtualenvs and trial mirrors are removed at the end; `dist/` in the repository, ignored by git, holds the 0.6.0 files from 2026-12-23, which I left.
 
-One commit, "P8b: …", on `main`, pushed to `origin main`. A commit can't hold its own hash: it is in the closing message, with the push's result. The staged diff and `out/`, `reports/`, `examples/`, `docs/`, `tests/` were scanned first
-for key prefixes and for the keys' own values. Version not bumped, nothing published. The blind set was not opened or scored. LLM: 0 calls, 0.00 USD; worded examples replay cached answers.
+## 9. Git
 
-Format `rad2v/0.6`: `lang` on a quoted block; evidence of several folders. `--evidence` may be repeated.
+One commit, "P8c: …", on `main`, pushed normally to `origin main` (the private repository). Its hash, the push's result and the cleaned mirror's head are in the closing message. The staged diff was scanned for secrets first.
 
-## 12. Questions for steering
+## 10. Questions for steering
 
-1. **The status order.** Is "a failed build before a verdict" the rule you want when evidence contradicts itself? I took it from your second contract.
-2. **P1's fixtures.** Three public files hold the address P1 connected from. Should the next phase redact them? The history would still have it.
-3. **Early returns.** An end's condition leaves out the returns before it (§8). Worth fixing before the public page? It touches every story.
-4. **CLAUDE.md** says of the Fetch stage "Nothing is executed". That holds, but `rad2v capture` now runs the user's build, outside the four stages. Do you want a line there?
-5. **The service.** Go with a prepared image on n2-standard-4? A real n2-standard-2 with that image was not tried; it would cost about 0.05 USD to know.
+1. **PyPI 0.6.0.** I recommend that the owner deletes that release once 0.7.0 is up. Yanking would leave the page and files readable. Deleting can't be undone, that version number can't be used again, and copies may exist elsewhere.
+   What it shows is names, not access; is that enough reason?
+2. **`LICENSE`** names the owner in full. Keep it, or write "Shanglai" or "rad2v contributors", as `pyproject.toml` does?
+3. **A body without calls** can still panic by an index or arithmetic. Should the line say "an index or arithmetic in it may still panic" where the body has one? I kept to the prompt: the line comes only with a call.
+4. **`diagnostics.json`** is generated from the text of Rattle's compiler, Apache 2.0. In the wheel only `examples/NOTICE` credits Rattle's authors. Should the package carry a notice for this file too?
+5. **`tests/claims/blind/`** becomes public with the rest. It was not opened or scored, and the audit read it only as bytes. Is a public blind set still of use to you?

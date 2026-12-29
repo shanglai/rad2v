@@ -21,7 +21,7 @@ no subprocess and no writes, so the plug-in cannot run `rad2v build` (which read
 outside the folder). It reads a `<project>.rad2v` that `rad2v build` wrote into the folder:
 
 ```
-python -m rad2v build fixtures/standalone/cat --evidence ../rattle-evidence/p1-2026-12-21/evidence/standalone-cat --out fixtures/standalone/cat/cat.rad2v
+python -m rad2v build fixtures/standalone/cat --evidence tests/fixtures/p1/standalone-cat --out fixtures/standalone/cat/cat.rad2v
 pip install -e .[ad2v]          # in a virtualenv
 ad2v extract --repo fixtures/standalone/cat --out cat.ad2v --extractor rattle
 ad2v view cat.ad2v

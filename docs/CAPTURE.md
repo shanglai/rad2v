@@ -41,11 +41,12 @@ rad2v adds these options to the build: `--color=no --curses=no --noshow_progress
 | `axioms/…/NAME.verdict.axioms` | For each target of this build, the assumptions that its verdict rests on, as the compiler wrote them |
 | `versions.txt` | The system, the number of processors, Python, gcc, Bazel, Rattle's commit and the compiler's SHA-256 |
 | `MANIFEST.txt` | Size and SHA-256 of every other file here |
+| `REDACTED.txt` | Not written by `rad2v capture`. If you replace something in a file before you publish it, list the file here, one per line under a first line of your own. A story then says "redacted copy" beside its hash |
 
 **What is left out.** Bazel's own event file holds your whole environment, your user name and your host's name. rad2v
 has Bazel write it to a private temporary folder and copies only the events about targets and output. Your home folder
 is written `~` in `run.json`, and the values of options such as `--action_env` are removed. The compiler's output is
-kept as it is and may hold paths of your machine: read the folder before you publish it.
+kept as it is and may hold paths of your machine, your user name in them: read the folder before you publish it.
 
 ## What it establishes, and what it doesn't
 

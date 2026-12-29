@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rad2v"
-version = "0.6.0"
+version = "0.7.0"
 description = "Deterministic facts about Rattle crates: contracts, proofs, tests, and where they disagree"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -20,7 +20,7 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Homepage = "https://ad2v.dev"
+Homepage = "https://ad2v.dev/rad2v"
 Repository = "https://github.com/shanglai/rad2v"
 
 [project.optional-dependencies]
@@ -35,8 +35,14 @@ rad2v = "rad2v.__main__:main"
 rad2v-extract = "rad2v.extract:main"
 
 [tool.setuptools]
-packages = ["rad2v"]
+packages = ["rad2v", "rad2v.examples"]
+
+[tool.setuptools.package-dir]
+"rad2v" = "rad2v"
+# `rad2v demo` shows three of the committed examples; the package takes them from where they are.
+"rad2v.examples" = "examples/stories"
 
 [tool.setuptools.package-data]
 # The diagnostic catalog, generated from the compiler's source (`rad2v catalog`).
 rad2v = ["diagnostics.json"]
+"rad2v.examples" = ["NOTICE", "cat/cat.rad2v", "cat-broken/cat-broken.rad2v", "status-rule/status-rule.rad2v"]

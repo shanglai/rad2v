@@ -118,6 +118,8 @@ MOST_REEXPORTS = 4
 
 
 class Metrics:
+    macros = printers = None
+
     def __init__(self, extraction):
         self.extraction, self.facts = extraction, extraction.facts
         self.crates = {it["id"]: it for it in extraction.crates}
@@ -224,6 +226,9 @@ class Metrics:
                 continue
             if call["kind"] in ("macro", "constructor"):
                 call["resolution"] = call["kind"]
+                printer = self.printer_of(caller, name) if call["kind"] == "macro" else None
+                if printer:
+                    call.update(resolution="by macro", target=printer, candidates=1)
                 continue
             by_name = call["kind"] == "method" or name.startswith("<..>")
             found, how = [], None
@@ -256,6 +261,46 @@ class Metrics:
             else:
                 call["resolution"] = how or ("by name" if by_name else "resolved")
                 call["target"] = found[0]["id"]
+
+    def printer_of(self, caller, name):
+        """The library function that starts the print of a macro such as `println!`, or None if rad2v can't follow it.
+
+        The macro's rules are read from the library's source, down to the one that says `builtin # print PATH`. The
+        compiler writes that rule's body, and its first call is `PATH::Arguments::begin`
+        (`compiler/syntax/expand/src/built_in/format.rt:86`). Followed only if all the rules lead to one such path.
+        """
+        if self.macros is None:
+            self.macros, self.printers = {}, {}
+            for it in self.facts["items"]:
+                if it["kind"] == "macro":
+                    self.macros.setdefault(it["name"], []).append(it)
+        name = name.split("::")[-1]
+        seen = set(self.below[caller["crate"]])
+        known = [it for it in self.macros.get(name, []) if it["crate"] in seen and (it["crate"] == caller["crate"] or "macro_export" in it["attributes"])]
+        if len(known) != 1 or known[0]["crate"] not in self.library:
+            return None
+        if known[0]["id"] not in self.printers:
+            crate, paths, waiting, done = known[0]["crate"], set(), [name], set()
+            while waiting:
+                at = waiting.pop()
+                rows = [it for it in self.macros.get(at, []) if it["crate"] == crate]
+                if at in done:
+                    continue
+                done.add(at)
+                if len(rows) != 1:
+                    paths.add(None)
+                    continue
+                parser, item = self.extraction.parsed_items[rows[0]["id"]]
+                text = parser.text[item["start"]:item["end"]]
+                paths.update(re.findall(r"\bbuiltin\s*#\s*print(?:_nl)?\s+\$crate::([\w:]+)", text))
+                waiting += re.findall(r"\$crate::(\w+)!", text)
+            target = None
+            if len(paths) == 1 and None not in paths:
+                start = f"{crate}|{next(iter(paths)).replace('::', '-')}-"
+                found = [it for it in self.methods.get((crate, "begin"), []) if it["id"].startswith(start) and last_word(it["subject"] or it["container"]) == "Arguments"]
+                target = found[0]["id"] if len(found) == 1 else None
+            self.printers[known[0]["id"]] = target
+        return self.printers[known[0]["id"]]
 
     def takes(self, candidate, call):
         """Whether `candidate` can take the call's arguments; True when its count is unsure."""

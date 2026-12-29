@@ -1,0 +1,6 @@
+# Files that account details were taken out of: their SHA-256 is that of this copy, not of the file that the build wrote.
+variants/304/bep.json
+variants/304/run.json
+variants/304/stderr.txt
+verdict/bep.json
+verdict/run.json

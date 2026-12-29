@@ -393,6 +393,9 @@
                 "integer",
                 "null"
               ]
+            },
+            "redacted": {
+              "const": true
             }
           }
         }
@@ -608,6 +611,33 @@
                   "tail",
                   "panic"
                 ]
+              },
+              "earlier": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "passed": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "required": [
+                  "at",
+                  "over"
+                ],
+                "properties": {
+                  "at": {
+                    "type": "integer"
+                  },
+                  "over": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                }
               }
             }
           }

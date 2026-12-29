@@ -242,7 +242,10 @@ class Workspace(unittest.TestCase):
     """S6 and S10 on the committed workspaces."""
 
     def test_each_validates_and_its_story_is_the_files(self):
-        import jsonschema
+        try:
+            import jsonschema
+        except ImportError:
+            self.skipTest("the `jsonschema` package isn't installed")
         with open(SCHEMA, encoding="utf-8") as file:
             validator = jsonschema.Draft202012Validator(json.load(file))
         for name in WORKSPACES:

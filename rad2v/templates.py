@@ -40,6 +40,9 @@ template("comment.item", COMMENT, "`///` lines above an item",
          'The author says, of `{name}`: "{text}"',
          {"name": "write_all", "text": "A write may take only some of the bytes."},
          'The author says, of `write_all`: "A write may take only some of the bytes."')
+template("comment.member", COMMENT, "`///` lines above a type's field or variant",
+         'The author says, of `{name}`: "{text}"', {"name": "Evidence.verdict", "text": "A compiler verdict covers the claim."},
+         'The author says, of `Evidence.verdict`: "A compiler verdict covers the claim."')
 template("comment.definition", COMMENT, "`--` lines directly above an AnTT definition",
          'The author says, of the definition `{name}`: "{text}"',
          {"name": "Copying", "text": "The output is a prefix of the input."},
@@ -229,6 +232,9 @@ template("deduction", DERIVED, "A deduction of rad2v (metrics.DEDUCTIONS)",
 template("call.resolved", DERIVED, "A call that rad2v resolved by path or by type",
          "`{caller}` calls `{target}` (rule call.{how}).", {"caller": "main", "target": "copy", "how": "resolved"},
          "`main` calls `copy` (rule call.resolved).")
+template("call.by-macro", DERIVED, "A printing macro of Rattle's library, followed to the function that starts the print",
+         "`{caller}` calls `{target}` through the library's macro `{macro}!` (rule call.by-macro).", {"caller": "main", "target": "Arguments::begin", "macro": "println"},
+         "`main` calls `Arguments::begin` through the library's macro `println!` (rule call.by-macro).")
 template("call.ambiguous", DERIVED, "A call with several candidates",
          "`{caller}` calls `{name}`, one of {count} candidates: {candidates} (rule call.ambiguous).",
          {"caller": "f", "name": "len", "count": 2, "candidates": "`a`, `b`"},
@@ -350,8 +356,8 @@ template("status.dependency", STATUS, "A function of a crate outside the project
          "Dependency: `{name}` is in crate `{crate}`, outside this project; its status is that crate's.",
          {"name": "compress", "crate": "zip"}, "Dependency: `compress` is in crate `zip`, outside this project; its status is that crate's.")
 template("evidence", STATUS, "The evidence line of a status",
-         "Evidence: `{file}`{at}, sha256 `{sha}`, from `{command}`, exit {exit}.",
-         {"file": "verdict/bep.json", "at": "", "sha": "6aaa3392c875", "command": "bazel build //:cat", "exit": 0},
+         "Evidence: `{file}`{at}, sha256 `{sha}`{copy}, from `{command}`, exit {exit}.",
+         {"file": "verdict/bep.json", "at": "", "sha": "6aaa3392c875", "copy": "", "command": "bazel build //:cat", "exit": 0},
          "Evidence: `verdict/bep.json`, sha256 `6aaa3392c875`, from `bazel build //:cat`, exit 0.")
 template("evidence.none", STATUS, "A status with no evidence file, and why",
          "Evidence: none; {reason}.",
@@ -431,6 +437,9 @@ template("control.loop.no_exit", DERIVED, "A loop with no exit",
 template("control.only_ends", DERIVED, "The ends of a function are all listed",
          "The body of `{name}` has no other end: {count} in all, each listed above; a call in it may still panic or never return.", {"name": "copy", "count": 3},
          "The body of `copy` has no other end: 3 in all, each listed above; a call in it may still panic or never return.")
+template("control.only_ends.no_call", DERIVED, "The ends of a function that calls nothing are all listed",
+         "The body of `{name}` has no other end: {count} in all, each listed above.", {"name": "status_of", "count": 7},
+         "The body of `status_of` has no other end: 7 in all, each listed above.")
 template("control.opaque", DERIVED, "A statement rad2v could not read soundly",
          "rad2v could not read this statement of `{name}` soundly ({why}), so it is kept as text: `{text}`.",
          {"name": "f", "why": "expected `;`, found `$`", "text": "let a = linux::$set(s);"},

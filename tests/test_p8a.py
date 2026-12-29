@@ -38,7 +38,7 @@ class Headline(unittest.TestCase):
         """With a verdict or without one (P8b): the line names each crate outside the project that its functions call."""
         for name, data in every():
             outside = data["project"]["outside"]
-            self.assertEqual(bool(outside), name != "status-rule", name)  # Its functions call only each other, and `println!`.
+            self.assertTrue(outside, name)  # Of `status-rule`, `std` alone: its `println!` leads there (P8c).
             topdown = [data["renderings"]["units"][b["u"]] for b in data["renderings"]["documents"]["topdown"] if b["t"] == "li"]
             line = next(u for u in topdown if u["text"].startswith("Proof: "))
             for it in outside:

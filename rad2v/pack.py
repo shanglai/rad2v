@@ -242,6 +242,34 @@ class Pack(ProofView, WorkspaceView, Story):
                 words.append("when the `async` block runs")
         return ", ".join(words)
 
+    def end_when(self, sk, end):
+        """What must be true for this end to be the one that happens: its guard, and that no end before it happened."""
+        guard = end["guard"]
+        if not end["earlier"]:
+            return self.when(guard, empty="always")
+        if end["passed"]:
+            at, words = end["passed"]["at"], []
+            for it in end["passed"]["over"]:
+                if it["k"] == "arm":
+                    arm = code(it["pattern"]) + (f" if {code(it['guard'])}" if it.get("guard") else "")
+                    if words and words[-1][0] == it["scrutinee"]:
+                        words[-1][1].append(arm)
+                    else:
+                        words.append((it["scrutinee"], [arm]))
+                elif it["k"] == "if":
+                    words.append((None, f"when {code(it['cond'])}" + (" is false" if it["branch"] else "")))
+                else:
+                    words.append((None, f"when {code(it['value'])} matches {code(it['pattern'])}"))
+            said = [it if of is None else f"when {code('match ' + of)} takes " + (f"another arm than {it[0]}" if len(it) == 1 else "none of the arms " + ", ".join(it)) for of, it in words]
+            return ", ".join(it for it in [self.when(guard[:at], empty="")] + said + [self.when(guard[at:], empty="")] if it)
+        kinds = {it["id"]: it["kind"] for it in sk["ends"]}
+        found = [word for kind, word in (("return", "return"), ("try", "`?` exit"), ("panic", "panic")) if any(kinds[it] == kind for it in end["earlier"])]
+        if len(end["earlier"]) == 1:
+            said = f"if the {found[0]} above did not happen"
+        else:
+            said = f"if none of the {' and '.join(word + 's' for word in found)} above happened"
+        return said + (f", and {self.when(guard)}" if guard else "")
+
     def guard_steps(self, item, guard):
         found = []
         for it in guard:
@@ -329,14 +357,17 @@ class Pack(ProofView, WorkspaceView, Story):
             value = code(end["value"]) if end["kind"] in ("tail", "return") else end["value"]
             if end["kind"] == "try":
                 value = f"the error of {code(end['value'][len('the error of `'):-1])}"
-            reading = tpl.render("control.end", name=name, value=value, when=self.when(end["guard"], empty="always"))
+            reading = tpl.render("control.end", name=name, value=value, when=self.end_when(sk, end))
             ids[end["id"]] = self.fact("control", f"ctl:{item}:{end['id']}", tpl.DERIVED, "control.end", reading, subject=item,
                                        rule="control.skeleton", source=here(end["line"]), fn=fn, ref=end["id"],
                                        steps=[f"{fn}:{end['step']}"] + self.guard_steps(item, end["guard"]), original=end["text"],
-                                       end_kind=end["kind"])
+                                       end_kind=end["kind"], basis=[ids[it] for it in end["earlier"]])
         if sk["ends"]:
-            reading = tpl.render("control.only_ends", name=name, count=len(sk["ends"]))
-            ids["only"] = self.fact("control", f"ctl:{item}:only", tpl.DERIVED, "control.only_ends", reading, subject=item,
+            # A value that a constructor builds is no call, and a panicking macro is an end that is listed.
+            calls = any(not self.is_constructor(item, it) and not (it["macro"] and it["callee"].rstrip("!").split("::")[-1] in control.PANICS) for it in sk["calls"])
+            template = "control.only_ends" if calls else "control.only_ends.no_call"
+            reading = tpl.render(template, name=name, count=len(sk["ends"]))
+            ids["only"] = self.fact("control", f"ctl:{item}:only", tpl.DERIVED, template, reading, subject=item,
                                     rule="control.skeleton", source=here(it["line"]), fn=fn, ref="only",
                                     steps=[f"{fn}:{e['step']}" for e in sk["ends"]])
         for step in sk["steps"]:
@@ -355,7 +386,7 @@ class Pack(ProofView, WorkspaceView, Story):
         target = self.call_target(item, call)
         text = code(call["text"]) if len(call["text"]) <= 90 else code(call["callee"] + "(…)")
         if call["macro"]:
-            return f"the macro {text}"
+            return f"the library's macro {text}" if target else f"the macro {text}"
         if target and self.origin(target) == "library":
             return f"the library's {text}"
         row = self.call_row(item, call)
@@ -944,7 +975,7 @@ class Pack(ProofView, WorkspaceView, Story):
                 if end["kind"] == "try":
                     continue  # Said with its call.
                 fact = ids[end["id"]]
-                self.li(self.reading(fact), [fact], steps=self.value_of(fact, "steps"), nodes=[fn])
+                self.li(self.reading(fact), [fact] + [ids[it] for it in end["earlier"]], steps=self.value_of(fact, "steps"), nodes=[fn])
         if "only" in ids:
             self.li(self.reading(ids["only"]), [ids["only"]] + [ids[e["id"]] for e in sk["ends"]], steps=self.value_of(ids["only"], "steps"), nodes=[fn])
 
@@ -1026,8 +1057,8 @@ class Pack(ProofView, WorkspaceView, Story):
                 for end in sk["ends"]:
                     fact = ids[end["id"]]
                     value = end["value"] if end["kind"] != "try" else end["value"].replace("`", "'")
-                    rows.append(([code(value) if end["kind"] != "try" else value, self.when(end["guard"], empty="always"), end["kind"]],
-                                 [fact], self.value_of(fact, "steps"), [fn]))
+                    rows.append(([code(value) if end["kind"] != "try" else value, self.end_when(sk, end), end["kind"]],
+                                 [fact] + [ids[it] for it in end["earlier"]], self.value_of(fact, "steps"), [fn]))
                 self.table(["Ends with", "When", "How"], rows, caption="Ends")
                 rows = []
                 for binding in sk["bindings"]:
@@ -1169,6 +1200,7 @@ class Pack(ProofView, WorkspaceView, Story):
                 place = self.value_of(aid, "source") or {}
                 where = f" (`{place['file']}:{place['line']}`)" if place.get("file") else ""
                 self.p(f"\"{self.value_of(aid, 'original')}\"{where} (author's words)", [aid], nodes=["SYS"], source="author")
+        self.types_view()
         if self.is_workspace:
             self.fold(f"{sum(not self.definitions[key]['logic'] for key, _, _ in self.definition_order)} definitions that the contracts use")
         for key, depth, cut in self.definition_order:
@@ -1185,6 +1217,29 @@ class Pack(ProofView, WorkspaceView, Story):
             worded = antt_words.word(parsed[1]) if parsed and antt_words.is_statement(row["text"], row["name"]) else None
             if worded:
                 self.p(f"In words: {worded[0]}.", [ident], source="template")
+        if self.is_workspace:
+            self.fold_end()
+
+    def types_view(self):
+        """The project's types that their authors describe: the comment on each type, and on its fields or variants."""
+        of_type = {}
+        for it in sorted(self.comments, key=lambda it: (it["file"], it["line"])):
+            owner = it.get("type") or it["target"]
+            if it["form"] == "///" and it["scope"] in ("item", "member") and self.items[owner]["kind"] in ("struct", "enum"):
+                of_type.setdefault(owner, []).append(it)
+        if not of_type:
+            return
+        self.h("The types that the authors describe", 4, anchor="types")
+        if self.is_workspace:
+            self.fold(f"{len(of_type)} types")
+        for owner, comments in of_type.items():
+            it = self.items[owner]
+            about = [c for c in comments if c["scope"] == "item"]
+            said = " ".join(f"\"{c['text']}\"" for c in about) + " (author's words)" if about else ("its fields" if it["kind"] == "struct" else "its variants") + ", in the author's words:"
+            self.p(f"`{it['name']}` (`{it['file']}:{it['line']}`): {said}", [self.comment_fact(c) for c in about] or [self.comment_fact(comments[0])], source="author")
+            for c in comments:
+                if c["scope"] == "member":
+                    self.li(f"`{it['name']}.{c['member']}`: \"{c['text']}\" (author's words)", [self.comment_fact(c)], source="author")
         if self.is_workspace:
             self.fold_end()
 
@@ -1212,7 +1267,8 @@ class Pack(ProofView, WorkspaceView, Story):
                 if run:
                     runs[run] = {"command": evidence.get("command") or " ".join(self.runs.get(run, {}).get("command") or []),
                                  "exit": evidence.get("exit") if evidence.get("exit") is not None else self.runs.get(run, {}).get("exit")}
-                row["proof"] = {"run": run, "file": evidence["file"], "sha256": evidence.get("sha256"), "line": evidence.get("line")}
+                row["proof"] = {"run": run, "file": evidence["file"], "sha256": evidence.get("sha256"), "line": evidence.get("line"),
+                                **({"redacted": True} if evidence["file"] in self.redacted else {})}
             facts.append(row)
         functions = []
         for item in self.part_items:

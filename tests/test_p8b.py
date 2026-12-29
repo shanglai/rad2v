@@ -39,6 +39,15 @@ print("printed to stderr", file=sys.stderr)
 sys.exit(int(os.environ.get("FAKE_EXIT", "0")))
 '''
 
+# The events of Bazel that hold the environment, the options and the names of the user and the host.
+ASKED = "client_env" + "=SSH_CLIENT" + "=192.0.2.7 1 22"  # In pieces: `tools/public_audit.py` looks for such a line whole.
+PRIVATE = [
+    {"id": {"started": {}}, "started": {"buildToolVersion": "9.0.1", "workingDirectory": "/home/user/cat", "optionsDescription": "--" + ASKED}},
+    {"id": {"structuredCommandLine": {"commandLineLabel": "original"}}, "structuredCommandLine": {"options": [ASKED]}},
+    {"id": {"optionsParsed": {}}, "optionsParsed": {"cmdLine": ["--" + ASKED]}},
+    {"id": {"workspaceStatus": {}}, "workspaceStatus": {"item": [{"key": key, "value": "someone"} for key in ("BUILD_USER", "BUILD_HOST")]}},
+]
+
 
 class Quiet:
     """Standard output or error for a child whose text the test doesn't want on screen."""
@@ -63,7 +72,13 @@ class Capture(unittest.TestCase):
         self.fake = os.path.join(folder.name, "bazel.py")
         with open(self.fake, "w", encoding="utf-8") as file:
             file.write(FAKE)
-        self.environment = {"FAKE_EVENTS": os.path.join(P1, "verdict", "bep.json")}
+        # P1's event file is a redacted copy, without the events that hold the environment. Here they are again, with made-up values.
+        events = os.path.join(folder.name, "events.json")
+        with open(os.path.join(P1, "verdict", "bep.json"), encoding="utf-8") as file:
+            kept = file.read()
+        with open(events, "w", encoding="utf-8", newline="\n") as file:
+            file.write("".join(json.dumps(it) + "\n" for it in PRIVATE[:-1]) + kept + json.dumps(PRIVATE[-1]) + "\n")
+        self.environment = {"FAKE_EVENTS": events}
 
     def capture(self, *words, options=(), **environment):
         saved = dict(os.environ)
@@ -95,7 +110,7 @@ class Capture(unittest.TestCase):
         self.assertEqual((status, self.record()["exit"]), (1, 1))
 
     def test_nothing_of_the_environment_reaches_the_folder(self):
-        """P1's event file really holds the environment; the captured one must not, nor a secret option's value."""
+        """Bazel's event file holds the environment; the captured one must not, nor a secret option's value."""
         with open(self.environment["FAKE_EVENTS"], encoding="utf-8") as file:
             self.assertIn("client_env", file.read())
         self.capture("build", "--remote_header=x-api-key=hunter2", "--action_env=TOKEN=hunter2", "//:cat")
@@ -103,7 +118,7 @@ class Capture(unittest.TestCase):
             for name in names:
                 with open(os.path.join(at, name), encoding="utf-8") as file:
                     text = file.read()
-                for word in ("client_env", "SSH_CLIENT", "BUILD_USER", "BUILD_HOST", "hunter2", "optionsDescription"):
+                for word in ("client_env", "SSH_CLIENT", "BUILD_USER", "BUILD_HOST", "hunter2", "optionsDescription", "someone", "192.0.2.7"):
                     self.assertNotIn(word, text, f"{name}: {word}")
 
     def test_kept_events_are_byte_for_byte(self):

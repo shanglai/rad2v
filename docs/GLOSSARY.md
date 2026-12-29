@@ -34,7 +34,7 @@ on return), `requires io` / `always io` / `ensures io` (about the system calls m
 / `ensures*` (raw memory, proved by hand), `panics_only_if`, `total_if`, `ghost`, `spec`, `for`.
 
 **comment** (fact kind). The author's own words: `//!` (about a module), `///` (about the item
-below, or every function of the `impl` below), `--` lines directly above an AnTT definition or at
+below, every function of the `impl` below, or the field or variant below), `--` lines directly above an AnTT definition or at
 a file's head, and README paragraphs. Nothing checks a comment.
 
 **confined / unconfined** (rad2v, from Rattle). A function is unconfined when it may do any IO

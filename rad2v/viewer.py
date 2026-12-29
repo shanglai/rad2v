@@ -590,6 +590,7 @@ function hoverText(fn, s) {
   }
   for (const v of ctl.values || []) if (v.step === s.id && ctl.facts[v.id]) lines.push(FACTS[ctl.facts[v.id]].text);
   for (const c of callsOf(fn, s)) lines.push('calls ' + c.text + (c.checked ? ' · ' + c.checked : ''));
+  for (const e of endsAt(fn, s.id)) if (ctl.facts[e.id]) lines.push(FACTS[ctl.facts[e.id]].text);
   return lines.join('\n');
 }
 function drawStep(svg, fn, s, x, y, w, hl) {

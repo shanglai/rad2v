@@ -6,7 +6,8 @@
     python -m tests.examples digest [NAME ...]         # needs only this repository
 
 Each build runs in its own process, one at a time. The projects are this repository's fixtures and Rattle's
-clone (`RAD2V_RATTLE`); the evidence is P1's (`RAD2V_EVIDENCE`) and P8b's builds of the library, of three third_party
+clone (`RAD2V_RATTLE`); the evidence is a redacted copy (`tools/redact.py`, `tests/fixtures/README.md`) of P1's (`RAD2V_EVIDENCE`)
+and of P8b's builds of the library, of three third_party
 crates and of `rattle/status_rule` (`RAD2V_EVIDENCE_P8B`). Model wording, where an example has any, is
 replayed from `out/llm_cache`: this script never calls a model, and stops if an answer is missing.
 `check` compares the data (the JSON inside each file), not compressed bytes: see `docs/FORMAT.md`.
@@ -27,8 +28,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 STORIES = os.path.join(ROOT, "examples", "stories")
 RATTLE = os.environ.get("RAD2V_RATTLE", os.path.normpath(os.path.join(ROOT, "..", "rattle-src", "rattle")))
-EVIDENCE = os.environ.get("RAD2V_EVIDENCE", os.path.normpath(os.path.join(ROOT, "..", "rattle-evidence", "p1-2026-12-21", "evidence")))
-OUTSIDE = os.environ.get("RAD2V_EVIDENCE_P8B", os.path.normpath(os.path.join(ROOT, "..", "rattle-evidence", "p8b-2026-12-27", "evidence")))
+EVIDENCE = os.environ.get("RAD2V_EVIDENCE", os.path.normpath(os.path.join(ROOT, "..", "rattle-evidence-redacted", "p1-2026-12-21", "evidence")))
+OUTSIDE = os.environ.get("RAD2V_EVIDENCE_P8B", os.path.normpath(os.path.join(ROOT, "..", "rattle-evidence-redacted", "p8b-2026-12-27", "evidence")))
 LIBRARY, THIRD_PARTY = os.path.join(OUTSIDE, "library"), os.path.join(OUTSIDE, "third-party")
 LLM = ("anthropic", "google")
 BIG = 1_000_000  # A STORY.md over this many bytes is not committed (P8a).

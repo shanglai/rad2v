@@ -116,7 +116,7 @@ class CommittedFixture(unittest.TestCase):
         self.assertEqual([it["id"] for it in evidence.runs], ["variants/304", "verdict"])
         verdict = next(it for it in evidence.runs if it["id"] == "verdict")
         self.assertEqual(verdict["about"]["kind"], "verdict-build")
-        self.assertEqual(verdict["files"]["bep.json"]["sha256"][:12], "6aaa3392c875")
+        self.assertEqual(verdict["files"]["bep.json"]["sha256"][:12], "3ade03760fac")
         self.assertEqual(ingest.read_bep(evidence.text("verdict/bep.json"))[0], {"//:cat": "success"})
 
     def test_variant_failure_names_no_function(self):

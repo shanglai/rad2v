@@ -20,6 +20,9 @@ rad2v has four stages (owner decision, P3). Each reads only what the stage befor
 4. **Render.** Load the viz file in an interactive viewer (rad2v's own now; ad2v's through a bridge
    later), or bake it into one self-contained interactive HTML file. `STORY.md` is a third rendering.
 
+Capture (`rad2v capture`) is a separate, optional step outside these four stages: the user runs it on their own machine,
+with their own build. The four stages execute nothing.
+
 ## Roles
 
 A separate chat session is the steering session. It writes each phase prompt and reads the report. The executing session stays inside the prompt's scope and puts anything undecided under "Questions for steering" in the report instead of deciding it itself.

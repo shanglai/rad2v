@@ -1,13 +1,13 @@
-"""`python -m rad2v COMMAND ...`: extract, ingest, explain, build, html, story, catalog or capture."""
+"""`python -m rad2v COMMAND ...`: extract, ingest, explain, build, html, story, catalog, capture or demo."""
 
 import sys
 
-from . import capture, catalog, explain, extract, ingest, pack, render, story
+from . import capture, catalog, demo, explain, extract, ingest, pack, render, story
 
 COMMANDS = {
     "extract": extract.main, "ingest": ingest.main, "explain": explain.main, "build": pack.main,
     "html": render.html_main, "story": render.story_main, "catalog": catalog.main,
-    "capture": capture.main,
+    "capture": capture.main, "demo": demo.main,
 }
 
 

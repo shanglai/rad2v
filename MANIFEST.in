@@ -1,0 +1,2 @@
+# The tests need this repository's fixtures and stories, so the source archive leaves them out.
+prune tests

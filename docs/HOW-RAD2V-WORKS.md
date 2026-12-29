@@ -46,7 +46,8 @@ Each stage reads only what the one before it wrote, and renderings read only the
    `rad2v capture` writes such a folder: it is the only command that runs something, and it runs the build that you type
    ([CAPTURE.md](CAPTURE.md)).
 2. **Process.** Calls are *resolved* by path or `self`'s type, *by type* when the receiver's type
-   can be read from the source (see below), *by name* when only one function anywhere has that name, and
+   can be read from the source (see below), *by macro* when a printing macro of the library, such as `println!`, says in its own
+   rules which library function it starts, *by name* when only one function anywhere has that name, and
    otherwise *ambiguous*, with every candidate listed ([rad2v/metrics.py](../rad2v/metrics.py)).
    Each function gets two *axes*, *claim* and *behavior*, plus *deductions* and *review prompts*;
    each value names its rule and the line of Rattle's `docs/REFERENCE.md` it rests on. `ingest`
@@ -104,8 +105,10 @@ it derives, as facts:
   `match`, passed to another call, returned, checked with `?`, ignored), whether it is awaited or
   spawned, and its arguments' text;
 - **each way the function ends**: a tail value, a `return`, a `?` (which ends it with the
-  error), a panic macro, or running off its closing brace, each with its guard, and the count
-  ("has no other end: 3 in all, each listed above; a call in it may still panic or never return");
+  error), a panic macro, or running off its closing brace, each with its guard. When an earlier end could have come first,
+  the condition says so ("when `match goal` takes none of the arms …", "if the `?` exit above did not happen, and …") and cites
+  it. Then the count ("has no other end: 3 in all, each listed above"), with "a call in it may still panic or never return" only when
+  the body has a call;
 - **each loop's exits**: its condition, a `break`, a `return`, a `?`; a loop with none is said to
   have no exit;
 - **values**: a literal is shown as it is, a constant is resolved to its value and line, and
@@ -122,7 +125,7 @@ marked as in a closure, with the guard "when the closure is called".
 
 | Kind | What it is | Who stands behind it | A sentence about it starts with |
 |---|---|---|---|
-| `comment` | the author's own words: `//!`, `///` in `.rt`; `--` lines directly above a definition in `.antt`; README paragraphs | the author; nothing checks it | "(author's words)" |
+| `comment` | the author's own words: `//!`, `///` in `.rt`, also on a field or a variant; `--` lines directly above a definition in `.antt`; README paragraphs | the author; nothing checks it | "(author's words)" |
 | `contract` | a clause, a mark, or a definition, verbatim | the compiler proves code against it when the crate's verdict build succeeds | "It promises", "It needs" |
 | `status` | what a captured build printed, with file and hash | the toolchain's output | "Proof", "status" |
 | `toolchain` | a sentence of Rattle's own documents about its limits, verbatim, with file and line | Rattle's authors | "Rattle's authors say" |

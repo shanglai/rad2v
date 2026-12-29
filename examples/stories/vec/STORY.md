@@ -1,6 +1,6 @@
 # The story of `vec`
 
-Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.6`), from facts alone: no language model was used. Crates: `app`, `vec`. Every line ends with the ids of the facts it words; the fact index at the end lists them. Quoted comments, README lines and definitions are the project authors' own text, under the license their files state.
+Rendered by rad2v 0.7.0 from the viz file (`rad2v/0.6`), from facts alone: no language model was used. Crates: `app`, `vec`. Every line ends with the ids of the facts it words; the fact index at the end lists them. Quoted comments, README lines and definitions are the project authors' own text, under the license their files state.
 
 ## 1. The story, top-down
 
@@ -114,7 +114,7 @@ No process reaches `Node::clone` by a call that rad2v resolved; see the parts vi
 
 - `Vec::len` promises: when it returns: the result is `length self.now`. [C7]
 - `Vec::len` ends with `self.len` always. [X31]
-- The body of `Vec::len` has no other end: 1 in all, each listed above; a call in it may still panic or never return. [X32, X31]
+- The body of `Vec::len` has no other end: 1 in all, each listed above. [X32, X31]
 - `Vec::len` guarantees: when it returns: the result is `length self.now`. [C7]
 - `Vec::len` never panics, ends, its IO is confined; status `verdict` (crate). [M7, R35, R36, R37, S6]
 
@@ -705,7 +705,7 @@ Rattle's compiler checked crate `app`'s functions against their contracts and ac
 <details>
 <summary>Show evidence</summary>
 
-Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`. Exit status: 0. Captured in: `verdict/bep.json` (sha256 `d33c3c06ad3a`). [S21]
+Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`. Exit status: 0. Captured in: `verdict/bep.json` (sha256 `ce24d348d2fd`, redacted copy). [S21]
 
 </details>
 
@@ -751,7 +751,7 @@ Rattle's compiler checked crate `vec`'s functions against their contracts and ac
 <details>
 <summary>Show evidence</summary>
 
-Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`. Exit status: 0. Captured in: `verdict/bep.json` (sha256 `d33c3c06ad3a`). [S22]
+Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-vec/verdict/bep.json //app:app //vec:vec`. Exit status: 0. Captured in: `verdict/bep.json` (sha256 `ce24d348d2fd`, redacted copy). [S22]
 
 </details>
 
@@ -948,18 +948,18 @@ In words: `get_elem? list index` is `some x`. [D3]
 | D8 | contract | `definition` | `app/specs/Lib.antt:17` |
 | D9 | contract | `definition` | `app/specs/Lib.antt:24` |
 | D10 | contract | `definition` | `app/specs/Lib.antt:9` |
-| S1 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
-| S2 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
-| S3 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
-| S4 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
-| S5 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
-| S6 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
-| S7 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
-| S8 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
-| S9 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
-| S10 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
-| S11 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
-| S12 | status | `status.verdict` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
+| S1 | status | `status.verdict` | `verdict/bep.json`, sha256 `ce24d348d2fd`, redacted copy |
+| S2 | status | `status.verdict` | `verdict/bep.json`, sha256 `ce24d348d2fd`, redacted copy |
+| S3 | status | `status.verdict` | `verdict/bep.json`, sha256 `ce24d348d2fd`, redacted copy |
+| S4 | status | `status.verdict` | `verdict/bep.json`, sha256 `ce24d348d2fd`, redacted copy |
+| S5 | status | `status.verdict` | `verdict/bep.json`, sha256 `ce24d348d2fd`, redacted copy |
+| S6 | status | `status.verdict` | `verdict/bep.json`, sha256 `ce24d348d2fd`, redacted copy |
+| S7 | status | `status.verdict` | `verdict/bep.json`, sha256 `ce24d348d2fd`, redacted copy |
+| S8 | status | `status.verdict` | `verdict/bep.json`, sha256 `ce24d348d2fd`, redacted copy |
+| S9 | status | `status.verdict` | `verdict/bep.json`, sha256 `ce24d348d2fd`, redacted copy |
+| S10 | status | `status.verdict` | `verdict/bep.json`, sha256 `ce24d348d2fd`, redacted copy |
+| S11 | status | `status.verdict` | `verdict/bep.json`, sha256 `ce24d348d2fd`, redacted copy |
+| S12 | status | `status.verdict` | `verdict/bep.json`, sha256 `ce24d348d2fd`, redacted copy |
 | S13 | status | `crate_status.library-verdict.part` | `library:alloc/bep.json`, sha256 `3245195495b4` |
 | S14 | status | `status.library-verdict` |  |
 | S15 | status | `crate_status.library-verdict.part` | `library:core/bep.json`, sha256 `5e311aa1be16` |
@@ -968,8 +968,8 @@ In words: `get_elem? list index` is `some x`. [D3]
 | S18 | status | `status.library-verdict` |  |
 | S19 | status | `status.library-verdict` |  |
 | S20 | status | `status.library-verdict` |  |
-| S21 | status | `crate_status.success` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
-| S22 | status | `crate_status.success` | `verdict/bep.json`, sha256 `d33c3c06ad3a` |
+| S21 | status | `crate_status.success` | `verdict/bep.json`, sha256 `ce24d348d2fd`, redacted copy |
+| S22 | status | `crate_status.success` | `verdict/bep.json`, sha256 `ce24d348d2fd`, redacted copy |
 | S23 | status | `outside.crate` |  |
 | S24 | status | `outside.crate` |  |
 | F1 | derived | `function.where` | `app/src/main.rt:25` |
@@ -1101,7 +1101,7 @@ In words: `get_elem? list index` is `some x`. [D3]
 | X29 | derived | `control.end` | `vec/src/lib.rt:30` |
 | X30 | derived | `control.only_ends` | `vec/src/lib.rt:26` |
 | X31 | derived | `control.end` | `vec/src/lib.rt:37` |
-| X32 | derived | `control.only_ends` | `vec/src/lib.rt:33` |
+| X32 | derived | `control.only_ends.no_call` | `vec/src/lib.rt:33` |
 | X33 | derived | `control.call` | `vec/src/lib.rt:46` |
 | X34 | derived | `control.call` | `vec/src/lib.rt:47` |
 | X35 | derived | `control.call` | `vec/src/lib.rt:47` |

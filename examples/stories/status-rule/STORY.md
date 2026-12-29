@@ -1,13 +1,13 @@
 # The story of `status_rule`
 
-Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.6`), from facts alone: no language model was used. Crates: `.`. Every line ends with the ids of the facts it words; the fact index at the end lists them. Quoted comments, README lines and definitions are the project authors' own text, under the license their files state.
+Rendered by rad2v 0.7.0 from the viz file (`rad2v/0.6`), from facts alone: no language model was used. Crates: `.`. Every line ends with the ids of the facts it words; the fact index at the end lists them. Quoted comments, README lines and definitions are the project authors' own text, under the license their files state.
 
 ## 1. The story, top-down
 
 **`status_rule`**: "rad2v's rule for the proof status of a claim: from what the captured evidence holds for it, one word. The program prints the rule's whole table, which rad2v's own function, in Python, is compared with." "rad2v gives every claim one word: `verdict`, `assumed`, `unanswered-goal`, `tactic-failed`, `build-failed`, `trial-passed` or `not-run`. This crate is the rule that picks the word, with three contracts:" (author's words) [A1, A2]
 
 - rad2v reads `main`'s behavior as `may-panic-may-not-end`: it may panic, and it may run forever (rule behavior.may-panic-may-not-end). [R25]
-- Proof: Proved (crate verdict): the verdict build of crate `.` succeeded, so every function in it that the build covers is proved against its contract. [S7]
+- Proof: Proved (crate verdict): the verdict build of crate `.` succeeded, so every function in it that the build covers is proved against its contract. By the calls that rad2v resolved, its functions also use code outside this project that has a verdict of its own in this evidence: Rattle's library crate `std` (1 function). [S9, S10]
 - To do that it has 1 process(es): `main`. [R27, R28]
 
 ### Process `main`
@@ -21,7 +21,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.6`), from facts alone: no la
 - `main` repeats `for trial in [false, true]`; it leaves the loop when `[false, true]` has no more items. [X40]
 - `main` calls `status_of(Evidence { verdict, build, goal, assumed, trial })` in each iteration of `for verdict in [false, true]`, in each iteration of `for build in [Build::NotCaptured, Build::Passed, Build::Failed]`, in each iteration of `for goal in [Goal::NotNamed, Goal::Unanswered, Goal::TacticFailed]`, in each iteration of `for assumed in [false, true]`, in each iteration of `for trial in [false, true]`, and binds its result to `status`. [X28]
 - `status` is the result of `status_of(Evidence { verdict, build, goal, assumed, trial })`, known only at run time; it is used in the argument `status` of `status_word`. [V11]
-- `main` calls the macro `println!(…)` in each iteration of `for verdict in [false, true]`, in each iteration of `for build in [Build::NotCaptured, Build::Passed, Build::Failed]`, in each iteration of `for goal in [Goal::NotNamed, Goal::Unanswered, Goal::TacticFailed]`, in each iteration of `for assumed in [false, true]`, in each iteration of `for trial in [false, true]`, and does not use its result. [X29]
+- `main` calls the library's macro `println!(…)` in each iteration of `for verdict in [false, true]`, in each iteration of `for build in [Build::NotCaptured, Build::Passed, Build::Failed]`, in each iteration of `for goal in [Goal::NotNamed, Goal::Unanswered, Goal::TacticFailed]`, in each iteration of `for assumed in [false, true]`, in each iteration of `for trial in [false, true]`, and does not use its result. [X29]
 - `main` calls `yes_or_no(verdict)` in each iteration of `for verdict in [false, true]`, in each iteration of `for build in [Build::NotCaptured, Build::Passed, Build::Failed]`, in each iteration of `for goal in [Goal::NotNamed, Goal::Unanswered, Goal::TacticFailed]`, in each iteration of `for assumed in [false, true]`, in each iteration of `for trial in [false, true]`, and does not use its result. [X30]
 - `main` calls `build_word(build)` in each iteration of `for verdict in [false, true]`, in each iteration of `for build in [Build::NotCaptured, Build::Passed, Build::Failed]`, in each iteration of `for goal in [Goal::NotNamed, Goal::Unanswered, Goal::TacticFailed]`, in each iteration of `for assumed in [false, true]`, in each iteration of `for trial in [false, true]`, and does not use its result. [X31]
 - `main` calls `goal_word(goal)` in each iteration of `for verdict in [false, true]`, in each iteration of `for build in [Build::NotCaptured, Build::Passed, Build::Failed]`, in each iteration of `for goal in [Goal::NotNamed, Goal::Unanswered, Goal::TacticFailed]`, in each iteration of `for assumed in [false, true]`, in each iteration of `for trial in [false, true]`, and does not use its result. [X32]
@@ -35,12 +35,12 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.6`), from facts alone: no la
 - Of `status_of`, its author says: "The status of a claim. A failure is said first, then an assumption, then a verdict. A trial is no verdict." (author's words) [A4]
 - `status_of` ends with `Status::UnansweredGoal` on arm `Goal::Unanswered` of `match evidence.goal`. [X1]
 - `status_of` ends with `Status::GoalFailed` on arm `Goal::TacticFailed` of `match evidence.goal`. [X2]
-- `status_of` ends with `Status::BuildFailed` when `let Build::Failed = evidence.build`. [X3]
-- `status_of` ends with `Status::Assumed` when `let Build::Failed = evidence.build` is false, when `evidence.assumed`. [X4]
-- `status_of` ends with `Status::Verdict` when `let Build::Failed = evidence.build` is false, when `evidence.assumed` is false, when `evidence.verdict`. [X5]
-- `status_of` ends with `Status::TrialPassed` when `let Build::Failed = evidence.build` is false, when `evidence.assumed` is false, when `evidence.verdict` is false, when `evidence.trial`. [X6]
-- `status_of` ends with `Status::NotRun` when `let Build::Failed = evidence.build` is false, when `evidence.assumed` is false, when `evidence.verdict` is false, when `evidence.trial` is false. [X7]
-- The body of `status_of` has no other end: 7 in all, each listed above; a call in it may still panic or never return. [X8, X1, X2, X3, X4, X5, X6, X7]
+- `status_of` ends with `Status::BuildFailed` when `match evidence.goal` takes none of the arms `Goal::Unanswered`, `Goal::TacticFailed`, when `let Build::Failed = evidence.build`. [X3, X1, X2]
+- `status_of` ends with `Status::Assumed` when `match evidence.goal` takes none of the arms `Goal::Unanswered`, `Goal::TacticFailed`, when `let Build::Failed = evidence.build` is false, when `evidence.assumed`. [X4, X1, X2]
+- `status_of` ends with `Status::Verdict` when `match evidence.goal` takes none of the arms `Goal::Unanswered`, `Goal::TacticFailed`, when `let Build::Failed = evidence.build` is false, when `evidence.assumed` is false, when `evidence.verdict`. [X5, X1, X2]
+- `status_of` ends with `Status::TrialPassed` when `match evidence.goal` takes none of the arms `Goal::Unanswered`, `Goal::TacticFailed`, when `let Build::Failed = evidence.build` is false, when `evidence.assumed` is false, when `evidence.verdict` is false, when `evidence.trial`. [X6, X1, X2]
+- `status_of` ends with `Status::NotRun` when `match evidence.goal` takes none of the arms `Goal::Unanswered`, `Goal::TacticFailed`, when `let Build::Failed = evidence.build` is false, when `evidence.assumed` is false, when `evidence.verdict` is false, when `evidence.trial` is false. [X7, X1, X2]
+- The body of `status_of` has no other end: 7 in all, each listed above. [X8, X1, X2, X3, X4, X5, X6, X7]
 - `status_of` guarantees: when it returns (`proved_only_by_a_verdict`): if the result is `types.Verdict`, then `evidence.verdict` is `true`. [C1]
 - `status_of` guarantees: when it returns (`failed_build_never_looks_better`): if `evidence.build` is `types.Failed`, then `specs.IsFailure result` holds. [C2, D1]
 - `status_of` guarantees: when it returns (`nothing_captured_is_not_run`): if `specs.NothingCaptured evidence` holds, then the result is `types.NotRun`. [C3, D2]
@@ -48,19 +48,19 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.6`), from facts alone: no la
 - `yes_or_no` is called by `main` at 3 call sites, each in each iteration of `for verdict in [false, true]`, in each iteration of `for build in [Build::NotCaptured, Build::Passed, Build::Failed]`, in each iteration of `for goal in [Goal::NotNamed, Goal::Unanswered, Goal::TacticFailed]`, in each iteration of `for assumed in [false, true]`, in each iteration of `for trial in [false, true]`. [X30, X33, X34]
 - `yes_or_no` ends with `"yes"` when `holds`. [X17]
 - `yes_or_no` ends with `"no"` when `holds` is false. [X18]
-- The body of `yes_or_no` has no other end: 2 in all, each listed above; a call in it may still panic or never return. [X19, X17, X18]
+- The body of `yes_or_no` has no other end: 2 in all, each listed above. [X19, X17, X18]
 - `yes_or_no` never panics, ends, its IO is confined; status `verdict` (crate). [M4, R10, R11, R12, S4]
 - `build_word` is called by `main` in each iteration of `for verdict in [false, true]`, in each iteration of `for build in [Build::NotCaptured, Build::Passed, Build::Failed]`, in each iteration of `for goal in [Goal::NotNamed, Goal::Unanswered, Goal::TacticFailed]`, in each iteration of `for assumed in [false, true]`, in each iteration of `for trial in [false, true]`. [X31]
 - `build_word` ends with `"none"` on arm `Build::NotCaptured` of `match build`. [X9]
 - `build_word` ends with `"passed"` on arm `Build::Passed` of `match build`. [X10]
 - `build_word` ends with `"failed"` on arm `Build::Failed` of `match build`. [X11]
-- The body of `build_word` has no other end: 3 in all, each listed above; a call in it may still panic or never return. [X12, X9, X10, X11]
+- The body of `build_word` has no other end: 3 in all, each listed above. [X12, X9, X10, X11]
 - `build_word` never panics, ends, its IO is confined; status `verdict` (crate). [M2, R4, R5, R6, S2]
 - `goal_word` is called by `main` in each iteration of `for verdict in [false, true]`, in each iteration of `for build in [Build::NotCaptured, Build::Passed, Build::Failed]`, in each iteration of `for goal in [Goal::NotNamed, Goal::Unanswered, Goal::TacticFailed]`, in each iteration of `for assumed in [false, true]`, in each iteration of `for trial in [false, true]`. [X32]
 - `goal_word` ends with `"none"` on arm `Goal::NotNamed` of `match goal`. [X13]
 - `goal_word` ends with `"unanswered"` on arm `Goal::Unanswered` of `match goal`. [X14]
 - `goal_word` ends with `"tactic"` on arm `Goal::TacticFailed` of `match goal`. [X15]
-- The body of `goal_word` has no other end: 3 in all, each listed above; a call in it may still panic or never return. [X16, X13, X14, X15]
+- The body of `goal_word` has no other end: 3 in all, each listed above. [X16, X13, X14, X15]
 - `goal_word` never panics, ends, its IO is confined; status `verdict` (crate). [M3, R7, R8, R9, S3]
 - `status_word` is called by `main` in each iteration of `for verdict in [false, true]`, in each iteration of `for build in [Build::NotCaptured, Build::Passed, Build::Failed]`, in each iteration of `for goal in [Goal::NotNamed, Goal::Unanswered, Goal::TacticFailed]`, in each iteration of `for assumed in [false, true]`, in each iteration of `for trial in [false, true]`. [X35]
 - `status_word` ends with `"unanswered-goal"` on arm `Status::UnansweredGoal` of `match status`. [X20]
@@ -70,7 +70,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.6`), from facts alone: no la
 - `status_word` ends with `"verdict"` on arm `Status::Verdict` of `match status`. [X24]
 - `status_word` ends with `"trial-passed"` on arm `Status::TrialPassed` of `match status`. [X25]
 - `status_word` ends with `"not-run"` on arm `Status::NotRun` of `match status`. [X26]
-- The body of `status_word` has no other end: 7 in all, each listed above; a call in it may still panic or never return. [X27, X20, X21, X22, X23, X24, X25, X26]
+- The body of `status_word` has no other end: 7 in all, each listed above. [X27, X20, X21, X22, X23, X24, X25, X26]
 - `status_word` never panics, ends, its IO is confined; status `verdict` (crate). [M5, R13, R14, R15, S5]
 
 ## 2. Parts
@@ -100,7 +100,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.6`), from facts alone: no la
 | Call | When | Result | Resolution | Ids |
 |---|---|---|---|---|
 | `status_of(Evidence { verdict, build, goal, assumed, trial })` | in each iteration of `for verdict in [false, true]`, in each iteration of `for build in [Build::NotCaptured, Build::Passed, Build::Failed]`, in each iteration of `for goal in [Goal::NotNamed, Goal::Unanswered, Goal::TacticFailed]`, in each iteration of `for assumed in [false, true]`, in each iteration of `for trial in [false, true]` | and binds its result to `status` | resolved to `status_of` | X28, R16 |
-| `println!( "{} {} {} {} {} -> {}", yes_or_no(verdict), build_word(build), goal_word(goal), yes_or_no(assumed), yes_or_no(trial), status_word(status), )` | in each iteration of `for verdict in [false, true]`, in each iteration of `for build in [Build::NotCaptured, Build::Passed, Build::Failed]`, in each iteration of `for goal in [Goal::NotNamed, Goal::Unanswered, Goal::TacticFailed]`, in each iteration of `for assumed in [false, true]`, in each iteration of `for trial in [false, true]` | and does not use its result | macro | X29, R17 |
+| `println!( "{} {} {} {} {} -> {}", yes_or_no(verdict), build_word(build), goal_word(goal), yes_or_no(assumed), yes_or_no(trial), status_word(status), )` | in each iteration of `for verdict in [false, true]`, in each iteration of `for build in [Build::NotCaptured, Build::Passed, Build::Failed]`, in each iteration of `for goal in [Goal::NotNamed, Goal::Unanswered, Goal::TacticFailed]`, in each iteration of `for assumed in [false, true]`, in each iteration of `for trial in [false, true]` | and does not use its result | by macro (library) | X29, R17 |
 | `yes_or_no(verdict)` | in each iteration of `for verdict in [false, true]`, in each iteration of `for build in [Build::NotCaptured, Build::Passed, Build::Failed]`, in each iteration of `for goal in [Goal::NotNamed, Goal::Unanswered, Goal::TacticFailed]`, in each iteration of `for assumed in [false, true]`, in each iteration of `for trial in [false, true]` | and does not use its result | resolved to `yes_or_no` | X30, R18 |
 | `build_word(build)` | in each iteration of `for verdict in [false, true]`, in each iteration of `for build in [Build::NotCaptured, Build::Passed, Build::Failed]`, in each iteration of `for goal in [Goal::NotNamed, Goal::Unanswered, Goal::TacticFailed]`, in each iteration of `for assumed in [false, true]`, in each iteration of `for trial in [false, true]` | and does not use its result | resolved to `build_word` | X31, R19 |
 | `goal_word(goal)` | in each iteration of `for verdict in [false, true]`, in each iteration of `for build in [Build::NotCaptured, Build::Passed, Build::Failed]`, in each iteration of `for goal in [Goal::NotNamed, Goal::Unanswered, Goal::TacticFailed]`, in each iteration of `for assumed in [false, true]`, in each iteration of `for trial in [false, true]` | and does not use its result | resolved to `goal_word` | X32, R20 |
@@ -154,11 +154,11 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.6`), from facts alone: no la
 |---|---|---|---|
 | `Status::UnansweredGoal` | on arm `Goal::Unanswered` of `match evidence.goal` | return | X1 |
 | `Status::GoalFailed` | on arm `Goal::TacticFailed` of `match evidence.goal` | return | X2 |
-| `Status::BuildFailed` | when `let Build::Failed = evidence.build` | return | X3 |
-| `Status::Assumed` | when `let Build::Failed = evidence.build` is false, when `evidence.assumed` | tail | X4 |
-| `Status::Verdict` | when `let Build::Failed = evidence.build` is false, when `evidence.assumed` is false, when `evidence.verdict` | tail | X5 |
-| `Status::TrialPassed` | when `let Build::Failed = evidence.build` is false, when `evidence.assumed` is false, when `evidence.verdict` is false, when `evidence.trial` | tail | X6 |
-| `Status::NotRun` | when `let Build::Failed = evidence.build` is false, when `evidence.assumed` is false, when `evidence.verdict` is false, when `evidence.trial` is false | tail | X7 |
+| `Status::BuildFailed` | when `match evidence.goal` takes none of the arms `Goal::Unanswered`, `Goal::TacticFailed`, when `let Build::Failed = evidence.build` | return | X3, X1, X2 |
+| `Status::Assumed` | when `match evidence.goal` takes none of the arms `Goal::Unanswered`, `Goal::TacticFailed`, when `let Build::Failed = evidence.build` is false, when `evidence.assumed` | tail | X4, X1, X2 |
+| `Status::Verdict` | when `match evidence.goal` takes none of the arms `Goal::Unanswered`, `Goal::TacticFailed`, when `let Build::Failed = evidence.build` is false, when `evidence.assumed` is false, when `evidence.verdict` | tail | X5, X1, X2 |
+| `Status::TrialPassed` | when `match evidence.goal` takes none of the arms `Goal::Unanswered`, `Goal::TacticFailed`, when `let Build::Failed = evidence.build` is false, when `evidence.assumed` is false, when `evidence.verdict` is false, when `evidence.trial` | tail | X6, X1, X2 |
+| `Status::NotRun` | when `match evidence.goal` takes none of the arms `Goal::Unanswered`, `Goal::TacticFailed`, when `let Build::Failed = evidence.build` is false, when `evidence.assumed` is false, when `evidence.verdict` is false, when `evidence.trial` is false | tail | X7, X1, X2 |
 
 **Values and data flow**
 
@@ -287,7 +287,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.6`), from facts alone: no la
 
 #### What was checked
 
-Rattle's compiler checked crate `.`'s functions against their contracts and accepted the proof: 6 of 6 are proved. [S7, S1, S2, S3, S4, S5, S6]
+Rattle's compiler checked crate `.`'s functions against their contracts and accepted the proof: 6 of 6 are proved. [S9, S1, S2, S3, S4, S5, S6]
 
 #### Function by function
 
@@ -305,7 +305,8 @@ Rattle's compiler checked crate `.`'s functions against their contracts and acce
 
 #### What the proof rests on
 
-- No list of axioms was captured; the build writes one only when the crate's rule allows axioms. [S7, G2]
+- It uses the contracts of 1 library function(s): `fmt::printing::output::Arguments::begin`. Their crate `std` was proved by a verdict of its own. [S7, S8, M7] <details><summary>More</summary>The `BUILD.bazel` of library crate `std` lists 5 module(s) as `unproved`: `error-unproved`, `object-unproved`, `rc-object-counts-unproved`, `string-unproved`, `sync-arc-object-counts-unproved`. (`@rattle/rattle/library/std/BUILD.bazel:12`)</details>
+- No list of axioms was captured; the build writes one only when the crate's rule allows axioms. [S9, G2]
 - One build proves every function that its crate's rule covers, or none. [G3]
 
 #### What it does not tell you
@@ -317,7 +318,7 @@ Rattle's compiler checked crate `.`'s functions against their contracts and acce
 <details>
 <summary>Show evidence</summary>
 
-Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=bep.json --disk_cache=~/work/cache-cat //:status_rule`. Exit status: 0. Captured in: `verdict/bep.json` (sha256 `ea791b575c72`). [S7]
+Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=bep.json --disk_cache=~/work/cache-cat //:status_rule`. Exit status: 0. Captured in: `verdict/bep.json` (sha256 `ea791b575c72`). [S9]
 
 </details>
 
@@ -355,6 +356,20 @@ Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --bu
 
 "**What it isn't.** rad2v doesn't run this crate. The rule that ships is Python, `rad2v/status_rule.py`. The two are tied by a table: the program here prints the answer for each of the 72 possible inputs, and `tests/fixtures/status_rule/table.txt` holds the same 72 lines, which a test compares with the Python function. …" (`README.md:12`) (author's words) [A3]
 
+#### The types that the authors describe
+
+`Build` (`src/main.rt:7`): "What was captured of the build of the claim's own crate." (author's words) [A6]
+
+`Goal` (`src/main.rt:15`): "The compiler's error that names the claim's function, if there is one." (author's words) [A7]
+
+`Evidence` (`src/main.rt:23`): "All that the evidence can hold for one claim." (author's words) [A8]
+
+- `Evidence.verdict`: "A compiler verdict covers the claim." (author's words) [A9]
+- `Evidence.assumed`: "A verdict's list of axioms names the claim." (author's words) [A10]
+- `Evidence.trial`: "A trial of the claim passed." (author's words) [A11]
+
+`Status` (`src/main.rt:36`): "The words that rad2v shows. Only `Verdict` may be shown as proved." (author's words) [A12]
+
 #### `IsFailure` (`specs/Lib.antt:7`)
 
 ```antt
@@ -368,7 +383,7 @@ IsFailure TrialPassed = ⊥
 IsFailure NotRun = ⊥
 ```
 
-Author's comment: "The statuses that say that a claim is not proved because something failed: none is better than `build-failed`." [A6, D1]
+Author's comment: "The statuses that say that a claim is not proved because something failed: none is better than `build-failed`." [A13, D1]
 
 #### `NothingCaptured` (`specs/Lib.antt:17`)
 
@@ -382,7 +397,7 @@ NothingCaptured evidence =
     × (evidence.trial ≡ false)
 ```
 
-Author's comment: "The evidence holds nothing for the claim: no verdict, no build, no error that names it, no assumption, no trial." [A7, D2]
+Author's comment: "The evidence holds nothing for the claim: no verdict, no build, no error that names it, no assumption, no trial." [A14, D2]
 
 In words: `evidence.verdict` is `false`, and `evidence.build` is `NotCaptured`, and `evidence.goal` is `NotNamed`, and `evidence.assumed` is `false`, and `evidence.trial` is `false`. [D2]
 
@@ -395,8 +410,15 @@ In words: `evidence.verdict` is `false`, and `evidence.build` is `NotCaptured`, 
 | A3 | comment | `comment.readme` | `README.md:12` |
 | A4 | comment | `comment.item` | `src/main.rt:47` |
 | A5 | comment | `comment.item` | `src/main.rt:109` |
-| A6 | comment | `comment.definition` | `specs/Lib.antt:6` |
-| A7 | comment | `comment.definition` | `specs/Lib.antt:16` |
+| A6 | comment | `comment.item` | `src/main.rt:6` |
+| A7 | comment | `comment.item` | `src/main.rt:14` |
+| A8 | comment | `comment.item` | `src/main.rt:22` |
+| A9 | comment | `comment.member` | `src/main.rt:25` |
+| A10 | comment | `comment.member` | `src/main.rt:29` |
+| A11 | comment | `comment.member` | `src/main.rt:31` |
+| A12 | comment | `comment.item` | `src/main.rt:35` |
+| A13 | comment | `comment.definition` | `specs/Lib.antt:6` |
+| A14 | comment | `comment.definition` | `specs/Lib.antt:16` |
 | C1 | contract | `clause.ensures` | `src/main.rt:50` |
 | C2 | contract | `clause.ensures` | `src/main.rt:51` |
 | C3 | contract | `clause.ensures` | `src/main.rt:52` |
@@ -406,6 +428,7 @@ In words: `evidence.verdict` is `false`, and `evidence.build` is `NotCaptured`, 
 | M4 | contract | `mark.total` | `src/main.rt:91` |
 | M5 | contract | `mark.total` | `src/main.rt:96` |
 | M6 | contract | `mark.unconfined` | `src/main.rt:110` |
+| M7 | contract | `library.unproved` | `@rattle/rattle/library/std/BUILD.bazel:12` |
 | D1 | contract | `definition` | `specs/Lib.antt:7` |
 | D2 | contract | `definition` | `specs/Lib.antt:17` |
 | S1 | status | `status.verdict` | `verdict/bep.json`, sha256 `ea791b575c72` |
@@ -414,7 +437,10 @@ In words: `evidence.verdict` is `false`, and `evidence.build` is `NotCaptured`, 
 | S4 | status | `status.verdict` | `verdict/bep.json`, sha256 `ea791b575c72` |
 | S5 | status | `status.verdict` | `verdict/bep.json`, sha256 `ea791b575c72` |
 | S6 | status | `status.verdict` | `verdict/bep.json`, sha256 `ea791b575c72` |
-| S7 | status | `crate_status.success` | `verdict/bep.json`, sha256 `ea791b575c72` |
+| S7 | status | `crate_status.library-verdict.part` | `library:std/bep.json`, sha256 `d088cd01de6f` |
+| S8 | status | `status.library-verdict` |  |
+| S9 | status | `crate_status.success` | `verdict/bep.json`, sha256 `ea791b575c72` |
+| S10 | status | `outside.crate` |  |
 | F1 | derived | `function.where` | `src/main.rt:48` |
 | F2 | derived | `function.where` | `src/main.rt:73` |
 | F3 | derived | `function.where` | `src/main.rt:82` |
@@ -437,7 +463,7 @@ In words: `evidence.verdict` is `false`, and `evidence.build` is `NotCaptured`, 
 | R14 | derived | `behavior.total` |  |
 | R15 | derived | `io.confined` |  |
 | R16 | derived | `call.resolved` | `src/main.rt:117` |
-| R17 | derived | `call.other` | `src/main.rt:118` |
+| R17 | derived | `call.by-macro` | `src/main.rt:118` |
 | R18 | derived | `call.resolved` | `src/main.rt:120` |
 | R19 | derived | `call.resolved` | `src/main.rt:121` |
 | R20 | derived | `call.resolved` | `src/main.rt:122` |
@@ -457,18 +483,18 @@ In words: `evidence.verdict` is `false`, and `evidence.build` is `NotCaptured`, 
 | X5 | derived | `control.end` | `src/main.rt:65` |
 | X6 | derived | `control.end` | `src/main.rt:67` |
 | X7 | derived | `control.end` | `src/main.rt:69` |
-| X8 | derived | `control.only_ends` | `src/main.rt:48` |
+| X8 | derived | `control.only_ends.no_call` | `src/main.rt:48` |
 | X9 | derived | `control.end` | `src/main.rt:76` |
 | X10 | derived | `control.end` | `src/main.rt:77` |
 | X11 | derived | `control.end` | `src/main.rt:78` |
-| X12 | derived | `control.only_ends` | `src/main.rt:73` |
+| X12 | derived | `control.only_ends.no_call` | `src/main.rt:73` |
 | X13 | derived | `control.end` | `src/main.rt:85` |
 | X14 | derived | `control.end` | `src/main.rt:86` |
 | X15 | derived | `control.end` | `src/main.rt:87` |
-| X16 | derived | `control.only_ends` | `src/main.rt:82` |
+| X16 | derived | `control.only_ends.no_call` | `src/main.rt:82` |
 | X17 | derived | `control.end` | `src/main.rt:93` |
 | X18 | derived | `control.end` | `src/main.rt:93` |
-| X19 | derived | `control.only_ends` | `src/main.rt:91` |
+| X19 | derived | `control.only_ends.no_call` | `src/main.rt:91` |
 | X20 | derived | `control.end` | `src/main.rt:99` |
 | X21 | derived | `control.end` | `src/main.rt:100` |
 | X22 | derived | `control.end` | `src/main.rt:101` |
@@ -476,7 +502,7 @@ In words: `evidence.verdict` is `false`, and `evidence.build` is `NotCaptured`, 
 | X24 | derived | `control.end` | `src/main.rt:103` |
 | X25 | derived | `control.end` | `src/main.rt:104` |
 | X26 | derived | `control.end` | `src/main.rt:105` |
-| X27 | derived | `control.only_ends` | `src/main.rt:96` |
+| X27 | derived | `control.only_ends.no_call` | `src/main.rt:96` |
 | X28 | derived | `control.call` | `src/main.rt:117` |
 | X29 | derived | `control.call` | `src/main.rt:118` |
 | X30 | derived | `control.call` | `src/main.rt:120` |

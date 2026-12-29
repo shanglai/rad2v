@@ -122,6 +122,18 @@ fixed order with no randomness.
 
 ## Changes
 
+### 0.6, as rad2v 0.7.0 writes it (P8c)
+
+Additions that a reader may ignore, so the format's number stays:
+
+- `signals.control.<F>.ends[]`: `earlier`, the ids of the ends that could have come before this one and that its guard doesn't
+  rule out; `passed`, `{at, over}` or null: the branches in `over` that must not have been taken, said after the first `at` entries
+  of the guard. The fact of such an end has those ends' facts as its `basis`.
+- `signals.facts[].proof.redacted`: `true` when the evidence folder's `REDACTED.txt` lists the file, so its SHA-256 is that of a
+  copy with account details replaced, not of the file that the build wrote.
+- Fact template `comment.member`: an author's comment on a field of a struct or a variant of an enum.
+- Call facts: `value` `by macro`, for a printing macro of Rattle's library followed to the library function that it starts.
+
 ### 0.6 (P8b)
 
 - `lang`: new, optional, on a `code` block. The language of a quoted block that is not AnTT; `markdown` for a section of a

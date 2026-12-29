@@ -142,6 +142,7 @@ class Story:
         self.named = [it for it in self.status.get("named_errors", []) if it["crate"] in self.scope]
         self.library_status = {it["crate"]: it for it in self.status.get("library_status", [])}
         self.runs = {it["id"]: it for it in self.status.get("runs", [])}
+        self.redacted = set(self.status.get("redacted", []))
         self.counters, self.facts, self.keys, self.fact_by_id = {}, [], {}, {}
         self.sections = []
         self.functions = sorted((it for it in facts["functions"] if it["crate"] in self.scope),
@@ -246,6 +247,8 @@ class Story:
     def comment_fact(self, comment):
         if comment["form"] == "//!":
             template, fields = "comment.module", {}
+        elif comment["scope"] == "member":
+            template, fields = "comment.member", {"name": f"{self.items[comment['type']]['name']}.{comment['member']}"}
         elif comment["form"] == "///":
             template, fields = "comment.item", {"name": self.name(comment["target"]) if comment["scope"] == "item" else comment["file"]}
         elif comment["scope"] == "definition":
@@ -324,9 +327,10 @@ class Story:
             resolution = call["resolution"]
             options = call.get("options") or []
             if call["target"]:
-                how = {"resolved": "resolved", "by name": "by-name", "by type": "by-type"}.get(resolution, resolution.replace(" ", "-"))
-                reading = tpl.render("call.resolved", caller=caller, target=self.name(call["target"]), how=how)
-                template = "call.resolved"
+                how = resolution.replace(" ", "-")
+                template = "call.by-macro" if resolution == "by macro" else "call.resolved"
+                reading = tpl.render(template, caller=caller, target=self.name(call["target"]),
+                                     **({"macro": call["name"]} if resolution == "by macro" else {"how": how}))
             elif resolution == "ambiguous":
                 listed = ", ".join(f"`{self.name(it)}` ({self.items[it]['crate']})" for it in options[:8]) or "not listed"
                 if len(options) > 8:
@@ -343,6 +347,10 @@ class Story:
                                           target=call["target"], options=options, name=call["name"], value=resolution,
                                           source={"file": self.items[item]["file"], "line": call["line"]})))
         return found
+
+    def copy_words(self, path):
+        """What a story says beside the hash of an evidence file that account details were taken out of."""
+        return " (redacted copy)" if path in self.redacted else ""
 
     def status_fact(self, item):
         """The function's status, as a fact with its evidence line; None for none."""
@@ -377,7 +385,7 @@ class Story:
         evidence = None
         if row["file"]:
             at = f", line {row['line']}" if row["line"] else ""
-            evidence = tpl.render("evidence", file=row["file"], at=at, sha=row["sha256"][:12], command=short(row["command"] or "", 400),
+            evidence = tpl.render("evidence", file=row["file"], at=at, sha=row["sha256"][:12], copy=self.copy_words(row["file"]), command=short(row["command"] or "", 400),
                                   exit=row["exit"])
             if row["place"] and (value != "build-failed" or item in named):
                 evidence += " " + tpl.render("evidence.place", place=row["place"], name=name, file=self.items[item]["file"],
@@ -398,7 +406,7 @@ class Story:
         if row.get("file"):
             run = self.runs.get(row["run"], {})
             at = f", line {row['line']}" if row["line"] else ""
-            evidence = tpl.render("evidence", file=row["file"], at=at, sha=row["sha256"][:12], command=short(" ".join(run.get("command") or []), 400), exit=run.get("exit"))
+            evidence = tpl.render("evidence", file=row["file"], at=at, sha=row["sha256"][:12], copy=self.copy_words(row["file"]), command=short(" ".join(run.get("command") or []), 400), exit=run.get("exit"))
         reading = tpl.render(template, name=name, theorem=row.get("theorem"), count=len(left_out), modules=", ".join(f"`{it}`" for it in left_out))
         return self.fact("status", f"library:{crate}", tpl.STATUS, template, reading,
                          subject=crate, value=value, evidence=evidence, evidence_row={k: row.get(k) for k in ("run", "file", "sha256", "line")} if row.get("file") else None)
@@ -439,7 +447,7 @@ class Story:
             run = self.runs.get(row["run"], {})
             command = " ".join(run.get("command") or [])
             at = f", line {row['line']}" if row["line"] else ""
-            evidence = tpl.render("evidence", file=row["file"], at=at, sha=row["sha256"][:12], command=short(command, 400),
+            evidence = tpl.render("evidence", file=row["file"], at=at, sha=row["sha256"][:12], copy=self.copy_words(row["file"]), command=short(command, 400),
                                   exit=run.get("exit"))
         else:
             evidence = tpl.render("evidence.none", reason=(row["detail"] or "the ingest found no evidence file for it").rstrip("."))

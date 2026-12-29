@@ -1,6 +1,6 @@
 # The story of `cat`
 
-Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.6`), from facts alone: no language model was used. Crates: `.`. Every line ends with the ids of the facts it words; the fact index at the end lists them. Quoted comments, README lines and definitions are the project authors' own text, under the license their files state.
+Rendered by rad2v 0.7.0 from the viz file (`rad2v/0.6`), from facts alone: no language model was used. Crates: `.`. Every line ends with the ids of the facts it words; the fact index at the end lists them. Quoted comments, README lines and definitions are the project authors' own text, under the license their files state.
 
 ## 1. The story, top-down
 
@@ -27,7 +27,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.6`), from facts alone: no la
 - `copy` calls the library's `io::read(INPUT, &mut buffer)` in each iteration of `loop`; `?` ends `copy` with its error (`INPUT` is `0` (`src/main.rt:10`)). [X9, V6]
 - The contract of the library's `io::read` says, after each system call: `specs.io.Own (specs.io.Reads file (length buffer.old) io.old) io.log`, with `file` = `INPUT` = `0` (`STANDARD_INPUT` in the callee's file). [X17, C5, V9]
 - `count` is the result of `io::read(INPUT, &mut buffer)?`, known only at run time; it is used in the condition `count == 0`, and in the argument `buffer.split_at(count).0` of `write_all`. [V8]
-- `copy` ends with `Ok(())` in each iteration of `loop`, when `count == 0`. [X14]
+- `copy` ends with `Ok(())` if the `?` exit above did not happen, and in each iteration of `loop`, when `count == 0`. [X14, X13]
 - `copy` calls `write_all(buffer.split_at(count).0)` in each iteration of `loop`, when `count == 0` is false; `?` ends `copy` with its error. [X11]
 - The body of `copy` has no other end: 3 in all, each listed above; a call in it may still panic or never return. [X16, X13, X14, X15]
 - `copy` needs: before the call, of the system calls so far: `Lags io.old []` holds, and `all has_succeeded io.old` is `true` (`Behind` unfolded once). [C6, D1]
@@ -41,7 +41,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.6`), from facts alone: no la
 - The contract of the library's `io::write` says, after each system call: `specs.io.Own (specs.io.Writes file bytes.now io.old) io.log`, with `file` = `OUTPUT` = `1` (`STANDARD_OUTPUT` in the callee's file). [X8, C1, V5]
 - `written` is the result of `io::write(OUTPUT, bytes)?`, known only at run time; it is used in `bytes.split_at(written).1`, which is assigned to `bytes`. [V3]
 - `bytes` is set to `bytes.split_at(written).1`, which reads `bytes` and `written`; `bytes` is in the condition of `while bytes.len() > 0`. [V4]
-- `write_all` ends with `Ok(())` after the loop `while bytes.len() > 0` ends. [X6]
+- `write_all` ends with `Ok(())` if the `?` exit above did not happen, and after the loop `while bytes.len() > 0` ends. [X6, X5]
 - The body of `write_all` has no other end: 2 in all, each listed above; a call in it may still panic or never return. [X7, X5, X6]
 - `write_all` needs: before the call, of the system calls so far: `specs.Behind io.old bytes.now` holds, and `length bytes.now` is at most `4096`. [C2, D1]
 - `write_all` guarantees: after each system call: "The output is a prefix of the input, and at most one buffer behind." (author's words, on `Copying`). [C3, A3, D2, D3]
@@ -122,8 +122,8 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.6`), from facts alone: no la
 | Ends with | When | How | Ids |
 |---|---|---|---|
 | the error of 'io::read(INPUT, &mut buffer)' | in each iteration of `loop` | try | X13 |
-| `Ok(())` | in each iteration of `loop`, when `count == 0` | return | X14 |
-| the error of 'write_all(buffer.split_at(count).0)' | in each iteration of `loop`, when `count == 0` is false | try | X15 |
+| `Ok(())` | if the `?` exit above did not happen, and in each iteration of `loop`, when `count == 0` | return | X14, X13 |
+| the error of 'write_all(buffer.split_at(count).0)' | if the `?` exit above did not happen, and in each iteration of `loop`, when `count == 0` is false | try | X15, X13 |
 
 **Values and data flow**
 
@@ -171,7 +171,7 @@ Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.6`), from facts alone: no la
 | Ends with | When | How | Ids |
 |---|---|---|---|
 | the error of 'io::write(OUTPUT, bytes)' | in each iteration of `while bytes.len() > 0` | try | X5 |
-| `Ok(())` | after the loop `while bytes.len() > 0` ends | tail | X6 |
+| `Ok(())` | if the `?` exit above did not happen, and after the loop `while bytes.len() > 0` ends | tail | X6, X5 |
 
 **Values and data flow**
 
@@ -216,7 +216,7 @@ Rattle's compiler checked crate `.`'s functions against their contracts and acce
 <details>
 <summary>Show evidence</summary>
 
-Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-cat/verdict/bep.json //:cat`. Exit status: 0. Captured in: `verdict/bep.json` (sha256 `6aaa3392c875`). [S10]
+Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/standalone-cat/verdict/bep.json //:cat`. Exit status: 0. Captured in: `verdict/bep.json` (sha256 `3ade03760fac`, redacted copy). [S10]
 
 </details>
 
@@ -453,16 +453,16 @@ output_of file call =
 | D15 | contract | `definition` | `@rattle/rattle/library/std/specs/System/Io.antt:74` |
 | D16 | contract | `definition` | `@rattle/rattle/library/std/specs/System/Io.antt:64` |
 | D17 | contract | `definition` | `@rattle/rattle/library/std/specs/System/Io.antt:79` |
-| S1 | status | `status.verdict` | `verdict/bep.json`, sha256 `6aaa3392c875` |
-| S2 | status | `status.verdict` | `verdict/bep.json`, sha256 `6aaa3392c875` |
-| S3 | status | `status.verdict` | `verdict/bep.json`, sha256 `6aaa3392c875` |
+| S1 | status | `status.verdict` | `verdict/bep.json`, sha256 `3ade03760fac`, redacted copy |
+| S2 | status | `status.verdict` | `verdict/bep.json`, sha256 `3ade03760fac`, redacted copy |
+| S3 | status | `status.verdict` | `verdict/bep.json`, sha256 `3ade03760fac`, redacted copy |
 | S4 | status | `crate_status.library-verdict.part` | `library:std/bep.json`, sha256 `d088cd01de6f` |
 | S5 | status | `status.library-verdict` |  |
 | S6 | status | `crate_status.library-verdict.part` | `library:core/bep.json`, sha256 `5e311aa1be16` |
 | S7 | status | `status.library-verdict` |  |
 | S8 | status | `status.library-verdict` |  |
 | S9 | status | `status.library-verdict` |  |
-| S10 | status | `crate_status.success` | `verdict/bep.json`, sha256 `6aaa3392c875` |
+| S10 | status | `crate_status.success` | `verdict/bep.json`, sha256 `3ade03760fac`, redacted copy |
 | S11 | status | `outside.crate` |  |
 | S12 | status | `outside.crate` |  |
 | F1 | derived | `function.where` | `src/main.rt:14` |

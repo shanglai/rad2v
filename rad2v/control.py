@@ -16,7 +16,8 @@ What it derives, per function (`analyse`):
 - each call's guard: the loops, branches, arms, short-circuits and closures that enclose it, and
   an `if` without `else` whose branch always leaves (the code after it runs only when the condition
   is false);
-- each way the function ends: `return`, `?`, the tail value (per arm or branch), a panicking macro;
+- each way the function ends: `return`, `?`, the tail value (per arm or branch), a panicking macro; and for each, the
+  ends before it that its guard doesn't rule out (`earlier`), with the short condition that does, if there is one (`passed`);
 - for each loop, its exits: its condition, `break`, `return`, `?`;
 - values: integer, string and array literals, and constants of the crate resolved to a literal;
 - simple data flow: for each `let` and assignment, what produced the value, and where the variable
@@ -764,6 +765,12 @@ class Skeleton:
             return self
         self.root = self.block_steps(self.body, guard=[], tail=True, parent=None)
         self.link_loops()
+        for end in self.ends:
+            end["earlier"], end["passed"] = earlier_ends(end, self.ends)
+        # `at` tells two expressions of one step apart, for the lines above; the skeleton doesn't keep it.
+        for guards in [it["guard"] for it in self.calls + self.ends + self.loops] + [end["passed"]["over"] for end in self.ends if end["passed"]]:
+            for it in guards:
+                it.pop("at", None)
         return self
 
     def add_step(self, kind, node, parent, **fields):
@@ -1077,8 +1084,8 @@ class Skeleton:
             return
         if kind == "if":
             self.expr(node["cond"], step, guard, context=dict(context, role=("condition", self.code(node["cond"]))))
-            yes = guard + [{"k": "if", "step": step["id"], "cond": self.code(node["cond"]), "branch": True}]
-            no = guard + [{"k": "if", "step": step["id"], "cond": self.code(node["cond"]), "branch": False}]
+            yes = guard + [{"k": "if", "step": step["id"], "cond": self.code(node["cond"]), "branch": True, "at": node["s"]}]
+            no = guard + [{"k": "if", "step": step["id"], "cond": self.code(node["cond"]), "branch": False, "at": node["s"]}]
             saved = dict(self.scope)
             for name, ident in self.cond_bindings(node["cond"], step):
                 self.scope[name] = ident
@@ -1091,7 +1098,7 @@ class Skeleton:
             self.expr(node["x"], step, guard, context=dict(context, role=("scrutinee", self.code(node["x"]))))
             for arm in node["arms"]:
                 inner = guard + [{"k": "arm", "step": step["id"], "scrutinee": self.code(node["x"]), "pattern": arm["pat"],
-                                  "guard": self.code(arm["guard"]) if arm["guard"] else None}]
+                                  "guard": self.code(arm["guard"]) if arm["guard"] else None, "at": node["s"]}]
                 saved = dict(self.scope)
                 for name in pattern_names(arm["pat"]):
                     self.bind(name, {"kind": "pattern", "pattern": arm["pat"], "of": self.code(node["x"])}, step, None)
@@ -1409,6 +1416,52 @@ class Skeleton:
         return {"steps": self.steps, "calls": clean_calls, "ends": self.ends, "loops": self.loops,
                 "bindings": self.bindings, "values": self.values, "opaque": sorted(set(self.opaque), key=lambda it: int(it[1:])),
                 "closures": self.closures}
+
+
+MOST_PASSED = 3  # A condition that names more branches than this is said as "none of the returns above".
+
+
+def same_place(one, two):
+    return one["k"] == two["k"] and (one.get("match") or one.get("step"), one.get("at")) == (two.get("match") or two.get("step"), two.get("at"))
+
+
+def ruled_out(before, end):
+    """Whether the guard of `end` already says that `before` didn't happen: another branch or arm of the same statement,
+    or the code after an `if` or a `let .. else` whose block always leaves."""
+    for one in before["guard"]:
+        for two in end["guard"]:
+            if one["k"] in ("if", "arm") and same_place(one, two) and any(one.get(it) != two.get(it) for it in ("branch", "pattern", "guard")):
+                return True
+            if (one["k"], two["k"]) in (("if", "after-if"), ("let-else", "let-match")) and one["step"] == two["step"]:
+                return True
+    return False
+
+
+def earlier_ends(end, ends):
+    """(ids of the ends before `end` that its guard doesn't rule out, what must have been passed or None).
+
+    The second is {"at", "over"}: `end` is reached only if none of the branches in `over` was taken, said after the first
+    `at` entries of its guard. It is None when that isn't the whole condition: a `?`, or an end deeper in a loop or in another branch.
+    """
+    left = [it for it in ends[:ends.index(end)] if not ruled_out(it, end)]
+    if not left:
+        return [], None
+    over, rest, places = [], [], set()
+    for before in left:
+        shared = 0
+        while shared < min(len(before["guard"]), len(end["guard"])) and before["guard"][shared] == end["guard"][shared]:
+            shared += 1
+        extra = before["guard"][shared:]
+        if len(extra) == 1 and extra[0]["k"] in ("if", "arm", "let-else") and before["kind"] in ("return", "panic"):
+            if extra[0] not in over:
+                over.append(dict(extra[0]))
+            places.add(shared)
+        else:
+            rest.append(before)
+    # A `?` in a branch that ends in any case is covered by that branch.
+    rest = [it for it in rest if not any(one == two for one in it["guard"] for two in over)]
+    whole = not rest and over and len(over) <= MOST_PASSED and len(places) == 1
+    return [it["id"] for it in left], {"at": places.pop(), "over": over} if whole else None
 
 
 def loop_head(skeleton, node):

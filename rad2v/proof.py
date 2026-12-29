@@ -174,7 +174,7 @@ class ProofView(ProofWords):
             command = " ".join(about_run.get("command") or [])
             ident = self.fact("status", f"diagnostic:{row['run']}:{row['line']}", tpl.STATUS, template, tpl.render(template, **fields),
                               subject=item or crate, value=code, code=code, original="error: " + row["message"], place=row["place"],
-                              evidence=tpl.render("evidence", file=row["file"], at=at, sha=(row["sha256"] or "")[:12], command=short(command, 400), exit=about_run.get("exit")),
+                              evidence=tpl.render("evidence", file=row["file"], at=at, sha=(row["sha256"] or "")[:12], copy=self.copy_words(row["file"]), command=short(command, 400), exit=about_run.get("exit")),
                               evidence_row={k: row.get(k) for k in ("run", "file", "sha256", "line", "place")})
             if ident not in found:
                 found.append(ident)
@@ -430,6 +430,6 @@ class ProofView(ProofWords):
         for run, files in runs.items():
             about = self.runs.get(run, {})
             text.append(tpl.render("proof.evidence", command=short(" ".join(about.get("command") or []), 400), exit=about.get("exit"), files=", ".join(
-                f"`{path}`" + (f" line {line}" if line else "") + f" (sha256 `{(sha or '')[:12]}`)" for path, (sha, line) in files.items())))
+                f"`{path}`" + (f" line {line}" if line else "") + f" (sha256 `{(sha or '')[:12]}`{', redacted copy' if path in self.redacted else ''})" for path, (sha, line) in files.items())))
         self.p(" ".join(text) or self.value_of(cid, "evidence"), ids or [cid], nodes=[node])
         self.current_doc[-1]["fold"] = "Show evidence"

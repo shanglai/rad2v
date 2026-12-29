@@ -104,12 +104,16 @@ class Evidence:
         self.prefixes = [""] + [os.path.basename(it) + ":" for it in self.folders[1:]]
         if len(set(self.prefixes)) < len(self.prefixes):
             raise ValueError("two evidence folders have the same name: rename one")
-        self.runs, self.axioms = [], []
+        self.runs, self.axioms, self.redacted = [], [], []
         for folder in self.folders:
             for at, folders, names in os.walk(folder):
                 folders.sort()
                 if "run.json" in names:
                     self.runs.append(self.read_run(at))
+                if "REDACTED.txt" in names:
+                    # The files that are copies without the account details, as `tools/redact.py` lists them.
+                    with open(os.path.join(at, "REDACTED.txt"), encoding="utf-8") as file:
+                        self.redacted += [self.relative(os.path.join(at, *line.split("/"))) for line in file.read().splitlines() if line and not line.startswith("#")]
                 for name in sorted(names):
                     if name.endswith(".verdict.axioms"):
                         self.axioms.append(self.relative(os.path.join(at, name)))
@@ -566,7 +570,7 @@ class Ingest:
         return {"runs": run_rows, "crate_status": list(self.crate_rows.values()),
                 "proof_status": status_rows, "proof_evidence": self.evidence_rows,
                 "named_errors": self.named_rows, "diagnostics": self.diagnostic_rows, "compiler": [self.compiler()],
-                "library_status": self.library_rows()}
+                "library_status": self.library_rows(), "redacted": sorted(self.evidence.redacted)}
 
     def evidence_for(self, crate, rows):
         """What the evidence holds for one function, as the closed set of inputs of `status_rule`."""

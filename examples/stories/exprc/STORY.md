@@ -1,6 +1,6 @@
 # The story of `exprc`
 
-Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.6`), from facts alone: no language model was used. Crates: `examples/exprc`, `examples/exprc/cli`. Every line ends with the ids of the facts it words; the fact index at the end lists them. Quoted comments, README lines and definitions are the project authors' own text, under the license their files state.
+Rendered by rad2v 0.7.0 from the viz file (`rad2v/0.6`), from facts alone: no language model was used. Crates: `examples/exprc`, `examples/exprc/cli`. Every line ends with the ids of the facts it words; the fact index at the end lists them. Quoted comments, README lines and definitions are the project authors' own text, under the license their files state.
 
 ## 1. The story, top-down
 
@@ -233,7 +233,7 @@ To believe the theorem, a reader needs to read `src/lib.rt`, `src/expr.rt` and `
 - `read_input` calls the library's `io::read(INPUT, &mut buffer)` in each iteration of `loop`; `?` ends `read_input` with its error (`INPUT` is `0` (`examples/exprc/cli/src/main.rt:12`)). [X249, V126]
 - The contract of the library's `io::read` says, after each system call: `specs.io.Own (specs.io.Reads file (length buffer.old) io.old) io.log`, with `file` = `INPUT` = `0` (`STANDARD_INPUT` in the callee's file). [X255, C54, V130]
 - `count` is the result of `io::read(INPUT, &mut buffer)?`, known only at run time; it is used in the condition `count == 0`, and in the argument `&buffer[..count]` of `extend_from_slice`. [V129]
-- `read_input` ends with `Ok(text)` in each iteration of `loop`, when `count == 0`. [X253]
+- `read_input` ends with `Ok(text)` if the `?` exit above did not happen, and in each iteration of `loop`, when `count == 0`. [X253, X252]
 - `read_input` calls the library's `text.extend_from_slice(&buffer[..count])` in each iteration of `loop`, when `count == 0` is false, and does not use its result. [X250]
 - The body of `read_input` has no other end: 2 in all, each listed above; a call in it may still panic or never return. [X254, X252, X253]
 - `read_input` may panic, may not end, its IO is unconfined; status `verdict` (crate). [M4, R321, R322, R323, S33]
@@ -279,7 +279,7 @@ To believe the theorem, a reader needs to read `src/lib.rt`, `src/expr.rt` and `
 - `parse::read_word` calls `number(word)` when `let Some(op) = unary_op(word)` is false, when `let Some(op) = binary_op(word)` is false, in the condition `let Some(n) = number(word)`. [X287]
 - `parse::read_word` calls the library's `stack.push(Expr::Const(n))` when `let Some(op) = unary_op(word)` is false, when `let Some(op) = binary_op(word)` is false, when `let Some(n) = number(word)`, and does not use its result. [X288]
 - `parse::read_word` ends with `false` when `let Some(op) = unary_op(word)` is false, when `let Some(op) = binary_op(word)` is false, when `let Some(n) = number(word)` is false. [X291]
-- `parse::read_word` ends with `true` always. [X292]
+- `parse::read_word` ends with `true` if none of the returns above happened. [X292, X289, X290, X291]
 - The body of `parse::read_word` has no other end: 4 in all, each listed above; a call in it may still panic or never return. [X293, X289, X290, X291, X292]
 - `parse::read_word` guarantees: `parse::read_word` has no clause and no mark of its own: Rattle's default promise (no undefined behavior, no IO of its own) and its crate's marks apply. [M7]
 - `parse::read_word` may panic, may not end, its IO is confined; status `verdict` (crate). [R362, R363, R364, S36]
@@ -287,7 +287,7 @@ To believe the theorem, a reader needs to read `src/lib.rt`, `src/expr.rt` and `
 - `parse::unary_op` ends with `Some(UnOp::Neg)` on arm `b"neg"` of `match word`. [X299]
 - `parse::unary_op` ends with `Some(UnOp::Not)` on arm `b"not"` of `match word`. [X300]
 - `parse::unary_op` ends with `None` on arm `_` of `match word`. [X301]
-- The body of `parse::unary_op` has no other end: 3 in all, each listed above; a call in it may still panic or never return. [X302, X299, X300, X301]
+- The body of `parse::unary_op` has no other end: 3 in all, each listed above. [X302, X299, X300, X301]
 - `parse::unary_op` guarantees: `parse::unary_op` has no clause and no mark of its own: Rattle's default promise (no undefined behavior, no IO of its own) and its crate's marks apply. [M9]
 - `parse::unary_op` may panic, may not end, its IO is confined; status `verdict` (crate). [R373, R374, R375, S38]
 - `parse::pop` is called by `parse::read_word` at 3 call sites: when `let Some(op) = unary_op(word)`, when `stack.len() < 1` is false; when `let Some(op) = unary_op(word)` is false, when `let Some(op) = binary_op(word)`, when `stack.len() < 2` is false. [X280, X284, X285]
@@ -304,12 +304,12 @@ To believe the theorem, a reader needs to read `src/lib.rt`, `src/expr.rt` and `
 - `parse::binary_op` ends with `Some(BinOp::Or)` on arm `b"or"` of `match word`. [X307]
 - `parse::binary_op` ends with `Some(BinOp::Xor)` on arm `b"xor"` of `match word`. [X308]
 - `parse::binary_op` ends with `None` on arm `_` of `match word`. [X309]
-- The body of `parse::binary_op` has no other end: 7 in all, each listed above; a call in it may still panic or never return. [X310, X303, X304, X305, X306, X307, X308, X309]
+- The body of `parse::binary_op` has no other end: 7 in all, each listed above. [X310, X303, X304, X305, X306, X307, X308, X309]
 - `parse::binary_op` guarantees: `parse::binary_op` has no clause and no mark of its own: Rattle's default promise (no undefined behavior, no IO of its own) and its crate's marks apply. [M10]
 - `parse::binary_op` may panic, may not end, its IO is confined; status `verdict` (crate). [R382, R383, R384, S39]
 - `parse::number` is called by `parse::read_word` when `let Some(op) = unary_op(word)` is false, when `let Some(op) = binary_op(word)` is false. [X287]
 - `parse::number` calls `str::from_utf8(word).ok()?.parse::<i64>().ok()` (ambiguous: 1 candidate) once, unguarded, and returns its result. (This step comes after an ambiguous call, which may lead somewhere this story doesn't show.) [X314, X312]
-- `parse::number` ends with `str::from_utf8(word).ok()?.parse::<i64>().ok()` always. [X316]
+- `parse::number` ends with `str::from_utf8(word).ok()?.parse::<i64>().ok()` if the `?` exit above did not happen. [X316, X315]
 - The body of `parse::number` has no other end: 2 in all, each listed above; a call in it may still panic or never return. [X317, X315, X316]
 - `parse::number` guarantees: `parse::number` has no clause and no mark of its own: Rattle's default promise (no undefined behavior, no IO of its own) and its crate's marks apply. [M11]
 - `parse::number` may panic, may not end, its IO is confined; status `verdict` (crate). [R389, R390, R391, S40]
@@ -320,7 +320,7 @@ To believe the theorem, a reader needs to read `src/lib.rt`, `src/expr.rt` and `
 - The contract of the library's `io::write` says, after each system call: `specs.io.Own (specs.io.Writes file bytes.now io.old) io.log`, with `file` = `file`. [X262, C55]
 - `written` is the result of `io::write(file, bytes)?`, known only at run time; it is used in `&bytes[written..]`, which is assigned to `bytes`. [V133]
 - `bytes` is set to `&bytes[written..]`, which reads `bytes` and `written`; `bytes` is in the condition of `while bytes.len() > 0`. [V134]
-- `write_all` ends with `Ok(())` after the loop `while bytes.len() > 0` ends. [X260]
+- `write_all` ends with `Ok(())` if the `?` exit above did not happen, and after the loop `while bytes.len() > 0` ends. [X260, X259]
 - The body of `write_all` has no other end: 2 in all, each listed above; a call in it may still panic or never return. [X261, X259, X260]
 - `write_all` may panic, may not end, its IO is unconfined; status `verdict` (crate). [M5, R327, R328, R329, S34]
 - From `main` the process goes on in crate `exprc`, at `expr::free`, `compile`; that crate's part tells the inside. [X274, X241]
@@ -394,7 +394,7 @@ To believe the theorem, a reader needs to read `src/lib.rt`, `src/expr.rt` and `
 - `assembler::number` is called by `assembler::encode_mov_imm` at 2 call sites: when `bits < 0x8000_0000 || 0xFFFF_FFFF_8000_0000 <= bits`; when `bits < 0x8000_0000 || 0xFFFF_FFFF_8000_0000 <= bits` is false. [X48, X52]
 - `assembler::number` is called by `assembler::encode_alu` at 2 call sites, each unguarded. [X58, X59]
 - `assembler::number` ends with `r as u8` always. [X72]
-- The body of `assembler::number` has no other end: 1 in all, each listed above; a call in it may still panic or never return. [X73, X72]
+- The body of `assembler::number` has no other end: 1 in all, each listed above. [X73, X72]
 - `assembler::number` guarantees: when it returns: the result is `model.Gpr-number r`, and `result` is less than `8`. [C8, D6]
 - `assembler::number` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R76, R77, R78, S7]
 - `assembler::mod_rm` is called by `assembler::encode` at 6 call sites: on arm `Instr::Mov(dst, src)` of `match instr`; on arm `Instr::Neg(r)` of `match instr`; on arm `Instr::Not(r)` of `match instr`; on arm `Instr::Imul(dst, src)` of `match instr`; on arm `Instr::Div(r)` of `match instr`; on arm `Instr::Test(r)` of `match instr`. [X8, X12, X15, X20, X23, X27]
@@ -402,7 +402,7 @@ To believe the theorem, a reader needs to read `src/lib.rt`, `src/expr.rt` and `
 - `assembler::mod_rm` is called by `assembler::encode_alu` once, unguarded. [X60]
 - Of `assembler::mod_rm`, its author says: "The byte that names a register, and either another register or more of the opcode." (author's words) [A11]
 - `assembler::mod_rm` ends with `0xC0 + 8 * reg + rm` always. [X70]
-- The body of `assembler::mod_rm` has no other end: 1 in all, each listed above; a call in it may still panic or never return. [X71, X70]
+- The body of `assembler::mod_rm` has no other end: 1 in all, each listed above. [X71, X70]
 - `assembler::mod_rm` needs: it needs: `reg` is less than `8`, and `rm` is less than `8`. [C6]
 - `assembler::mod_rm` guarantees: when it returns: the result is `0xC0 + 8 * reg + rm`. [C7]
 - `assembler::mod_rm` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R73, R74, R75, S6]
@@ -503,7 +503,7 @@ To believe the theorem, a reader needs to read `src/lib.rt`, `src/expr.rt` and `
 - `evaluate::unary` is called by `evaluate::visit` on arm `Expr::Un(op, operand)` of `match expr`. [X113]
 - `evaluate::unary` ends with `Neg(Rax)` on arm `UnOp::Neg` of `match op`. [X126]
 - `evaluate::unary` ends with `Not(Rax)` on arm `UnOp::Not` of `match op`. [X127]
-- The body of `evaluate::unary` has no other end: 2 in all, each listed above; a call in it may still panic or never return. [X128, X126, X127]
+- The body of `evaluate::unary` has no other end: 2 in all, each listed above. [X128, X126, X127]
 - `evaluate::unary` guarantees: when it returns: for every `code` of `List ℕ`, if `Encodes code result` holds, then `SetsRax code 0 λ before. twin.UnOp-eval op (rax before)` holds. [C18, D2, D17, D18, D19]
 - `evaluate::unary` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R152, R153, R154, S14]
 - `evaluate::binary` is called by `evaluate::visit` on arm `Expr::Bin(op, left, right)` of `match expr`. [X116]
@@ -513,7 +513,7 @@ To believe the theorem, a reader needs to read `src/lib.rt`, `src/expr.rt` and `
 - `evaluate::binary` ends with `Alu(AluOp::And, Rax, Rcx)` on arm `BinOp::And` of `match op`. [X132]
 - `evaluate::binary` ends with `Alu(AluOp::Or, Rax, Rcx)` on arm `BinOp::Or` of `match op`. [X133]
 - `evaluate::binary` ends with `Alu(AluOp::Xor, Rax, Rcx)` on arm `BinOp::Xor` of `match op`. [X134]
-- The body of `evaluate::binary` has no other end: 6 in all, each listed above; a call in it may still panic or never return. [X135, X129, X130, X131, X132, X133, X134]
+- The body of `evaluate::binary` has no other end: 6 in all, each listed above. [X135, X129, X130, X131, X132, X133, X134]
 - `evaluate::binary` guarantees: when it returns: for every `code` of `List ℕ`, if `Encodes code result` holds, then `SetsRax code 0 λ before. twin.BinOp-eval op (rax before) (rcx before)` holds. [C19, D2, D17, D18, D20, D21]
 - `evaluate::binary` never panics, ends, its IO is confined; status `verdict` (crate). [M1, R161, R162, R163, S15]
 - `link::link` is made of `assembler::assemble`, `link::print`, `link::exit`, `elf::elf`. [X178, X180, X182, X184]
@@ -840,7 +840,7 @@ To believe the theorem, a reader needs to read `src/lib.rt`, `src/expr.rt` and `
 | Ends with | When | How | Ids |
 |---|---|---|---|
 | the error of 'io::read(INPUT, &mut buffer)' | in each iteration of `loop` | try | X252 |
-| `Ok(text)` | in each iteration of `loop`, when `count == 0` | return | X253 |
+| `Ok(text)` | if the `?` exit above did not happen, and in each iteration of `loop`, when `count == 0` | return | X253, X252 |
 
 **Values and data flow**
 
@@ -974,7 +974,7 @@ To believe the theorem, a reader needs to read `src/lib.rt`, `src/expr.rt` and `
 | `false` | when `let Some(op) = unary_op(word)`, when `stack.len() < 1` | return | X289 |
 | `false` | when `let Some(op) = unary_op(word)` is false, when `let Some(op) = binary_op(word)`, when `stack.len() < 2` | return | X290 |
 | `false` | when `let Some(op) = unary_op(word)` is false, when `let Some(op) = binary_op(word)` is false, when `let Some(n) = number(word)` is false | return | X291 |
-| `true` | always | tail | X292 |
+| `true` | if none of the returns above happened | tail | X292, X289, X290, X291 |
 
 **Values and data flow**
 
@@ -1111,7 +1111,7 @@ To believe the theorem, a reader needs to read `src/lib.rt`, `src/expr.rt` and `
 | Ends with | When | How | Ids |
 |---|---|---|---|
 | the error of 'str::from_utf8(word).ok()' | always | try | X315 |
-| `str::from_utf8(word).ok()?.parse::<i64>().ok()` | always | tail | X316 |
+| `str::from_utf8(word).ok()?.parse::<i64>().ok()` | if the `?` exit above did not happen | tail | X316, X315 |
 
 **Values and data flow**
 
@@ -1148,7 +1148,7 @@ To believe the theorem, a reader needs to read `src/lib.rt`, `src/expr.rt` and `
 | Ends with | When | How | Ids |
 |---|---|---|---|
 | the error of 'io::write(file, bytes)' | in each iteration of `while bytes.len() > 0` | try | X259 |
-| `Ok(())` | after the loop `while bytes.len() > 0` ends | tail | X260 |
+| `Ok(())` | if the `?` exit above did not happen, and after the loop `while bytes.len() > 0` ends | tail | X260, X259 |
 
 **Values and data flow**
 
@@ -2628,7 +2628,7 @@ Rattle's compiler checked crate `examples/exprc/cli`'s functions against their c
 <details>
 <summary>Show evidence</summary>
 
-Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/corpus/verdicts/bep.json //examples/chunks:chunks //examples/chunks/tests:tests //examples/exprc:exprc //examples/exprc/cli:cli //examples/ray_tracer/avx2/machine:machine //examples/ray_tracer/avx2/width:width //examples/ray_tracer/avx512/machine:machine //examples/ray_tracer/avx512/widt…`. Exit status: 1. Captured in: `verdicts/bep.json` (sha256 `c4fdfd732bda`). [S65]
+Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/corpus/verdicts/bep.json //examples/chunks:chunks //examples/chunks/tests:tests //examples/exprc:exprc //examples/exprc/cli:cli //examples/ray_tracer/avx2/machine:machine //examples/ray_tracer/avx2/width:width //examples/ray_tracer/avx512/machine:machine //examples/ray_tracer/avx512/wi…`. Exit status: 1. Captured in: `verdicts/bep.json` (sha256 `baefcea4370e`, redacted copy). [S65]
 
 </details>
 
@@ -2698,7 +2698,7 @@ Rattle's compiler checked crate `examples/exprc`'s functions against their contr
 <details>
 <summary>Show evidence</summary>
 
-Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/corpus/verdicts/bep.json //examples/chunks:chunks //examples/chunks/tests:tests //examples/exprc:exprc //examples/exprc/cli:cli //examples/ray_tracer/avx2/machine:machine //examples/ray_tracer/avx2/width:width //examples/ray_tracer/avx512/machine:machine //examples/ray_tracer/avx512/widt…`. Exit status: 1. Captured in: `verdicts/bep.json` (sha256 `c4fdfd732bda`). [S64]
+Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/corpus/verdicts/bep.json //examples/chunks:chunks //examples/chunks/tests:tests //examples/exprc:exprc //examples/exprc/cli:cli //examples/ray_tracer/avx2/machine:machine //examples/ray_tracer/avx2/width:width //examples/ray_tracer/avx512/machine:machine //examples/ray_tracer/avx512/wi…`. Exit status: 1. Captured in: `verdicts/bep.json` (sha256 `baefcea4370e`, redacted copy). [S64]
 
 </details>
 
@@ -2785,6 +2785,19 @@ Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --bu
 "What it means for a file to print a text, on the model of x86 and Linux." (`examples/exprc/specs/Process.antt:4`) (author's words) [A37]
 
 "Names for what functions return. Each function's contract ties it to its twin." (`examples/exprc/specs/Twins.antt:4`) (author's words) [A38]
+
+#### The types that the authors describe
+
+<details>
+<summary>2 types</summary>
+
+`Instr` (`examples/exprc/src/assembler.rt:38`): "The destination comes first." (author's words) [A39]
+
+- `Instr.JumpIf`: "The offset counts from the end of the jump." (author's words) [A40]
+
+`Expr` (`examples/exprc/src/expr.rt:26`): "It has no `Drop`, since a derived one would recurse. Use it up, or give it to `free`." (author's words) [A41]
+
+</details>
 
 <details>
 <summary>66 definitions that the contracts use</summary>
@@ -2881,7 +2894,7 @@ Fits file_size stack_size =
     × (elf-BASE + file_size + stack_size ≤ elf-STACK_TOP)
 ```
 
-Author's comment: "The stack is whole pages, has a word for each byte of the file, and starts after the file ends." [A39, D9]
+Author's comment: "The stack is whole pages, has a word for each byte of the file, and starts after the file ends." [A42, D9]
 
 In words: `stack_size % elf-PAGE` is `0`, and `8 * file_size` is less than `stack_size`, and `elf-BASE + file_size + stack_size` is at most `elf-STACK_TOP`. [D9]
 
@@ -3134,7 +3147,7 @@ abbrev pub bits : ℤ → U64
 bits n = Bits.ofNat 64 (unsigned 64 n)
 ```
 
-Author's comment: "An integer in two's complement." [A40, D42]
+Author's comment: "An integer in two's complement." [A43, D42]
 
 #### `Ready` (`examples/exprc/specs/Process.antt:96`)
 
@@ -3147,7 +3160,7 @@ pub record Ready (host : Host) (launch : Launch) : Type 0 where
   pub output_open : 1 ∈ launch.descriptors
 ```
 
-Author's comment: "What is assumed of Linux, and of how the program is started." [A41, D43]
+Author's comment: "What is assumed of Linux, and of how the program is started." [A44, D43]
 
 #### `exited` (`examples/exprc/specs/Process.antt:92`)
 
@@ -3181,7 +3194,7 @@ writes_succeed = record {
 }
 ```
 
-Author's comment: "Each write to standard output gets a reply, which takes at least one byte and raises no signal. The world never acts by itself, and covers no other call." [A42, D45]
+Author's comment: "Each write to standard output gets a reply, which takes at least one byte and raises no signal. The world never acts by itself, and covers no other call." [A45, D45]
 
 #### `image` (`examples/exprc/specs/Elf.antt:19`)
 
@@ -3261,7 +3274,7 @@ pub record IsAt (x : Setting) (process : Process) (code : Code) (registers : Reg
   pub traced : process.trace ≡ trace
 ```
 
-Author's comment: "The process's only thread is about to run `code`, which ends the file." [A43, D49]
+Author's comment: "The process's only thread is about to run `code`, which ends the file." [A46, D49]
 
 #### `Setting` (`examples/exprc/specs/Machine.antt:43`)
 
@@ -3276,7 +3289,7 @@ pub record Setting : Type 0 where
   pub has_output : IsInherited setup.kernel 1
 ```
 
-Author's comment: "What is fixed during a run." [A44, D50]
+Author's comment: "What is fixed during a run." [A47, D50]
 
 #### `Registers` (`examples/exprc/specs/Machine.antt:32`)
 
@@ -3337,7 +3350,7 @@ abbrev pub unsigned : (bits : ℕ) → ℤ → ℕ
 unsigned bits n = modulo n (2 ^ bits)
 ```
 
-Author's comment: "In two's complement." [A45, D58]
+Author's comment: "In two's complement." [A48, D58]
 
 #### `Passes` (`examples/exprc/specs/Process.antt:30`)
 
@@ -3346,7 +3359,7 @@ abbrev pub Passes : SeccompFilter → Sysno → Type 0
 Passes filter call = (args : List U64) → filter (Sysno.number call) args ≡ none
 ```
 
-Author's comment: "The filter lets the call through, whatever its arguments." [A46, D59]
+Author's comment: "The filter lets the call through, whatever its arguments." [A49, D59]
 
 In words: for every `args` of `List U64`, `filter (Sysno.number call) args` is `none`. [D59]
 
@@ -3358,7 +3371,7 @@ moved_nothing (Event.reply _ (Request.syscall _ _ _) a) = a.result == 0 # 64 || 
 moved_nothing _ = false
 ```
 
-Author's comment: "A call returns zero or an error." [A47, D60]
+Author's comment: "A call returns zero or an error." [A50, D60]
 
 #### `raised_signal` (`examples/exprc/specs/Process.antt:48`)
 
@@ -3376,7 +3389,7 @@ writes fd (Request.syscall Sysno.write (Arg.value file ∷ Arg.input (_ ∷ _) �
 writes _ _ = false
 ```
 
-Author's comment: "A `write` of at least one byte." [A48, D62]
+Author's comment: "A `write` of at least one byte." [A51, D62]
 
 #### `HasFile` (`examples/exprc/specs/Machine.antt:94`)
 
@@ -3407,7 +3420,7 @@ layout size address =
         Permission.unmapped)
 ```
 
-Author's comment: "The file, and a stack with a word for each of its bytes." [A49, D65]
+Author's comment: "The file, and a stack with a word for each of its bytes." [A52, D65]
 
 #### `bytes_written` (`examples/exprc/specs/Process.antt:53`)
 
@@ -3419,7 +3432,7 @@ bytes_written fd
 bytes_written _ _ = []
 ```
 
-Author's comment: "The bytes that a reply says were taken from a buffer." [A50, D66]
+Author's comment: "The bytes that a reply says were taken from a buffer." [A53, D66]
 
 #### `minus` (`library/core/specs/Numbers/Decimal.antt:18`)
 
@@ -3487,18 +3500,21 @@ digits_within (suc fuel) n = cond (ltb n 10) [] (digits_within fuel (n / 10)) ++
 | A36 | comment | `comment.file` | `examples/exprc/specs/Numbers.antt:4` |
 | A37 | comment | `comment.file` | `examples/exprc/specs/Process.antt:4` |
 | A38 | comment | `comment.file` | `examples/exprc/specs/Twins.antt:4` |
-| A39 | comment | `comment.definition` | `examples/exprc/specs/Elf.antt:51` |
-| A40 | comment | `comment.definition` | `examples/exprc/specs/Numbers.antt:14` |
-| A41 | comment | `comment.definition` | `examples/exprc/specs/Process.antt:95` |
-| A42 | comment | `comment.definition` | `examples/exprc/specs/Process.antt:71` |
-| A43 | comment | `comment.definition` | `examples/exprc/specs/Machine.antt:103` |
-| A44 | comment | `comment.definition` | `examples/exprc/specs/Machine.antt:42` |
-| A45 | comment | `comment.definition` | `library/core/specs/Numbers/Int.antt:68` |
-| A46 | comment | `comment.definition` | `examples/exprc/specs/Process.antt:29` |
-| A47 | comment | `comment.definition` | `examples/exprc/specs/Process.antt:43` |
-| A48 | comment | `comment.definition` | `examples/exprc/specs/Process.antt:33` |
-| A49 | comment | `comment.definition` | `examples/exprc/specs/Machine.antt:35` |
-| A50 | comment | `comment.definition` | `examples/exprc/specs/Process.antt:52` |
+| A39 | comment | `comment.item` | `examples/exprc/src/assembler.rt:37` |
+| A40 | comment | `comment.member` | `examples/exprc/src/assembler.rt:50` |
+| A41 | comment | `comment.item` | `examples/exprc/src/expr.rt:25` |
+| A42 | comment | `comment.definition` | `examples/exprc/specs/Elf.antt:51` |
+| A43 | comment | `comment.definition` | `examples/exprc/specs/Numbers.antt:14` |
+| A44 | comment | `comment.definition` | `examples/exprc/specs/Process.antt:95` |
+| A45 | comment | `comment.definition` | `examples/exprc/specs/Process.antt:71` |
+| A46 | comment | `comment.definition` | `examples/exprc/specs/Machine.antt:103` |
+| A47 | comment | `comment.definition` | `examples/exprc/specs/Machine.antt:42` |
+| A48 | comment | `comment.definition` | `library/core/specs/Numbers/Int.antt:68` |
+| A49 | comment | `comment.definition` | `examples/exprc/specs/Process.antt:29` |
+| A50 | comment | `comment.definition` | `examples/exprc/specs/Process.antt:43` |
+| A51 | comment | `comment.definition` | `examples/exprc/specs/Process.antt:33` |
+| A52 | comment | `comment.definition` | `examples/exprc/specs/Machine.antt:35` |
+| A53 | comment | `comment.definition` | `examples/exprc/specs/Process.antt:52` |
 | C1 | contract | `clause.ensures` | `examples/exprc/src/assembler.rt:103` |
 | C2 | contract | `clause.ensures` | `examples/exprc/src/assembler.rt:114` |
 | C3 | contract | `clause.ensures` | `examples/exprc/src/assembler.rt:143` |
@@ -3638,47 +3654,47 @@ digits_within (suc fuel) n = cond (ltb n 10) [] (digits_within fuel (n / 10)) ++
 | D67 | contract | `definition` | `library/core/specs/Numbers/Decimal.antt:18` |
 | D68 | contract | `definition` | `library/core/specs/Numbers/Decimal.antt:30` |
 | D69 | contract | `definition` | `library/core/specs/Numbers/Decimal.antt:26` |
-| S1 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S2 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S3 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S4 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S5 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S6 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S7 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S8 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S9 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S10 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S11 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S12 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S13 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S14 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S15 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S16 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S17 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S18 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S19 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S20 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S21 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S22 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S23 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S24 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S25 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S26 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S27 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S28 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S29 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S30 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S31 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S32 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S33 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S34 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S35 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S36 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S37 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S38 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S39 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S40 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S41 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
+| S1 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S2 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S3 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S4 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S5 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S6 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S7 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S8 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S9 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S10 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S11 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S12 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S13 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S14 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S15 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S16 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S17 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S18 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S19 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S20 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S21 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S22 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S23 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S24 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S25 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S26 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S27 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S28 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S29 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S30 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S31 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S32 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S33 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S34 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S35 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S36 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S37 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S38 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S39 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S40 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S41 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
 | S42 | status | `crate_status.library-verdict.part` | `library:alloc/bep.json`, sha256 `3245195495b4` |
 | S43 | status | `status.library-verdict` |  |
 | S44 | status | `status.library-verdict` |  |
@@ -3701,8 +3717,8 @@ digits_within (suc fuel) n = cond (ltb n 10) [] (digits_within fuel (n / 10)) ++
 | S61 | status | `status.library-verdict` |  |
 | S62 | status | `status.library-verdict` |  |
 | S63 | status | `status.library-verdict` |  |
-| S64 | status | `crate_status.success` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S65 | status | `crate_status.success` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
+| S64 | status | `crate_status.success` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S65 | status | `crate_status.success` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
 | S66 | status | `outside.crate` |  |
 | S67 | status | `outside.crate` |  |
 | S68 | status | `outside.crate` |  |
@@ -4220,9 +4236,9 @@ digits_within (suc fuel) n = cond (ltb n 10) [] (digits_within fuel (n / 10)) ++
 | X68 | derived | `control.end` | `examples/exprc/src/assembler.rt:184` |
 | X69 | derived | `control.only_ends` | `examples/exprc/src/assembler.rt:173` |
 | X70 | derived | `control.end` | `examples/exprc/src/assembler.rt:191` |
-| X71 | derived | `control.only_ends` | `examples/exprc/src/assembler.rt:187` |
+| X71 | derived | `control.only_ends.no_call` | `examples/exprc/src/assembler.rt:187` |
 | X72 | derived | `control.end` | `examples/exprc/src/assembler.rt:197` |
-| X73 | derived | `control.only_ends` | `examples/exprc/src/assembler.rt:194` |
+| X73 | derived | `control.only_ends.no_call` | `examples/exprc/src/assembler.rt:194` |
 | X74 | derived | `control.call` | `examples/exprc/src/assembler.rt:207` |
 | X75 | derived | `control.loop` | `examples/exprc/src/assembler.rt:206` |
 | X76 | derived | `control.end` | `examples/exprc/src/assembler.rt:206` |
@@ -4277,14 +4293,14 @@ digits_within (suc fuel) n = cond (ltb n 10) [] (digits_within fuel (n / 10)) ++
 | X125 | derived | `control.only_ends` | `examples/exprc/src/evaluate.rt:37` |
 | X126 | derived | `control.end` | `examples/exprc/src/evaluate.rt:69` |
 | X127 | derived | `control.end` | `examples/exprc/src/evaluate.rt:70` |
-| X128 | derived | `control.only_ends` | `examples/exprc/src/evaluate.rt:61` |
+| X128 | derived | `control.only_ends.no_call` | `examples/exprc/src/evaluate.rt:61` |
 | X129 | derived | `control.end` | `examples/exprc/src/evaluate.rt:82` |
 | X130 | derived | `control.end` | `examples/exprc/src/evaluate.rt:83` |
 | X131 | derived | `control.end` | `examples/exprc/src/evaluate.rt:84` |
 | X132 | derived | `control.end` | `examples/exprc/src/evaluate.rt:85` |
 | X133 | derived | `control.end` | `examples/exprc/src/evaluate.rt:86` |
 | X134 | derived | `control.end` | `examples/exprc/src/evaluate.rt:87` |
-| X135 | derived | `control.only_ends` | `examples/exprc/src/evaluate.rt:74` |
+| X135 | derived | `control.only_ends.no_call` | `examples/exprc/src/evaluate.rt:74` |
 | X136 | derived | `control.call` | `examples/exprc/src/expr.rt:39` |
 | X137 | derived | `control.end` | `examples/exprc/src/expr.rt:39` |
 | X138 | derived | `control.end` | `examples/exprc/src/expr.rt:40` |
@@ -4451,7 +4467,7 @@ digits_within (suc fuel) n = cond (ltb n 10) [] (digits_within fuel (n / 10)) ++
 | X299 | derived | `control.end` | `examples/exprc/cli/src/parse.rt:62` |
 | X300 | derived | `control.end` | `examples/exprc/cli/src/parse.rt:63` |
 | X301 | derived | `control.end` | `examples/exprc/cli/src/parse.rt:64` |
-| X302 | derived | `control.only_ends` | `examples/exprc/cli/src/parse.rt:60` |
+| X302 | derived | `control.only_ends.no_call` | `examples/exprc/cli/src/parse.rt:60` |
 | X303 | derived | `control.end` | `examples/exprc/cli/src/parse.rt:70` |
 | X304 | derived | `control.end` | `examples/exprc/cli/src/parse.rt:71` |
 | X305 | derived | `control.end` | `examples/exprc/cli/src/parse.rt:72` |
@@ -4459,7 +4475,7 @@ digits_within (suc fuel) n = cond (ltb n 10) [] (digits_within fuel (n / 10)) ++
 | X307 | derived | `control.end` | `examples/exprc/cli/src/parse.rt:74` |
 | X308 | derived | `control.end` | `examples/exprc/cli/src/parse.rt:75` |
 | X309 | derived | `control.end` | `examples/exprc/cli/src/parse.rt:76` |
-| X310 | derived | `control.only_ends` | `examples/exprc/cli/src/parse.rt:68` |
+| X310 | derived | `control.only_ends.no_call` | `examples/exprc/cli/src/parse.rt:68` |
 | X311 | derived | `control.call` | `examples/exprc/cli/src/parse.rt:81` |
 | X312 | derived | `control.call` | `examples/exprc/cli/src/parse.rt:81` |
 | X313 | derived | `control.call` | `examples/exprc/cli/src/parse.rt:81` |

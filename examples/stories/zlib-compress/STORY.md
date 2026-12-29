@@ -1,6 +1,6 @@
 # The story of `compress`
 
-Rendered by rad2v 0.6.0 from the viz file (`rad2v/0.6`), from facts alone: no language model was used. Crates: `examples/zlib/compress`. Every line ends with the ids of the facts it words; the fact index at the end lists them. Quoted comments, README lines and definitions are the project authors' own text, under the license their files state.
+Rendered by rad2v 0.7.0 from the viz file (`rad2v/0.6`), from facts alone: no language model was used. Crates: `examples/zlib/compress`. Every line ends with the ids of the facts it words; the fact index at the end lists them. Quoted comments, README lines and definitions are the project authors' own text, under the license their files state.
 
 ## 1. The story, top-down
 
@@ -213,7 +213,7 @@ Rattle's compiler checked crate `examples/zlib/compress`'s functions against the
 <details>
 <summary>Show evidence</summary>
 
-Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/corpus/verdicts/bep.json //examples/chunks:chunks //examples/chunks/tests:tests //examples/exprc:exprc //examples/exprc/cli:cli //examples/ray_tracer/avx2/machine:machine //examples/ray_tracer/avx2/width:width //examples/ray_tracer/avx512/machine:machine //examples/ray_tracer/avx512/widt…`. Exit status: 1. Captured in: `verdicts/bep.json` (sha256 `c4fdfd732bda`). [S16]
+Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=/home/builder/evidence/corpus/verdicts/bep.json //examples/chunks:chunks //examples/chunks/tests:tests //examples/exprc:exprc //examples/exprc/cli:cli //examples/ray_tracer/avx2/machine:machine //examples/ray_tracer/avx2/width:width //examples/ray_tracer/avx512/machine:machine //examples/ray_tracer/avx512/wi…`. Exit status: 1. Captured in: `verdicts/bep.json` (sha256 `baefcea4370e`, redacted copy). [S16]
 
 </details>
 
@@ -730,25 +730,25 @@ abbrev pub fail : Parser A
 | D42 | contract | `definition` | `examples/zlib/format/specs/Deflate.antt:140` |
 | D43 | contract | `definition` | `examples/zlib/format/specs/Bits.antt:40` |
 | D44 | contract | `definition` | `examples/zlib/format/specs/Parser.antt:58` |
-| S1 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S2 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S3 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S4 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S5 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
+| S1 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S2 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S3 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S4 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S5 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
 | S6 | status | `crate_status.library-verdict.part` | `library:std/bep.json`, sha256 `d088cd01de6f` |
 | S7 | status | `status.library-verdict` |  |
 | S8 | status | `status.library-verdict` |  |
 | S9 | status | `crate_status.library-verdict.part` | `library:core/bep.json`, sha256 `5e311aa1be16` |
 | S10 | status | `status.library-verdict` |  |
-| S11 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
+| S11 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
 | S12 | status | `crate_status.library-verdict.part` | `library:alloc/bep.json`, sha256 `3245195495b4` |
 | S13 | status | `status.library-verdict` |  |
-| S14 | status | `status.verdict` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
+| S14 | status | `status.verdict` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
 | S15 | status | `status.library-verdict` |  |
-| S16 | status | `crate_status.success` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
-| S17 | status | `crate_status.success` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
+| S16 | status | `crate_status.success` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
+| S17 | status | `crate_status.success` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
 | S18 | status | `outside.crate` |  |
-| S19 | status | `crate_status.success` | `verdicts/bep.json`, sha256 `c4fdfd732bda` |
+| S19 | status | `crate_status.success` | `verdicts/bep.json`, sha256 `baefcea4370e`, redacted copy |
 | S20 | status | `outside.crate` |  |
 | S21 | status | `outside.crate` |  |
 | S22 | status | `outside.crate` |  |

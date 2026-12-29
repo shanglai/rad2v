@@ -1,0 +1,73 @@
+# Release to PyPI by trusted publishing (OIDC): no token is stored anywhere.
+#
+# It runs when the owner pushes a tag `v*`, and publishes only if the tag names the version in `pyproject.toml`.
+# Set up once, before the first tag: the trusted publisher on PyPI (project `rad2v`, owner `shanglai`, repository `rad2v`,
+# workflow `release.yml`, environment `pypi`), and the environment `pypi` in this repository's settings, best with a
+# required reviewer. It is skipped while the repository is private.
+#
+# Actions are pinned by full commit SHA (tag in the comment).
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13"
+      - name: The tag names the version
+        run: |
+          python - <<'PY'
+          import os, tomllib
+          version = tomllib.load(open("pyproject.toml", "rb"))["project"]["version"]
+          assert os.environ["GITHUB_REF_NAME"] == f"v{version}", (os.environ["GITHUB_REF_NAME"], version)
+          PY
+      - name: Tests
+        run: python -m unittest
+      - name: Build and check
+        run: |
+          python -m pip install build==1.6.1 twine==7.0.0
+          python -m build
+          python -m twine check --strict dist/*
+      - name: The wheel's demo runs
+        run: |
+          python -m venv "$RUNNER_TEMP/clean"
+          "$RUNNER_TEMP/clean/bin/python" -m pip install --no-index dist/*.whl
+          cd "$RUNNER_TEMP" && clean/bin/rad2v demo --out demo && test -s demo/index.html
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: dist
+          path: dist/
+          retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/rad2v/
+    permissions:
+      id-token: write # trusted publishing; no other permission
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # v1.14.2

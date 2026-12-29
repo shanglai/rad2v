@@ -240,7 +240,7 @@ class Renderer:
                 where = f"`{path}:{line}`" if line else f"`{path}`"
             if fact.get("proof"):
                 proof = fact["proof"]
-                where = f"`{proof['file']}`" + (f" line {proof['line']}" if proof.get("line") else "") + f", sha256 `{(proof.get('sha256') or '')[:12]}`"
+                where = f"`{proof['file']}`" + (f" line {proof['line']}" if proof.get("line") else "") + f", sha256 `{(proof.get('sha256') or '')[:12]}`" + (", redacted copy" if proof.get("redacted") else "")
             out.append(f"| {fact['id']} | {fact['kind']} | `{fact['template']}` | {where} |")
         return "\n".join(out).rstrip() + "\n"
 

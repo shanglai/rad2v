@@ -64,8 +64,23 @@ def _join(texts):
     return "\n".join(paragraphs)
 
 
+_MEMBER = re.compile(r"(?:pub(?:\s*\([^)]*\))?\s+)?(?:ghost\s+)?([A-Za-z_]\w*)\s*(:(?!:)|[,({=}]|$)")
+
+
+def member_of(types, first, line):
+    """(the type around line `first`, its field or variant written on `line`), or None. `types`: (first line, last line, item)."""
+    around = [it for it in types if it[0] < first < it[1]]
+    found = _MEMBER.match(line.strip())
+    if not around or not found:
+        return None
+    kind = around[-1][2]["kind"]
+    if found.group(2) != ":" and (kind == "struct" or not found.group(1)[:1].isupper()):
+        return None  # A field without a name, or no declaration at all.
+    return around[-1][2], found.group(1)
+
+
 def rt_comments(workspace, path, items):
-    """`//!` blocks (about the file's module) and `///` blocks (about the item below them)."""
+    """`//!` blocks (about the file's module) and `///` blocks (about the item, field or variant below them)."""
     lines = workspace.read(path).split("\n")
     found = []
     for first, last, texts in _blocks(lines, "//!"):
@@ -74,6 +89,8 @@ def rt_comments(workspace, path, items):
             found.append({"form": "//!", "scope": "module", "target": path, "file": path, "line": first,
                           "end_line": last, "text": _join(texts)})
     ordered = sorted((it for it in items if it["file"] == path), key=lambda it: (it["line"], -it["end"]))
+    raw = workspace.read(path).encode("utf-8")
+    types = [(it["line"], raw.count(b"\n", 0, it["end"]) + 1, it) for it in ordered if it["kind"] in ("struct", "enum")]
     for first, last, texts in _blocks(lines, "///"):
         # The declaration's line: the first line after the block that is no attribute and no blank.
         at = last + 1
@@ -85,6 +102,9 @@ def rt_comments(workspace, path, items):
         target = candidates[-1]["id"] if candidates else None
         comment = {"form": "///", "scope": "item" if target else "unattached", "target": target or path,
                    "file": path, "line": first, "end_line": last, "text": _join(texts)}
+        member = member_of(types, first, lines[at - 1]) if not target and at <= len(lines) else None
+        if member:
+            comment.update(scope="member", target=f"{member[0]['id']}.{member[1]}", type=member[0]["id"], member=member[1])
         if candidates and candidates[-1]["kind"] != "fn":
             # A comment on an `impl` or a trait is about the functions inside it too.
             outer = candidates[-1]

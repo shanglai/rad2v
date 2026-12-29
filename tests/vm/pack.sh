@@ -9,8 +9,8 @@ mkdir -p ~/fresh
 rsync -a --exclude=/rattle/build --exclude='/rattle/bazel-*' --exclude=/.git ~/src/rattle-repo/ ~/fresh/
 cd ~/fresh/rattle && tar --zstd -xf ~/out/rattle-compiler.tar.zst && ls -la build
 start=$(date +%s)
-bazel --output_base=/home/builder/fresh-base build --color=no --curses=no --noshow_progress --disk_cache= \
-  --build_event_json_file=/home/builder/out/fresh-test.bep.json //tests/programs/hello:hello > ~/out/fresh-test.log 2>&1
+bazel --output_base="$HOME"/fresh-base build --color=no --curses=no --noshow_progress --disk_cache= \
+  --build_event_json_file="$HOME"/out/fresh-test.bep.json //tests/programs/hello:hello > ~/out/fresh-test.log 2>&1
 echo "fresh test exit $? seconds $(( $(date +%s) - start ))" | tee -a ~/out/fresh-test.log
 ./bazel-bin/tests/programs/hello/hello; echo "hello exit $?"
-bazel --output_base=/home/builder/fresh-base shutdown
+bazel --output_base="$HOME"/fresh-base shutdown

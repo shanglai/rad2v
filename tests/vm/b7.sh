@@ -1,6 +1,8 @@
 #!/bin/bash
 # B7 on the VM: evidence archive, MANIFEST.txt, upload with the write-only account (JSON API: create only).
+# RAD2V_BUCKET names the bucket; set it before you run this.
 set -eu
+BUCKET=${RAD2V_BUCKET:?set RAD2V_BUCKET to the name of the bucket}
 cd ~
 mkdir -p ~/evidence/vm
 cp ~/bootstrap.log ~/bootstrap.time ~/bootstrap.start ~/bootstrap.end ~/bootstrap.exit ~/mem.log ~/chain.times \
@@ -32,7 +34,7 @@ T
 tar --zstd -cf ~/out/evidence.tar.zst evidence
 DATE=2026-12-21
 {
-  echo "rad2v P1 artifacts, gs://example-bucket/p1/$DATE/"
+  echo "rad2v P1 artifacts, gs://$BUCKET/p1/$DATE/"
   echo "Made on the disposable VM rad2v-p1 (n2-standard-32, us-central1-a, Ubuntu 24.04, 200 GiB balanced PD)."
   echo "Rattle: https://github.com/anthropics/rattle at $(cd ~/src/rattle-repo && git rev-parse HEAD)"
   echo
@@ -52,7 +54,7 @@ DATE=2026-12-21
 T=$(curl -s -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token | python3 -c 'import json,sys;print(json.load(sys.stdin)["access_token"])')
 for f in MANIFEST.txt evidence.tar.zst rattle-compiler.tar.zst; do
   code=$(curl -s -o ~/out/upload-$f.json -w '%{http_code}' -X POST -H "Authorization: Bearer $T" -H 'Content-Type: application/octet-stream' \
-    --data-binary @"$HOME/out/$f" "https://storage.googleapis.com/upload/storage/v1/b/example-bucket/o?uploadType=media&name=p1%2F$DATE%2F$f")
+    --data-binary @"$HOME/out/$f" "https://storage.googleapis.com/upload/storage/v1/b/$BUCKET/o?uploadType=media&name=p1%2F$DATE%2F$f")
   echo "upload $f $code $(python3 -c "import json;d=json.load(open('$HOME/out/upload-$f.json'));print(d.get('size'),d.get('md5Hash'),d.get('crc32c'))" 2>/dev/null)"
 done
 ls -la ~/out

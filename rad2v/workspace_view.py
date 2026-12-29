@@ -387,7 +387,9 @@ class WorkspaceView:
             entry = process["entry"]
             self.h(f"Process `{self.name(self.item_of(entry))}`", 4, node=f"process:{process['id']}", anchor=f"process-{process['id']}")
             for feature in [f for f in self.features if f["part"] == entry and f["group"] == "promises"]:
-                self.li(f"`{self.name(self.item_of(entry))}` promises: {feature['text'][0].lower() + feature['text'][1:] if feature['text'][:1] not in '`\"' else feature['text']}",
+                text = feature['text']
+                text = text if text[:1] in ('', '`', '"') else text[0].lower() + text[1:]
+                self.li(f"`{self.name(self.item_of(entry))}` promises: {text}",
                         feature["basis"], nodes=[entry], source=feature["source"], label=feature["id"])
             for fn in process["parts"]:
                 if self.crate_of(fn) == crate and fn not in shown:
