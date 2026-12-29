@@ -365,11 +365,13 @@ class Pack(ProofView, WorkspaceView, Story):
         if sk["ends"]:
             # A value that a constructor builds is no call, and a panicking macro is an end that is listed.
             calls = any(not self.is_constructor(item, it) and not (it["macro"] and it["callee"].rstrip("!").split("::")[-1] in control.PANICS) for it in sk["calls"])
-            template = "control.only_ends" if calls else "control.only_ends.no_call"
+            risky = [] if calls else self.risky_steps(item, sk)
+            template = "control.only_ends" if calls else "control.only_ends.operator" if risky else "control.only_ends.no_call"
             reading = tpl.render(template, name=name, count=len(sk["ends"]))
+            ends = [e["step"] for e in sk["ends"]]
             ids["only"] = self.fact("control", f"ctl:{item}:only", tpl.DERIVED, template, reading, subject=item,
                                     rule="control.skeleton", source=here(it["line"]), fn=fn, ref="only",
-                                    steps=[f"{fn}:{e['step']}" for e in sk["ends"]])
+                                    steps=[f"{fn}:{it}" for it in ends + [it for it in risky if it not in ends]])
         for step in sk["steps"]:
             if step["kind"] == "opaque":
                 reading = tpl.render("control.opaque", name=name, why=step.get("why", ""), text=short(step["text"], 200))
@@ -381,6 +383,23 @@ class Pack(ProofView, WorkspaceView, Story):
             if fact:
                 ids[binding["id"]] = fact
         return ids
+
+    def risky_steps(self, item, sk):
+        """The steps with an index, or arithmetic on what isn't known to be a float, that may panic.
+
+        Only in the Rust dialect do these operators panic (Rattle's `tests/dialect/README.md:3`). Plain Rattle checks none of
+        them at run time: each is a goal of the proof (`docs/REFERENCE.md:399`). And none may, where the contract says so."""
+        if self.items[item].get("dialect") != "rust" or self.rows[item]["panics"] == "never" or not sk["risks"]:
+            return []
+        found, types = [], None
+        for it in sk["risks"]:
+            if it["kind"] == "arithmetic" and it["number"] is None:
+                types = self.extraction.receivers.operands(self.items[item]) if types is None else types
+                kind = types.get(it["at"])
+                if kind and kind[0] == "name" and (control.number_named(kind[2]) == "float" or kind[2] == "Simd" and it["op"] not in ("/", "%")):
+                    continue
+            found.append(it["step"])
+        return list(dict.fromkeys(found))
 
     def callee_words(self, item, call):
         target = self.call_target(item, call)

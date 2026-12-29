@@ -14,9 +14,15 @@ Rattle's library and the third_party crates). `status-rule/` is rad2v's own proj
   zlib/           rattle/examples/zlib, a workspace of 18 crates
   status-rule/    rattle/status_rule of this repository, rad2v's own code (see its NOTICE)
 
-The comments, README paragraphs, clauses and definitions quoted in them are the Rattle authors'
+The Python package has cat, cat-broken and status-rule only, as rad2v/examples. The NOTICE at the top
+of the repository, also in the package, says what else of rad2v derives from Rattle.
+
+The source text, comments, README paragraphs, clauses and definitions quoted in them are the Rattle authors'
 text, Copyright 2026 Anthropic PBC, licensed under the Apache License, Version 2.0
 (https://www.apache.org/licenses/LICENSE-2.0); vec's `vec/src/lib.rt` is close to code of The
 Rustonomicon, MIT or Apache-2.0, Copyright (c) 2010 The Rust Project Developers (see
-fixtures/standalone/NOTICE). Lines marked "model-worded" in STORY.llm.*.md were written by the
+fixtures/standalone/NOTICE). The stories of cat, cat-broken, exprc and zlib also quote Rattle's
+library/std/src/io.rt, adapted from Rust's standard library, MIT or Apache-2.0, Copyright (c) The Rust
+Project Contributors. zlib quotes files that are close to code of ten more projects: see zlib/NOTICE.
+Lines marked "model-worded" in STORY.llm.*.md were written by the
 model named on each line. rad2v is not affiliated with or endorsed by Anthropic.

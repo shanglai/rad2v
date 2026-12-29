@@ -1,301 +1,225 @@
-# REPORT P8c: ready to be public (clean the repo and its history, finish the stories, package 0.7.0)
+# REPORT P8d: three small fixes before 0.7.0 is tagged
 
-Date: 2026-12-28. Evidence marks: **[V]** verified (run, or the source line read), **[I]** inferred, **[N]** not checked. Parts A, B and D are in this commit.
-Part C ran twice: a rehearsal before this commit, on a throwaway mirror with this tree as its last commit, whose numbers are here; and the real one after it, in
-`../rad2v-clean`, whose numbers are in the closing message, because a commit can't hold its own hash. Nothing was made public, published, tagged, deleted on GitHub or forced.
-
-**Read first: version 0.6.0 is already public on PyPI, and it holds account details.** PyPI lists `rad2v` 0.6.0, uploaded 2026-12-26; both files have the SHA-256s of
-the ones in the local `dist/` [V]. Its README (also the PyPI page) names the cloud project, the bucket and the key files. No key, no address and no e-mail is in it. Cleaning this
-repository doesn't change that page: §4 step 7, question 1.
+Date: 2026-12-29. Machine: the owner's Windows PC. No cloud resource, no VM, no model call, no cost. Nothing was tagged,
+published or made public. Marks: [V] verified in this session, by running it or reading the source line; [I] inferred;
+[N] not checked.
 
 ## 1. Gates
 
 | Gate | Result | Numbers |
 |---|---|---|
-| X1 stories | **Pass** | 9 tests on a made-up crate and library, 3 on the committed stories. Seven examples rebuilt, seeds 1 and 42: "same data" for all 48 files compared, 0 different. §5, §6. [V] |
-| X2 tree | **Pass** | Audit: 0 hits. 6 audit and 2 redaction tests with planted values, each kind found and never printed. `CLAUDE.md` has its line; nothing else in it changed. §2. [V] |
-| X3 history | **Pass** in rehearsal | Every ref: 0 hits. `git fsck --full --strict`: 0 lines, exit 0. Last tree identical. 16 commits before and after, with the same messages, names and dates. In a checkout on Python 3.11: 203 tests, 0 failures, 35 of them skipped (no clone, evidence or browser there); `digest`: "same data" for all 14 files. git-filter-repo 2.47.0. §2, §3. [V] |
-| X4 handover | **Pass** | Commands in §4, in order, with what is lost. None was run [N]; the options of the `gh` commands were checked against its help [V]. |
-| X5 package | **Pass** | 0.7.0 in both places (a test compares them). Wheel 529,272 bytes, sdist 515,841. `twine check --strict` passes both. `rad2v demo` ran from the installed wheel in clean virtualenvs, Python 3.11 and 3.12, installed with `--no-index`. Audit of both unpacked archives: 0 hits. §7. [V] The workflows have not run on GitHub [N]. |
-| X6 intact | **Pass** | Suite: 206 tests in 11 modules, all pass, 124 s with the modules side by side (183 in P8b, 23 new). P0's G1 and G2 pass. W4, W6, W7: their tests pass; two of W4's now use a made-up environment, since the fixture has none any more. 0 sentences without ids, 0 unresolved ids, 0 uncited statuses in seven stories; 0 word-lint violations. [V] |
-| X7 clean | **Pass** | No cloud resource, no VM. LLM: 0 calls, 0.00 USD; the two worded examples replay cached answers. Leftovers: §8. [V] |
+| Y1 notice | **Pass** | `NOTICE` is in the repository, in the wheel (`rad2v-0.7.0.dist-info/licenses/NOTICE`, the same bytes) and in the sdist (`rad2v-0.7.0/NOTICE`). 3 tests. §2 [V] |
+| Y2 panic line | **Pass, with a narrower rule than the prompt's words** | 4 tests over 27 function bodies. Sentences changed in the seven examples: **0**. In Rattle's `ray_tracer`, which is not one of them: 5 of 573. The line is said for the Rust dialect only. §3 [V] |
+| Y3 phone | **Pass** | Sideways scroll at 390 px: 0 px on `cat`, `exprc`, `zlib` and the empty viewer (190 before). All three panes reachable. Smallest text 14 px. Desktop comparison: 0 boxes differ. Speed on `zlib` at 1440: §4 [V] |
+| Y4 intact | **Pass, except one audit hit in a local branch** | 217 tests in 12 modules, all pass, none skipped, 177 s with the modules side by side. `public_audit.py`: no hit in the tree, the wheel, the sdist and `main`'s history. `history .` as the prompt writes it reads every local ref and has **1 hit**: §5, last part. `digest`: 14 of 14 files "same data". Package: §5 [V] |
+| Y5 clean | **Pass** | One commit with the noreply e-mail; hash and push result in the closing message, since a commit can't hold its own hash. Nothing tagged or published. §7 |
 
-## 2. Audits
+## 2. The notice (Y1)
 
-`tools/public_audit.py`, with the owner's address and name read at run time from the original evidence, and with a private file of known values. Matches, in files or
-objects; "before" is commit `beac511`. The archives are the unpacked wheel (49 files) and sdist (55 files).
+**What Apache-2.0, section 4, asks, and how it is met** [V: I read Rattle's `LICENSE` and `NOTICE`]
 
-| Pattern | Tree before | Tree now | History before | Cleaned history (rehearsal) | Archives |
-|---|---|---|---|---|---|
-| environment | 216 in 3 | 0 | 216 in 3, 2 commits | 0 | 0 |
-| home-path | 1181 in 34 | 0 | 4495 in 158, 9 commits | 0 | 0 |
-| windows-path | 0 in 0 | 0 | 0 in 0, 0 commits | 0 | 0 |
-| cloud-project | 20 in 8 | 0 | 28 in 16, 10 commits | 0 | 0 |
-| bucket | 10 in 7 | 0 | 18 in 15, 10 commits | 0 | 0 |
-| service-account | 1 in 1 | 0 | 1 in 1, 1 commits | 0 | 0 |
-| key-file | 10 in 3 | 0 | 20 in 8, 7 commits | 0 | 0 |
-| machine | 5 in 4 | 0 | 7 in 6, 6 commits | 0 | 0 |
-| fingerprint | 1 in 1 | 0 | 2 in 2, 3 commits | 0 | 0 |
-| email | 2 in 2 | 0 | 34 in 20, 15 commits | 0 | 0 |
-| api-key | 0 in 0 | 0 | 0 in 0, 0 commits | 0 | 0 |
-| private-key | 0 in 0 | 0 | 0 in 0, 0 commits | 0 | 0 |
-| ipv4 | 32 in 4 | 0 | 34 in 5, 4 commits | 0 | 0 |
-| owner's address | 30 in 3 | 0 | 30 in 3, 2 commits | 0 | 0 |
-| owner's name in a path | 1188 in 36 | 0 | 4504 in 161, 10 commits | 0 | 0 |
+| Section | What it asks | What rad2v does |
+|---|---|---|
+| 4(a) | A copy of the licence | `LICENSE`, the same text as Rattle's apart from the appendix's copyright line |
+| 4(b) | Changed files say so | `NOTICE` says that `diagnostics.json` is generated, not copied, and that the examples are written by rad2v from Rattle's text; `fixtures/standalone/NOTICE` says which files are unchanged |
+| 4(c) | Keep the copyright notices | Rattle's, and those of the third-party code that comes with the parts used here |
+| 4(d) | Carry the text of the work's `NOTICE` | Rattle's `NOTICE` is carried whole. It points at third-party notices inside Rattle; those that concern parts used here are repeated |
 
-Five more literals from the private file (project, machine name, key file names, e-mail, key fingerprint) and another project's id: 0 now, everywhere. [V]
+**What I found beyond Rattle itself.** Some of Rattle's files are close to code of other projects, and the examples quote them:
 
-What the audit looks into: gzip files, the data inside a page, the cells of SQLite files, the text parts of PNGs, and Bazel's `\u003d` escapes, which hid the environment from a plain
-search. It can't read pictures. I ran Windows' own text recognition, offline, on all 149 pictures (127 versions in the history, 22 new): 0 with the user's name, a home folder, a project,
-a bucket or an address [V]; recognition can miss text [I].
+- `cat`, `cat-broken`, `exprc` and `zlib` quote `std/src/io.rt`, adapted from Rust's standard library. The first two are in the wheel, so the top-level `NOTICE` names it.
+- `zlib`'s data quotes files close to code of ten more projects. Three of their licences (MIT, zlib, BSD) ask that their text travel with the code. The new `examples/stories/zlib/NOTICE` holds those texts. `zlib` is in the repository only, not in the wheel.
 
-**Found beyond your list** [V]: Bazel's cache folder is named after the user, `_bazel_` and then the name, and my first audit pattern missed it, since no slash comes before the name; a machine name with
-the Windows user, as an SSH key's comment, and that key's fingerprint (P1's and P2's reports); a service account; the id of a second cloud project (P1's report).
+`examples/NOTICE` in the wheel comes from `examples/stories/NOTICE`; it now points at the top-level file and names the same sources. This is my reading of the licences, not legal advice.
 
-**No key was ever in the history**: 0 matches for each key prefix and for private-key headers in 680 objects. [V]
+The text of `NOTICE`:
 
-**Kept on purpose**: the owner's full name in the copyright line of `LICENSE` (question 2), and the name `Shanglai` on commits.
+```text
+rad2v
+Copyright 2026 rad2v contributors
 
-## 3. What was replaced
+rad2v is licensed under the Apache License, Version 2.0 (see LICENSE). It is an independent project,
+not affiliated with or endorsed by Anthropic.
 
-| Kind | Now | Tree: files | History: objects | Commits that held it |
+Parts of it derive from Rattle, https://github.com/anthropics/rattle, at commit
+3237c1496bb7566637d2bacf51c67d8c984d4e56, Copyright 2026 Anthropic PBC, licensed under the Apache
+License, Version 2.0, the same text as in LICENSE. Rattle's own NOTICE says:
+
+    Rattle
+    Copyright 2026 Anthropic PBC
+
+    This product includes software developed at Anthropic PBC.
+
+    Third-party notices are in rattle/NOTICE, antt/NOTICE.md, antt/mathlib/NOTICE.md,
+    x86-model/x86/NOTICE (Intel XED, Lean 4, Cephes), x86-model/x86-user/NOTICE (Linux) and
+    x86-model/x86-run/NOTICE (SplitMix64), and in the files that those name. Code that is ported from
+    other projects lies in the folders named third_party, with its licenses.
+
+The files that it names are Rattle's and are not here. What they say of the parts that are here is
+repeated below. No program of Rattle's is part of rad2v: its compiler and library are not included.
+
+
+What derives from Rattle, in the Python package and in the repository
+
+- rad2v/diagnostics.json: generated by `rad2v catalog` from the source of Rattle's compiler. It holds
+  the texts of the compiler's error messages, cut where a value goes, with the file and line of each.
+  It is a changed form of that text, not a copy of a file.
+- examples/stories/ (rad2v/examples/ in the package, which has cat, cat-broken and status-rule only):
+  written by rad2v from Rattle's programs and from what its compiler said of them. They quote source
+  text, contracts, comments and documents. See the NOTICE there.
+
+What derives from Rattle, in the repository only
+
+- fixtures/standalone/: two of Rattle's test programs, their sources unchanged, with build files of
+  ours. See the NOTICE there.
+- rattle/status_rule/: rad2v's own program, whose build files follow Rattle's. See the NOTICE there.
+- tests/fixtures/p1, p6 and p8b: what Rattle's compiler printed for the program cat. Files that a
+  REDACTED.txt lists were changed.
+- examples/ad2v/, docs/, reports/, tests/canon/, tests/claims/ and some tests: quotations of the same
+  programs, of the compiler's messages and of Rattle's documents, and pictures that show them.
+
+
+Other projects' work that comes with those parts
+
+- Rust's standard library, https://github.com/rust-lang/rust, MIT or Apache-2.0, Copyright (c) The
+  Rust Project Contributors. The stories of cat, cat-broken, exprc and zlib quote constants and
+  contracts of Rattle's library/std/src/io.rt, and zlib's one of src/fs/file.rt, which Rattle adapted
+  from it ("Modified by Anthropic, 2026-12-14"). Used here under the Apache License, Version 2.0.
+- The Rustonomicon, MIT or Apache-2.0, Copyright (c) 2010 The Rust Project Developers: the program vec
+  (repository only). Its licenses are in fixtures/standalone/vec/vec/third_party_nomicon.
+- lean-zip, adler2, zopfli, libdeflate, zlib, zlib-ng, zstd, fdeflate, image-webp and miniz_oxide: the
+  program zlib (repository only). Their notices and licenses are in examples/stories/zlib/NOTICE.
+```
+
+## 3. A body without calls can still panic (Y2)
+
+**The rule, and where it departs from the prompt.** The prompt asks for the line wherever such an operator stands and the behavior fact doesn't say "never panics". In plain Rattle that sentence would be false:
+these operators are goals of the proof, and "None of these is checked at run time" (Rattle's `docs/REFERENCE.md:399-411`). They panic only in modules marked `#![dialect(Rust)]` (`tests/dialect/README.md:3`).
+So the line is said for the Rust dialect only. [V]
+
+This makes no difference in the seven examples. Each function there that has such an operator and no call is in plain Rattle, and its behavior fact is already `total`, so the prompt's own rule would add nothing either. [V]
+
+| Case | Bodies tested | Line added |
+|---|---|---|
+| Index or slice only | 4 | yes |
+| Arithmetic only (`+`, `-`, `*`, `/`, `%`, shifts, negation) | 9 | yes |
+| Neither, or safe by its text: `&list[..]`, division by a literal other than 0, a shift by a literal under 8, floats; or inside a closure | 10 | no |
+| Never panics by `#[total]`, `#[never_panics]` or `panics_only_if { ⊥ }` | 3 | no |
+| Arithmetic and a call | 1 | no: it keeps the line about calls |
+| Every body again, in plain Rattle | 27 | no |
+
+**Before and after**, on real code: Rattle's `examples/ray_tracer/scenes/src/tools/props.rs:13`, whose body is `middle - reach..middle + reach` on `i16`.
+
+- Before: "The body of `tools::props::around` has no other end: 1 in all, each listed above."
+- After: "The body of `tools::props::around` has no other end: 1 in all, each listed above; an index or arithmetic in it may still panic."
+
+I read the source of every changed sentence in `ray_tracer`. The first run changed six, and one was wrong: `ramp` works on floats, through a variable that a `match` arm binds. The type now follows such a variable, a test covers it, and five are left. Three are integer arithmetic or an index.
+The other two (`V::mix`, `Frame::at`) add values of the crate's own type `V`: the operator runs `V`'s own method, and rad2v doesn't work out whether that can panic. [V]
+
+**Limits.** An operator inside a closure isn't counted. The negation of a value whose type isn't known isn't either. A variable bound inside a larger pattern has no known type, so arithmetic on it gets the "may". Division of SIMD vectors in plain Rattle isn't mentioned.
+
+## 4. The viewer on a phone (Y3)
+
+Up to 700 px wide, the page shows one pane at a time, with three buttons under the header: Text, Map, Diagrams. A selection made in one pane holds in the others.
+
+| At 390 x 844, with touch [V] | `cat` | `exprc` | `zlib` | empty viewer |
 |---|---|---|---|---|
-| Environment block of event files | Only the events that `rad2v capture` keeps | 3 | 3 | 2 |
-| Home folder and Bazel's cache folder of the user | `/home/builder`, `_bazel_builder` | 34 | 158 | 9 |
-| Cloud project ids | `example-project`, `another-project` | 8 | 16 | 10 |
-| Bucket | `example-bucket`; in `tests/vm/*.sh`, `$RAD2V_BUCKET` | 7 | 15 | 10 |
-| Key folder and files | "a folder outside the repository", in words that fit | 3 | 8 | 7 |
-| Machine name, key fingerprint | `owner@example-host`, a phrase | 4 | 6 | 6 |
-| The owner's address | Gone with the environment block | 3 | 3 | 2 |
-| Author and committer e-mail | `shanglai@users.noreply.github.com` | | | 15 of 15 (GitHub's own noreply address stays as the committer of the first) |
+| Sideways scroll, largest over every tab, pane and zoom level | 0 px | 0 px | 0 px | 0 px |
+| Panes reached by a tap | 3 of 3 | 3 of 3 | 3 of 3 | 3 of 3 |
+| Smallest text on screen, the drawings' own scale counted | 14 px | 14 px | 14 px | 14 px |
+| One finger dragged by (60, 30) moves the map by | (60, 30) | (60, 30) | (60, 30) | no map |
+| Two fingers from 50 to 146 px apart zoom by | 2.92 | 2.92 | 2.92 | no map |
 
-The rewrite changed 174 blobs and dropped 1: the 3,002,967-byte `examples/stories/zlib/STORY.md`, the only version over 2 MB. Largest five now: `zlib/index.html` four times (1,788,785;
-1,778,631; 1,768,749; 1,717,680) and `exprc/exprc.rad2v` (1,236,996). [V]
+- **Tables** turn into blocks, each cell under its column's name.
+- **The map leaves out the notes** at its right margin, which would cover two thirds of it. The Text pane has the same sentences.
+- **A wide process map** still scrolls sideways inside its own pane, as it does on a desktop; the page doesn't.
+- These are measurements in headless Chrome with phone emulation. No real phone was used, and no Safari. [N]
 
-`../rattle-evidence` is untouched: the SHA-256 over all its files' hashes is the same before and after [V]. The examples are built from a redacted copy, `../rattle-evidence-redacted`. A
-folder with changed files has a `REDACTED.txt`, and a story says "redacted copy" beside such a file's hash.
+**Pictures:** `docs/img/phone-cat-text.png` and `docs/img/phone-cat-map.png`.
 
-**A slip of mine.** While checking the private file of replacements, one of my commands printed the owner's address in this session's own output, and another printed the owner's e-mail.
-Both stayed in the local session log; neither is in a file of the repository. [V]
+**Desktop.** `python -m tests.iso_gates flat`, today's viewer against P8c's on the same data: 0 boxes differ, of 381 (`cat`), 899 (`vec`) and 347 (`zlib-compress`). At 1440 the panes are 389, 634 and 418 px wide, with no sideways scroll and no pane buttons. [V]
+The site's pictures and the six kept map pictures were made again and came out byte for byte the same, so git shows no change. [V]
 
-## 4. For the owner: from here to public
-
-Do these in order, in PowerShell, in the folder that holds `rad2v` and `rad2v-clean`, after steering has read the closing message's numbers.
-
-**What is lost**: stars, watchers, issues, pull requests and Actions history of the old repository, which stay with the archive; every commit hash changes, so the hashes that old reports quote
-don't resolve (`reports/README.md` says so); links to old commits. The archive keeps the originals, so it must stay private.
-
-1. Rename the current repository. It stays private.
-
-```powershell
-gh repo rename rad2v-private-archive --repo shanglai/rad2v --yes
-```
-
-2. Create the new, empty one, private.
-
-```powershell
-gh repo create shanglai/rad2v --private
-```
-
-3. Push the cleaned history: one branch, one tag. (Your GitHub login needs the `workflow` scope, since the commit adds workflows: `gh auth refresh -s workflow` if the push says so.)
-
-```powershell
-git -C rad2v-clean push https://github.com/shanglai/rad2v.git refs/heads/main refs/tags/v0.6.0
-```
-
-4. Point the working clone at it. Its address is the same as before, so only its history changes. First, these two must print nothing:
-
-```powershell
-git -C rad2v status --short
-```
-
-```powershell
-git -C rad2v fetch --force --prune --tags origin; git -C rad2v diff --stat HEAD origin/main
-```
-
-Then, and this moves your branch to the cleaned history:
-
-```powershell
-git -C rad2v reset --hard origin/main
-```
-
-```powershell
-git -C rad2v config user.email shanglai@users.noreply.github.com
-```
-
-```powershell
-git -C rad2v status
-```
-
-It must say "up to date with 'origin/main'" and "nothing to commit". Without the `config` line the next commit would carry your real e-mail again. Never push an old branch or tag of this
-clone, or of any other old clone: that would bring the old history back.
-
-5. Settings, before going public. At `github.com/settings/emails`: turn on **Keep my email addresses private** and **Block command line pushes that expose my email**, and check that the noreply
-address shown there is `shanglai@users.noreply.github.com`; newer accounts get one with a number in front, and then commits show your name but don't link to your profile. In the repository, Settings, then the
-security page: **Secret scanning** and **Push protection**. On a private repository of a personal account they may only appear once it is public [N]; then turn them on right after step 6.
-
-6. Only after steering has checked the new repository again:
-
-```powershell
-gh repo edit shanglai/rad2v --visibility public --accept-visibility-change-consequences
-```
-
-7. PyPI. The project exists, so add the publisher at `pypi.org/manage/project/rad2v/settings/publishing/` with these fields:
-
-| Field | Value |
-|---|---|
-| Project | `rad2v` |
-| Owner | `shanglai` |
-| Repository name | `rad2v` |
-| Workflow name | `release.yml` |
-| Environment name | `pypi` |
-
-Create the environment `pypi` in the repository's settings, best with yourself as required reviewer. The name is this workflow's own choice; ad2v's release workflow uses the same word but has never been enabled.
-Then a tag `v0.7.0` on `main` publishes. The tag must equal the version, or the job stops.
-
-**What Actions costs**: nothing before step 6. Both workflows skip themselves while the repository is private; a skipped job uses no minutes [I]. A run by hand of `ci.yml` would be metered: four jobs, two on
-Windows. On a public repository standard runners are free [I]. Pushing the tag `v0.6.0` in step 3 starts nothing: its commit has no workflow. The first CI run comes with the first push after step 6, or
-by hand: `gh workflow run ci.yml --repo shanglai/rad2v`.
-
-## 5. Story changes
-
-| Kind | Before | After |
-|---|---|---|
-| After earlier arms (`status-rule`) | `status_of` ends with `Status::BuildFailed` when `let Build::Failed = evidence.build`. [X3] | `status_of` ends with `Status::BuildFailed` when `match evidence.goal` takes none of the arms `Goal::Unanswered`, `Goal::TacticFailed`, when `let Build::Failed = evidence.build`. [X3, X1, X2] |
-| After a `?` (`cat`) | `copy` ends with `Ok(())` in each iteration of `loop`, when `count == 0`. [X14] | `copy` ends with `Ok(())` if the `?` exit above did not happen, and in each iteration of `loop`, when `count == 0`. [X14, X13] |
-| Long condition (`exprc`) | `true`: always. [X292] | `parse::read_word` ends with `true` if none of the returns above happened. [X292, X289, X290, X291] |
-| Panic line without a call | The body of `status_of` has no other end: 7 in all, each listed above; a call in it may still panic or never return. | The body of `status_of` has no other end: 7 in all, each listed above. |
-| Comment of a field | (not shown) | `Evidence.verdict`: "A compiler verdict covers the claim." (author's words) [A9] |
-| Printing macro | `main` calls the macro `println!(…)` …; the proof line named no outside crate | `main` calls the library's macro `println!(…)` …; "… Rattle's library crate `std` (1 function)." |
-| Redacted file | Captured in: `verdict/bep.json` (sha256 …). | Captured in: `verdict/bep.json` (sha256 …, redacted copy). |
-
-The same conditions are in the process map's list of ends and the map's notes. A macro is followed only if all its rules lead to one library function; otherwise the call counts as unresolved, as before.
-In the examples one more call of `zlib` (92 of 1,264 still lead to nothing) and one of `status-rule` are followed. [V]
-
-**Limits.** An end in a loop doesn't mention that earlier iterations didn't end. A function without calls can still panic by an index or an overflow, and the shorter line doesn't say so (question 3).
-
-`status-rule`'s Proof section, in full:
-
-````markdown
-## 3. Proof, in plain English
-
-### Crate `.`
-
-#### What was checked
-
-Rattle's compiler checked crate `.`'s functions against their contracts and accepted the proof: 6 of 6 are proved. [S9, S1, S2, S3, S4, S5, S6]
-
-#### Function by function
-
-- Every function but `main`: It never panics. It always ends. It does no IO beyond its contract. [R2, R5, R8, R11, R14, R3, R6, R9, R12, R15, S1, S2, S3, S4, S5]
-- Every function but `status_of`: It has no clause of its own, so Rattle's default promise applies: no undefined behavior, and no IO of its own. [G1, S2, S3, S4, S5, S6]
-
-| Function | What is proved | Not claimed | Ids |
+| Speed on `zlib` at 1440 x 900, medians, frame limit lifted [V] | Far zoom | Middle zoom | P5's target |
 |---|---|---|---|
-| `status_of` | Proved: When it returns (`proved_only_by_a_verdict`): if the result is `types.Verdict`, then `evidence.verdict` is `true`. When it returns (`failed_build_never_looks_better`): if `evidence.build` is `types.Failed`, then depending on `result`: when `UnansweredGoal`, true; when `GoalFailed`, true; when `BuildFailed`, true; when `Assumed`, false; when `Verdict`, false; when `TrialPassed`, false; when `NotRun`, false (from [`IsFailure`](#isfailure-specslibantt7)). <details><summary>More</summary>When it returns (`nothing_captured_is_not_run`): if `evidence.verdict` is `false`, and `evidence.build` is `NotCaptured`, and `evidence.goal` is `NotNamed`, and `evidence.assumed` is `false`, and `evidence.trial` is `false` (from [`NothingCaptured`](#nothingcaptured-specslibantt17)), then the result is `types.NotRun`.</details> | Nothing, of the four points that rad2v checks. | F1, S1, C1, C2, D1, C3, D2, R1, R2, R3 |
-| `build_word` | Proved: what the lines above say of it, and no more. | Anything about its result. | F2, S2, R4, R5, R6 |
-| `goal_word` | Proved: what the lines above say of it, and no more. | Anything about its result. | F3, S3, R7, R8, R9 |
-| `yes_or_no` | Proved: what the lines above say of it, and no more. | Anything about its result. | F4, S4, R10, R11, R12 |
-| `status_word` | Proved: what the lines above say of it, and no more. | Anything about its result. | F5, S5, R13, R14, R15 |
-| `main` | Proved: what the lines above say of it, and no more. | That it ends; that it doesn't panic; anything about its result; what IO it does (it may exit and do any IO). | F6, S6, R24, R25, R26 |
+| Select | 18.8 ms | 27.5 ms | 60 ms |
+| Pan | 19.5 ms | 19.7 ms | 33 ms |
+| Zoom | 20.8 ms | 21.1 ms | 50 ms |
+| Map drawn, the slowest of 3 loads | 435 ms | 374 ms | 1000 ms |
 
-#### What the proof rests on
+The slowest 5% of selections take 102 ms or more at far zoom and 127 ms or more at middle zoom. The README gives about 100 ms for it.
 
-- It uses the contracts of 1 library function(s): `fmt::printing::output::Arguments::begin`. Their crate `std` was proved by a verdict of its own. [S7, S8, M7] <details><summary>More</summary>The `BUILD.bazel` of library crate `std` lists 5 module(s) as `unproved`: `error-unproved`, `object-unproved`, `rc-object-counts-unproved`, `string-unproved`, `sync-arc-object-counts-unproved`. (`@rattle/rattle/library/std/BUILD.bazel:12`)</details>
-- No list of axioms was captured; the build writes one only when the crate's rule allows axioms. [S9, G2]
-- One build proves every function that its crate's rule covers, or none. [G3]
+New: `python -m tests.iso_gates phone` runs the phone check, and `perf` takes `--width=1440`.
 
-#### What it does not tell you
+## 5. Tests, data and package (Y4)
 
-- Whether the contract asks for what you wanted: nothing checks that. [G4]
-- What happens in one run: its values, time and memory. [G5]
-- Anything about code outside this crate. [G6]
-
-<details>
-<summary>Show evidence</summary>
-
-Command: `bazel build --color=no --curses=no --noshow_progress --keep_going --build_event_json_file=bep.json --disk_cache=~/work/cache-cat //:status_rule`. Exit status: 0. Captured in: `verdict/bep.json` (sha256 `ea791b575c72`). [S9]
-
-</details>
-
-### What Rattle's authors say about its guarantees
-
-- "Rattle is not security audited, so it should not be used for deployment or verification of untrusted or malicious code." (`README.md:6`) [Q1]
-- "AnTT and Rattle both have known holes, and there may be more." (`README.md:72`) [Q2]
-
-<details>
-<summary>Show 4 more</summary>
-
-- "Our proofs end at a model of x86 and Linux, whose match with the real ones is tested, not proved." (`README.md:74`) [Q3]
-- "Its kernel and elaborator are new, and no person has read the kernel line by line." (`rattle/docs/THREAT_MODEL.md:21`) [Q4]
-- "Proofs are about MIR, so a bug in lowering source to MIR or in reading a contract means that we verify the wrong program or statement." (`rattle/docs/THREAT_MODEL.md:22`) [Q5]
-- "A verified program can still abort by running out of a resource, such as stack, heap or threads, and the backend's theorem allows a stack overflow at any call." (`rattle/docs/THREAT_MODEL.md:15`) [Q6]
-
-</details>
-````
-
-## 6. New data hashes, and what steering should run
-
-| Example | P8b, first 16 | P8c |
+| Module | Tests | Seconds |
 |---|---|---|
-| `cat` | `d3357beb501b9002` | `d228c28f56de9ff2a51c58a7f2f0ec22cf12333c6cad6117c8cc7651a8a11154` |
-| `cat-broken` | `88aebb6cec120214` | `188eea0b56996c94a31c9a09201fcbbf0dfd356d8bc1e9256bd0e57b15038a96` |
-| `vec` | `3a6475b11141df44` | `6193c8bb848adecceca5b4143d0aa8204a5a9c7a8bf311ab554f2a1e0062a07e` |
-| `zlib-compress` | `86afae1b1e7321e6` | `9d477dbb745976b8a2c6f4476dec33d7286822789e891120bc730cec32af83e1` |
-| `exprc` | `cfb19d02b03f6ecf` | `132be2fbbe7f5cbb46aa55b6cfc155eb649428ac807ce596f4c6dcfd652488a5` |
-| `zlib` | `d05c00f4a4dcde7b` | `5c073422afeb11a421f23620489f34765edadd56985d9b6f93753437bc3fbe12` |
-| `status-rule` | `df2ef501e45dad27` | `16b546ccc3ec94d454013ad4969ecf3ff45d8f3429824c880486f53eba94b66a` |
+| `test_story_p2` | 8 | 0.0 |
+| `test_p5` | 12 | 7.8 |
+| `test_p4` | 16 | 9.9 |
+| `test_p7` | 26 | 13.6 |
+| `test_ingest_p2` | 10 | 14.6 |
+| `test_p6` | 17 | 85.9 |
+| `test_p3` | 21 | 92.1 |
+| `test_p8c` | 23 | 23.2 |
+| `test_p8a` | 22 | 24.1 |
+| `test_p8d` | 11 | 29.7 |
+| `test_p8b` | 17 | 61.4 |
+| `test_rad2v` | 34 | 81.4 |
+| All, side by side in two groups | 217 | 177 |
 
-On Linux, on the new repository (or on a copy of `../rad2v-clean`), with no evidence and no clone:
+None was skipped, and each module exited with 0. [V]
 
-```sh
-git clone https://github.com/shanglai/rad2v.git && cd rad2v
-python tools/public_audit.py history .
-python tools/public_audit.py tree .
-git fsck --full --strict
-git log --all --format='%ae %ce' | sort | uniq -c
-git rev-list --count main
-python -m unittest
-python -m tests.examples digest
-```
+Rebuilt with hash seeds 1 and 42 (`python -m tests.examples check`), all 48 files hold the same data. [V]
 
-Expect: "no hit" twice (the two rows that need the owner's evidence say "not checked"), no line from `fsck`, two noreply addresses, 16 commits, about 203 tests with some 35 skipped, 0 failures, "same data" 14 times.
-To check the two owner rows too, add `--evidence` with the original evidence folder.
+**Data hashes.** The seven examples were rebuilt. Their data is the same as P8c's, fact for fact, so there are no new hashes; only the pages changed, since they carry the viewer. Both files of each example hold this data [V]:
 
-## 7. The package
-
-- **Wheel**, 49 files: 38 modules of `rad2v/`, `diagnostics.json`, `rad2v/examples/` with `NOTICE`, `cat/cat.rad2v` (111,893 bytes), `cat-broken/cat-broken.rad2v` (115,330) and
-  `status-rule/status-rule.rad2v` (152,618), together 379,841 bytes of the 500 KB allowed; and in `dist-info`: `LICENSE`, `METADATA`, `WHEEL`, `entry_points.txt`, `top_level.txt`, `RECORD`.
-- **Sdist**, 55 files: the same modules and examples, `LICENSE`, `MANIFEST.in`, `PKG-INFO`, `README.md`, `pyproject.toml`, `setup.cfg` and the `egg-info` (6 files). The tests are left out: they need the repository.
-- The package takes the three examples from `examples/stories/`, so there is one copy. setuptools 80.9.0 warns that it sees a data folder as a possible package; the build works. [V]
-- **A bug that this phase found**: the declared minimum is Python 3.11, but since P7 one line in `workspace_view.py` parsed only on 3.12 and later, so most commands failed on 3.11. PyPI's 0.6.0 is older and its 38 modules parse on 3.11.
-  Fixed; the suite passes on 3.11 and 3.12 [V].
-  Python 3.13 isn't on this machine: CI will be its first run [N].
-- The five actions are pinned by commit; each hash was compared with its tag on GitHub [V]. `build` 1.6.1 and `twine` 7.0.0 are pinned, the versions used here.
-- README is rewritten for a first reader; its links and picture are absolute, so they work on PyPI, but only once the repository is public. The long command reference moved to `docs/REFERENCE.md`.
-
-## 8. On disk, outside the repository
-
-| Path | Size | What to do |
+| Example | SHA-256 of the data | Against P8c |
 |---|---|---|
-| `../rad2v-clean` | see the closing message | The cleaned mirror. Needed for step 3 |
-| `../rad2v-private` | 6 KB | The real values that were replaced, and the mailmap. Needed to run the rewrite or the full audit again. Delete it after step 6 |
-| `../rattle-evidence-redacted` | 2.8 MB | What the examples are built from. Keep |
-| `../rattle-evidence` | 12 MB | The owner's original. Untouched |
-| `../rattle-src` | 945 MB | From earlier phases, unchanged |
+| cat | `d228c28f56de9ff2a51c58a7f2f0ec22cf12333c6cad6117c8cc7651a8a11154` | same |
+| cat-broken | `188eea0b56996c94a31c9a09201fcbbf0dfd356d8bc1e9256bd0e57b15038a96` | same |
+| vec | `6193c8bb848adecceca5b4143d0aa8204a5a9c7a8bf311ab554f2a1e0062a07e` | same |
+| zlib-compress | `9d477dbb745976b8a2c6f4476dec33d7286822789e891120bc730cec32af83e1` | same |
+| exprc | `132be2fbbe7f5cbb46aa55b6cfc155eb649428ac807ce596f4c6dcfd652488a5` | same |
+| zlib | `5c073422afeb11a421f23620489f34765edadd56985d9b6f93753437bc3fbe12` | same |
+| status-rule | `16b546ccc3ec94d454013ad4969ecf3ff45d8f3429824c880486f53eba94b66a` | same |
 
-The bucket of P1 and P8b was not touched; it still holds the original evidence, private [N]. git-filter-repo was installed only in a scratch virtualenv (a first install into the system's Python failed halfway and was
-undone). Scratch folders, the virtualenvs and trial mirrors are removed at the end; `dist/` in the repository, ignored by git, holds the 0.6.0 files from 2026-12-23, which I left.
+**Package** (built in a scratch folder with `build` 1.6.1 and setuptools 80.9.0) [V]:
 
-## 9. Git
+| | Wheel | Sdist |
+|---|---|---|
+| Bytes | 534,908 | 521,067 |
+| Files | 50 | 56 |
+| `NOTICE` files | `rad2v-0.7.0.dist-info/licenses/NOTICE`, `rad2v/examples/NOTICE` | `NOTICE`, `examples/stories/NOTICE` |
+| `twine check --strict` (7.0.0) | passed | passed |
+| Audit of the unpacked archive | no hit | no hit |
 
-One commit, "P8c: …", on `main`, pushed normally to `origin main` (the private repository). Its hash, the push's result and the cleaned mirror's head are in the closing message. The staged diff was scanned for secrets first.
+`rad2v demo` ran from the wheel in a clean Python 3.12 virtualenv, installed with `--no-index`, and wrote its four pages.
 
-## 10. Questions for steering
+**The audit's one hit** [V]. `python tools/public_audit.py history .` reports one e-mail, in the text of commit `e903fdc`. That commit is not in `main`: it is the only commit of a local branch, `master`, left from 2026-12-20 (GitHub's "Initial commit", a README of 2 lines).
+`origin` has only `main` and the tag `v0.6.0`, so the branch isn't on GitHub. The audit of a copy that holds `main` alone: no hit. I didn't create the branch, so I left it and didn't push it.
 
-1. **PyPI 0.6.0.** I recommend that the owner deletes that release once 0.7.0 is up. Yanking would leave the page and files readable. Deleting can't be undone, that version number can't be used again, and copies may exist elsewhere.
-   What it shows is names, not access; is that enough reason?
-2. **`LICENSE`** names the owner in full. Keep it, or write "Shanglai" or "rad2v contributors", as `pyproject.toml` does?
-3. **A body without calls** can still panic by an index or arithmetic. Should the line say "an index or arithmetic in it may still panic" where the body has one? I kept to the prompt: the line comes only with a call.
-4. **`diagnostics.json`** is generated from the text of Rattle's compiler, Apache 2.0. In the wheel only `examples/NOTICE` credits Rattle's authors. Should the package carry a notice for this file too?
-5. **`tests/claims/blind/`** becomes public with the rest. It was not opened or scored, and the audit read it only as bytes. Is a public blind set still of use to you?
+## 6. What changed in the repository
+
+- `NOTICE`, `examples/stories/zlib/NOTICE` (new), `examples/stories/NOTICE`, `pyproject.toml` (`license-files`).
+- `rad2v/control.py`, `receivers.py`, `metrics.py`, `pack.py`, `templates.py`: the panic line, a new template `control.only_ends.operator`. The file format stays `rad2v/0.6`.
+- `rad2v/viewer.py`, `iso.py`: the phone layout. Also, after a pinch, the finger that stays down now pans from where it is; before, the map jumped.
+- `tests/test_p8d.py` (11 tests), `tests/iso_gates.py`.
+- `README.md`, `docs/HOW-RAD2V-WORKS.md`, `docs/ISO-MAP.md`. The README's phase table had its heading row twice; one is gone.
+
+## 7. Side effects and what remains
+
+- `git fetch origin` only, and the build tool fetched the pinned setuptools from PyPI. The archive repository was not touched. `tests/claims/blind/` was not opened or scored; the audit reads tracked files as bytes.
+- Third-party code was read, never run. `../rattle-evidence` was not touched.
+- Removed at the end: the scratch folder (pages, builds, the virtualenv, my scripts), 53 MB when measured.
+- Left as they were: `out/` 343 MB (ignored by git; it holds the model answers that the examples replay), `dist/` 792 KB (the owner's 0.6.0 files), `../rattle-src` 945 MB (size from P8c's report [N]).
+
+## 8. Questions for steering
+
+1. **The local branch `master`** holds the one commit with a personal e-mail (§5). May it be deleted (`git branch -D master`)? Until then `history .` can't pass in this folder, and a push of all branches would publish it.
+2. **The dialect rule.** The panic line is said in the Rust dialect only, because in plain Rattle it would be false (§3). Do you agree? The cost is that none of the seven examples shows it.
+3. **The line about calls** is still said of functions whose behavior fact says that they never panic: "a call in it may still panic or never return". Should it follow the same rule as the new line? That would change sentences in the examples.
+4. **Operators on a crate's own types** run a method, so "a call in it may still panic" would fit better than "arithmetic". Is that worth a separate sentence?
+5. **The third-party texts for `zlib`** are my reading of what those licences ask. Does the owner want someone qualified to read `NOTICE` before the repository is public?
+6. **Still open from P8c:** the owner's full name in `LICENSE`, and whether to delete 0.6.0 from PyPI. `NOTICE` says "rad2v contributors", as `pyproject.toml` does.

@@ -147,6 +147,14 @@ While you pan, labels move with the picture; they are placed again when it rests
 name stands outside its ring. Leaders are one thin line to a trunk at the notes, which have at most
 three lines each; a cut note shows its full text and fact ids on hover, and on keyboard focus.
 
+## On a phone
+
+At a width of 700 px or less the page shows one pane at a time; three buttons under the header choose the text, the map
+or the diagrams, and a selection made in one holds in the others. The drawings are scaled by 4/3, and no text is under
+14 px. The map leaves out the notes at its right margin (the Text pane has the same sentences), so the building has the
+whole width. One finger pans, two zoom. "2D only" and "Diagrams" are for wider windows, whose layout is unchanged.
+`python -m tests.iso_gates phone` measures all this at 390 px.
+
 ## What it does
 
 - True isometric (orthographic, 30-degree axes); quarter-turn rotation (⟲ ⟳); explode the floors

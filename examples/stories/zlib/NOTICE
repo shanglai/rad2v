@@ -1,0 +1,141 @@
+Notices for the story of zlib
+
+zlib.rad2v and index.html in this folder were written by rad2v from rattle/examples/zlib of Rattle,
+https://github.com/anthropics/rattle, at commit 3237c1496bb7566637d2bacf51c67d8c984d4e56, Copyright
+2026 Anthropic PBC, Apache License, Version 2.0 (the LICENSE at the top of this repository). They quote
+its source text: conditions, calls, contracts, definitions and comments of each function.
+
+Some of those source files are close to code of other projects. Rattle rewrote them in its language
+and marks them "Modified by Anthropic", December 2026. rad2v cut and rearranged them further, so
+nothing here is the original software. The files, below rattle/, and what their headers and Rattle's
+NOTICE say:
+
+  examples/zlib/blocks/src/third_party/zopfli/smooth.rt
+      zopfli. Copyright 2011 Google Inc. All Rights Reserved. Apache-2.0.
+  examples/zlib/blocks/src/lengths.rt
+      libdeflate (deflate_compress.c), Copyright 2016 Eric Biggers, MIT. zlib (trees.c), Copyright (C)
+      1995-2026 Jean-loup Gailly; detect_data_type() function provided freely by Cosmin Truta, 2006.
+      image-webp, MIT or Apache-2.0. miniz_oxide, MIT, Zlib or Apache-2.0.
+  examples/zlib/blocks/src/spelling.rt, examples/zlib/deflate/src/lazy.rt
+      libdeflate (deflate_compress.c). Copyright 2016 Eric Biggers. MIT.
+  examples/zlib/common/src/tables.rt
+      zlib (deflate.h). Copyright (C) 1995-2026 Jean-loup Gailly.
+  examples/zlib/common/src/output.rt
+      zlib-ng (chunkset_tpl.h).
+  examples/zlib/deflate/src/planned.rt
+      zstd. Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved. BSD license.
+  examples/zlib/common/src/bits.rt, examples/zlib/inflate/src/tables.rt
+      fdeflate 0.3.7, by the image-rs Developers. MIT or Apache-2.0.
+  third_party/lean-zip/lean_inflate (contracts)
+      lean-zip, https://github.com/kim-em/lean-zip. Copyright 2026 Kim Morrison. Apache-2.0.
+  third_party/adler2/checksum (contracts)
+      adler2 2.0.1. Copyright (C) Jonas Schievink. 0BSD, MIT or Apache-2.0.
+  library/std/src/io.rt, library/std/src/fs/file.rt (contracts and constants)
+      Rust's standard library. Copyright (c) The Rust Project Contributors. MIT or Apache-2.0.
+
+Where a project offers Apache-2.0, its text is used here under that license. The other licenses:
+
+---- libdeflate ----
+
+Copyright 2016 Eric Biggers
+Copyright 2024 Google LLC
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation files
+(the "Software"), to deal in the Software without restriction,
+including without limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of the Software,
+and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS
+BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
+ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---- zlib ----
+
+Copyright notice:
+
+ (C) 1995-2026 Jean-loup Gailly and Mark Adler
+
+  This software is provided 'as-is', without any express or implied
+  warranty.  In no event will the authors be held liable for any damages
+  arising from the use of this software.
+
+  Permission is granted to anyone to use this software for any purpose,
+  including commercial applications, and to alter it and redistribute it
+  freely, subject to the following restrictions:
+
+  1. The origin of this software must not be misrepresented; you must not
+     claim that you wrote the original software. If you use this software
+     in a product, an acknowledgment in the product documentation would be
+     appreciated but is not required.
+  2. Altered source versions must be plainly marked as such, and must not be
+     misrepresented as being the original software.
+  3. This notice may not be removed or altered from any source distribution.
+
+  Jean-loup Gailly        Mark Adler
+  jloup@gzip.org          madler@alumni.caltech.edu
+
+---- zlib-ng ----
+
+(C) 1995-2024 Jean-loup Gailly and Mark Adler
+
+This software is provided 'as-is', without any express or implied
+warranty. In no event will the authors be held liable for any damages
+arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose,
+including commercial applications, and to alter it and redistribute it
+freely, subject to the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not
+   claim that you wrote the original software. If you use this software
+   in a product, an acknowledgment in the product documentation would be
+   appreciated but is not required.
+
+2. Altered source versions must be plainly marked as such, and must not be
+   misrepresented as being the original software.
+
+3. This notice may not be removed or altered from any source distribution.
+
+---- zstd ----
+
+BSD License
+
+For Zstandard software
+
+Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+ * Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+ * Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+ * Neither the name Facebook, nor Meta, nor the names of its contributors may
+   be used to endorse or promote products derived from this software without
+   specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

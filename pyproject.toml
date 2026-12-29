@@ -9,7 +9,7 @@ description = "Deterministic facts about Rattle crates: contracts, proofs, tests
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "rad2v contributors" }]
 keywords = ["rattle", "formal-verification", "explainability", "visualization"]
 classifiers = [

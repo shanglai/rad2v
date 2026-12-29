@@ -117,6 +117,50 @@ button[aria-pressed="true"] { background:var(--sel); }
 #modelbtn[hidden] { display:none; }
 """ + iso.STYLE
 
+# At a phone's width: one pane at a time, chosen by the buttons under the header, and no text under 14 px.
+# The three panes lie over one another and keep their sizes, so what is drawn in a hidden one is right when it is shown.
+# The drawings are scaled by 4/3 (`scaleUp` in the script): their smallest text is 10.5 of their own units.
+PHONE_STYLE = r"""
+#panes { display:none; }
+@media (max-width: 700px) {
+  body { display:flex; flex-direction:column; height:100vh; height:100dvh; }
+  header { height:auto; flex-wrap:wrap; gap:.3rem .8rem; padding:.4rem .6rem; }
+  header > div { min-width:0; }
+  header h1 { white-space:normal; overflow-wrap:anywhere; }
+  header p { font-size:14px; overflow-wrap:anywhere; }
+  .tools { flex-wrap:wrap; }
+  #twod, #rightcol, #colsplit { display:none; }
+  button, label.button { font-size:14px; }
+  #panes { display:flex; border-bottom:1px solid var(--line); background:var(--panel); }
+  #panes button { flex:1; min-height:44px; border:none; border-bottom:3px solid transparent; border-radius:0; }
+  #panes button[aria-pressed="true"] { background:none; border-bottom-color:var(--accent); font-weight:600; }
+  main.iso, main.iso.nocol { flex:1; min-height:0; height:auto; grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(0, 1fr); }
+  main > section { grid-area:1 / 1; min-width:0; visibility:hidden; border-right:none; }
+  main.iso.nocol #right { display:grid; }
+  main[data-pane="left"] > #left, main[data-pane="iso"] > #iso, main[data-pane="right"] > #right { visibility:visible; }
+  #tabs button { min-height:36px; }
+  #doc { padding:.4rem .7rem 2rem; overflow-wrap:anywhere; }
+  code, pre, .chip, .deflink code { font-size:14px; }
+  .src, table, caption, .pane h2, #stepper, #fact, #isotip, #legend, #isobar, #isobar button { font-size:14px; }
+  #isobar select { font-size:16px; }
+  #isobar .lvl { font-size:14px; }
+  td details.more, li details.more { font-size:1em; }
+  .chip { padding:2px 6px; }
+  /* A row of a table is a block, each cell under its column's name. */
+  #doc table, #doc tbody, #doc tr, #doc td, #doc caption { display:block; }
+  #doc thead { display:none; }
+  #doc tr { border:1px solid var(--line); margin-bottom:.4rem; }
+  #doc td { border:none; }
+  #doc td::before { content:attr(data-col); display:block; font-weight:600; color:var(--muted); }
+  #fact { visibility:visible; left:.5rem; right:.5rem; bottom:.5rem; max-width:none; max-height:60vh; overflow-wrap:anywhere; }
+  #legend { left:.4rem; right:.4rem; top:.4rem; max-width:none; max-height:94%; }
+  #legend td:first-child { white-space:normal; }
+  #isosvg .lb.flabel, #isosvg .lb.zl, #isosvg .glyphs text { font-size:10.5px; }
+}
+"""
+
+STYLE += PHONE_STYLE
+
 SCRIPT = r"""
 'use strict';
 let D = null, UNITS = {}, FACTS = {}, FUNS = {}, FEATURES = {}, CTL = {};
@@ -124,6 +168,11 @@ let D = null, UNITS = {}, FACTS = {}, FUNS = {}, FEATURES = {}, CTL = {};
 let CRATES = {}, ITEMFN = {}, PROCS = {}, FEATS = {}, IOFNS = new Set(), ABOUT = {}, PROOFROW = {}, DOCEL = {}, MARKED = { ids: [], els: [] };
 let state = { tab: 'topdown', part: null, fn: null, process: null, unit: null, step: null, walk: [], at: -1 };
 const $ = (id) => document.getElementById(id);
+// A phone's width shows one pane at a time and draws everything larger, so that no text is under 14 px.
+const PHONE = window.matchMedia('(max-width: 700px)');
+function scaleUp() { return PHONE.matches ? 4 / 3 : 1; }
+function whole(size) { return PHONE.matches ? Math.ceil(size) : Math.floor(size); }
+function showPane(id) { $('main').dataset.pane = id; for (const b of $('panes').children) b.setAttribute('aria-pressed', String(b.dataset.pane === id)); }
 const NS = 'http://www.w3.org/2000/svg';
 
 function el(tag, attrs, ...kids) {
@@ -289,12 +338,12 @@ function renderDoc(key) {
         (DOCEL[r] = DOCEL[r] || []).push(tr);
         const moreAt = u.more ? Math.min(1, u.cells.length - 1) : -1;
         u.cells.forEach((c, i) => {
-          const td = el('td');
+          const td = el('td', { 'data-col': b.cols[i] });
           if (b.cols[i] === 'Basis') td.append(chips(u.ids)); else td.append(...cellParts(u, String(c)));
           if (i === moreAt) td.append(moreEl(u));
           tr.append(td);
         });
-        if (withIds) { const td = el('td'); td.append(chips(u.ids)); tr.append(td); }
+        if (withIds) { const td = el('td', { 'data-col': 'Ids' }); td.append(chips(u.ids)); tr.append(td); }
         tr.addEventListener('click', () => selectUnit(r, true));
         body.append(tr);
       }
@@ -496,18 +545,20 @@ function drawDiagram() {
 // Beside the isometric map: long rows are folded, and the drawing is scaled down to its pane.
 const DIAGRAM_MIN = 0.45;
 function fitDiagram(box, nodes, path, proc, fn, hl) {
-  const W = 132, H = 28, GX = 26, GY = 34, RY = 16, paneW = Math.max(120, box.clientWidth), paneH = Math.max(80, box.clientHeight);
+  const W = 132, H = 28, GX = 26, GY = 34, RY = 16, up = scaleUp(), paneW = Math.max(120, box.clientWidth) / up, paneH = Math.max(80, box.clientHeight) / up;
   const tiers = [0, 1, 2, 3].map(t => nodes.filter(n => n.tier === t)), most = Math.max(...tiers.map(t => t.length));
   const sizeFor = (cols) => { let h = 12; for (const t of tiers) if (t.length) { const rows = Math.ceil(t.length / cols); h += rows * H + (rows - 1) * RY + GY; } const w = Math.max(280, Math.min(cols, most) * (W + GX) + GX); return { cols, w, h: h - GY + 12 }; };
   let best = null;
   for (let c = 1; c <= most; c++) { const s = sizeFor(c); s.scale = Math.min(1, paneW / s.w, paneH / s.h); if (!best || s.scale > best.scale - 1e-9) best = s; }
+  // On a phone the text keeps its size: as many columns as fit, and the pane scrolls down.
+  if (up > 1) { best = sizeFor(1); for (let c = 2; c <= most; c++) if (sizeFor(c).w <= paneW) best = sizeFor(c); best.scale = up; }
   const scale = Math.max(DIAGRAM_MIN, best.scale), cols = best.cols, width = best.w;
   let y = 12;
   for (const t of tiers) { if (!t.length) continue;
     t.forEach((n, i) => { const row = Math.floor(i / cols), k = i % cols, count = Math.min(cols, t.length - row * cols); n.w = n.kind === 'system' ? Math.min(260, width - 20) : W; n.h = H; n.row = row;
       n.x = n.kind === 'system' ? (width - n.w) / 2 : (width - ((t.length > cols && n.tier === 3 ? cols : count) * (W + GX) - GX)) / 2 + k * (W + GX); n.y = y + row * (H + RY); });
     y += (t[t.length - 1].row + 1) * (H + RY) - RY + GY; }
-  const svg = sv('svg', { width: Math.floor(width * scale), height: Math.floor(best.h * scale), viewBox: `0 0 ${width} ${best.h}`, role: 'img', 'aria-label': 'top-down diagram', style: 'margin:0 auto' });
+  const svg = sv('svg', { width: whole(width * scale), height: whole(best.h * scale), viewBox: `0 0 ${width} ${best.h}`, role: 'img', 'aria-label': 'top-down diagram', style: 'margin:0 auto' });
   svg.append(sv('defs', {}, sv('marker', { id: 'arr', viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 7, markerHeight: 7, orient: 'auto' }, sv('path', { d: 'M0,0 L8,4 L0,8 z', fill: 'currentColor', class: 'callmark' }))));
   const at = {}; for (const n of nodes) at[n.key] = n;
   const down = (a, b, cls) => { if (a && b) svg.append(sv('path', { class: 'edge ' + (cls || ''), d: `M${a.x + a.w / 2},${a.y + a.h} C${a.x + a.w / 2},${a.y + a.h + 16} ${b.x + b.w / 2},${b.y - 16} ${b.x + b.w / 2},${b.y}`, 'marker-end': 'url(#arr)' })); };
@@ -707,9 +758,9 @@ function drawMap() {
   // Room at the right for the labels of `?` and panic exits; beside the isometric map, only when there are any.
   const flat = $('main').classList.contains('two-d'), exits = (CTL[fn].ends || []).some(e => e.kind === 'try' || e.kind === 'panic');
   const width = size.w + (flat || exits ? 120 : 20), height = size.h + 70;
-  // Beside the isometric map it is scaled to its pane's width, down to 42%; past that, drag to pan.
-  const fit = flat ? 1 : Math.max(0.42, Math.min(1, box.clientWidth / width));
-  const svg = sv('svg', { width: Math.floor(width * fit), height: Math.floor(height * fit), viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': 'process map of ' + FUNS[fn].name });
+  // Beside the isometric map it is scaled to its pane's width, down to 42%; past that, drag to pan. On a phone its text keeps its size.
+  const fit = scaleUp() > 1 ? scaleUp() : flat ? 1 : Math.max(0.42, Math.min(1, box.clientWidth / width));
+  const svg = sv('svg', { width: whole(width * fit), height: whole(height * fit), viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': 'process map of ' + FUNS[fn].name });
   const defs = sv('defs'); defs.append(sv('marker', { id: 'arr2', viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 6, markerHeight: 6, orient: 'auto' }, sv('path', { d: 'M0,0 L8,4 L0,8 z', class: 'callmark' })));
   svg.append(defs);
   svg.append(sv('rect', { x: 10 + size.w / 2 - 40, y: 6, width: 80, height: 18, rx: 9, fill: 'none', stroke: 'currentColor', class: 'edge' }));
@@ -720,6 +771,7 @@ function drawMap() {
   $('map-title').textContent = 'Process map: ' + FUNS[fn].name + (CTL[fn].opaque && CTL[fn].opaque.length ? ' (' + CTL[fn].opaque.length + ' opaque)' : '');
   const first = box.querySelector('.step.hl');
   if (first) first.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  else if (PHONE.matches) box.scrollLeft = (10 + size.w / 2) * fit - box.clientWidth / 2;  // Its start is in view.
 }
 function drawAll() { drawDiagram(); drawMap(); if (ISO.ready) { const key = isoKeyOf(state.nodeSel) || state.part; isoSelect(); if (key !== ISO.lastSel) { ISO.lastSel = key; ensureVisible(key); } } }
 
@@ -791,7 +843,7 @@ function columnSetup() {
   bar.addEventListener('keydown', (ev) => { const d = { ArrowLeft: 24, ArrowRight: -24 }[ev.key]; if (d) { setColumn($('right').getBoundingClientRect().width + d); ev.preventDefault(); ev.stopPropagation(); } });
   let seen = ''; new ResizeObserver(() => { const now = $('diagram').clientWidth + 'x' + $('diagram').clientHeight + 'x' + $('map').clientWidth; if (D && now !== seen && !$('main').classList.contains('two-d')) { seen = now; drawDiagram(); drawMap(); } }).observe($('diagram'));
   for (const id of ['diagram', 'map']) { const box = $(id); let at = null;
-    box.addEventListener('pointerdown', (ev) => { if (ev.button === 0 && !$('main').classList.contains('two-d')) at = { x: ev.clientX, y: ev.clientY, l: box.scrollLeft, t: box.scrollTop }; });
+    box.addEventListener('pointerdown', (ev) => { if (ev.button === 0 && ev.pointerType !== 'touch' && !$('main').classList.contains('two-d')) at = { x: ev.clientX, y: ev.clientY, l: box.scrollLeft, t: box.scrollTop }; });
     window.addEventListener('pointermove', (ev) => { if (!at) return; const dx = ev.clientX - at.x, dy = ev.clientY - at.y; if (Math.abs(dx) + Math.abs(dy) > 4) { at.moved = true; box.classList.add('dragging'); } if (at.moved) { box.scrollLeft = at.l - dx; box.scrollTop = at.t - dy; } });
     window.addEventListener('pointerup', () => { if (at && at.moved) { const stopClick = (ev) => { ev.stopPropagation(); }; box.addEventListener('click', stopClick, { capture: true, once: true }); setTimeout(() => box.removeEventListener('click', stopClick, { capture: true }), 0); } at = null; box.classList.remove('dragging'); }); }
 }
@@ -820,7 +872,11 @@ async function setup() {
   const hash = new Map(location.hash.slice(1).split('&').filter(Boolean).map(p => p.split('=')));
   setTheme(!hash.has('light'));
   isoSetup(); columnSetup();
-  setLayout(hash.has('2d') ? '2d' : 'iso');
+  // "2D only" and the hidden column are for wide windows: a phone has a button for each pane.
+  for (const b of $('panes').children) b.addEventListener('click', () => showPane(b.dataset.pane));
+  showPane('left');
+  PHONE.addEventListener('change', () => { $('main').classList.remove('nocol'); setLayout('iso'); if (ISO.ready) isoFit(); });
+  setLayout(hash.has('2d') && !PHONE.matches ? '2d' : 'iso');
   $('twod').addEventListener('click', () => setLayout($('main').classList.contains('two-d') ? 'iso' : '2d'));
   $('rightcol').addEventListener('click', () => { const m = $('main'); m.classList.toggle('nocol'); $('rightcol').setAttribute('aria-pressed', String(!m.classList.contains('nocol'))); });
   $('modelbtn').addEventListener('click', cycleModel);
@@ -906,7 +962,8 @@ def page(data):
         "<button id=\"rightcol\" type=\"button\" aria-pressed=\"true\" title=\"Show or hide the top-down diagram and the process map\">Diagrams</button>"
         "<button id=\"modelbtn\" type=\"button\" aria-pressed=\"false\" hidden>Model wording: off</button>"
         "<button id=\"theme\" type=\"button\">Dark theme</button></div></header>\n"
-        "<main id=\"main\" class=\"iso\"><section id=\"left\" aria-label=\"Story and parts\"><div id=\"tabs\" role=\"tablist\"></div><div id=\"doc\"></div></section>"
+        "<nav id=\"panes\" aria-label=\"Panes\"><button type=\"button\" data-pane=\"left\">Text</button><button type=\"button\" data-pane=\"iso\">Map</button><button type=\"button\" data-pane=\"right\">Diagrams</button></nav>\n"
+        "<main id=\"main\" class=\"iso\" data-pane=\"left\"><section id=\"left\" aria-label=\"Story and parts\"><div id=\"tabs\" role=\"tablist\"></div><div id=\"doc\"></div></section>"
         + iso.section() +
         "<section id=\"right\"><div id=\"colsplit\" role=\"separator\" aria-orientation=\"vertical\" tabindex=\"0\" aria-label=\"Width of the diagrams column\" title=\"Drag to resize\"></div><div class=\"pane\"><h2><span id=\"diagram-title\">Top-down</span></h2><div class=\"canvas\" id=\"diagram\"></div></div>"
         "<div class=\"pane\"><h2><span id=\"map-title\">Process map</span><span id=\"stepper\"><button id=\"prev\" type=\"button\" title=\"Previous (←)\">◀ Previous</button>"

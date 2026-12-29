@@ -13,6 +13,7 @@ Types are tuples: ("name", crate, "Vec", (types..)), ("ref", type), ("mut", type
 
 import re
 
+from .control import ARITHMETIC
 from .lexer import KEYWORDS, ScanError, antt_end
 from .parser import FileParser, Scope, ends_value
 
@@ -353,6 +354,19 @@ class Receivers:
 
     # Bodies
 
+    def operands(self, item):
+        """{offset of an arithmetic operator: the type of what is directly before it, or None}, as in `of`."""
+        parser, it = self.parsed.get(item["id"], (None, None))
+        if not parser or not it["has_body"]:
+            return {}
+        walk = Walk(self, item, parser, it)
+        walk.operators = {}
+        try:
+            walk.run()
+        except (ScanError, IndexError, RecursionError):
+            pass
+        return {parser.source.byte(at): given for at, given in walk.operators.items()}
+
     def of(self, item):
         """{offset of the method's name: its receiver's type} for the calls in a function's own body."""
         parser, it = self.parsed.get(item["id"], (None, None))
@@ -368,6 +382,8 @@ class Receivers:
 
 class Walk:
     """One function's body, from its first token to its last, with the types of the names in scope."""
+
+    operators = None  # A dict, when the operands' types are asked for.
 
     def __init__(self, types, item, parser, it):
         self.types, self.item, self.it = types, item, it
@@ -459,6 +475,11 @@ class Walk:
                         self.tokens += [token] + names + [at]
                         previous, position = None, at.end
                         continue
+                if self.operators is not None and text.rstrip("=") in ARITHMETIC and ends_value(previous):
+                    try:
+                        self.operators[token.start] = bare(self.typed(self.start_of(len(self.tokens)), len(self.tokens)))
+                    except IndexError:
+                        pass
                 if text in _OPEN:
                     depth += 1
                     if text == "{":

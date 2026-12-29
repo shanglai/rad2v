@@ -440,6 +440,9 @@ template("control.only_ends", DERIVED, "The ends of a function are all listed",
 template("control.only_ends.no_call", DERIVED, "The ends of a function that calls nothing are all listed",
          "The body of `{name}` has no other end: {count} in all, each listed above.", {"name": "status_of", "count": 7},
          "The body of `status_of` has no other end: 7 in all, each listed above.")
+template("control.only_ends.operator", DERIVED, "The ends of a function that calls nothing are all listed, and an operator may panic",
+         "The body of `{name}` has no other end: {count} in all, each listed above; an index or arithmetic in it may still panic.", {"name": "pick", "count": 1},
+         "The body of `pick` has no other end: 1 in all, each listed above; an index or arithmetic in it may still panic.")
 template("control.opaque", DERIVED, "A statement rad2v could not read soundly",
          "rad2v could not read this statement of `{name}` soundly ({why}), so it is kept as text: `{text}`.",
          {"name": "f", "why": "expected `;`, found `$`", "text": "let a = linux::$set(s);"},

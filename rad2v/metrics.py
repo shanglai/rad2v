@@ -218,6 +218,7 @@ class Metrics:
             if it["kind"] in ("struct", "enum", "trait", "type", "union"):
                 self.type_names.setdefault(it["crate"], set()).add(it["name"])
         types, receivers = Receivers(self), {}
+        self.extraction.receivers = types  # `rad2v.pack` asks it for the operands of arithmetic.
         for call in self.facts["calls"]:
             call["approximate"], call["target"], call["candidates"], call["options"] = True, None, 0, []
             caller, name = self.by_id[call["caller"]], call["name"]

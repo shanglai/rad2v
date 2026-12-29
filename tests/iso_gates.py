@@ -10,10 +10,13 @@
     python -m tests.iso_gates linking [PROJECT .] # P4 Q3: link counts between the map and the other panes
     python -m tests.iso_gates views [PROJECT ...] # P6 N4: rooms cut at middle, strip counts, floor names, machine names
     python -m tests.iso_gates views PAGE.html ... # the same, on any written page; --turns=[0] for one rotation
+    python -m tests.iso_gates phone [PROJECT|PAGE.html ...] # P8d: at 390 px: sideways scroll, panes, text sizes, touch; and at 1440.
+                                                  # --keep writes its two pictures of each into docs/img
     python -m tests.iso_gates size                # page sizes, network requests, CSP
     python -m tests.iso_gates perf PAGE [...]     # load, and scripted pan, zoom and select timings; run it alone
     python -m tests.iso_gates perf --middle PAGE  # P8a: the same, staying at middle zoom; --unlimited lets frames run as
-                                                  # fast as the work allows, so the display's refresh rate doesn't count
+                                                  # fast as the work allows, so the display's refresh rate doesn't count;
+                                                  # --width=1440 sets the window's (default 1600)
 
 It opens only the self-contained `index.html` pages (`RAD2V_STORIES` names another folder of
 them); nothing is fetched. The projects are independent, so they may run at the same time, except
@@ -135,6 +138,94 @@ def flat(b, folder, names):
             boxes.append(b.js(FLAT))
         differ = [(x, y) for x, y in zip(*boxes) if x != y]
         found[name] = {"elements": [len(it) for it in boxes], "different": len(differ) + abs(len(boxes[0]) - len(boxes[1])), "first": differ[:3]}
+    return found
+
+
+# Every text that shows: its size on the screen (an SVG's own scale counted), the smallest first.
+TEXTS = """(() => { const found = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walk.nextNode());) { const e = n.parentElement; if (!n.data.trim() || /^(SCRIPT|STYLE|TITLE)$/i.test(e.tagName)) continue;
+    const s = getComputedStyle(e); if (s.visibility !== 'visible' || !e.getClientRects().length) continue;
+    const m = e instanceof SVGElement ? e.getScreenCTM() : null; found.push([Math.round(parseFloat(s.fontSize) * (m ? Math.hypot(m.a, m.b) : 1) * 100) / 100, n.data.trim().slice(0, 40)]); }
+  for (const e of document.querySelectorAll('#doc td')) if (e.getClientRects().length) found.push([parseFloat(getComputedStyle(e, '::before').fontSize), e.dataset.col]);
+  found.sort((a, b) => a[0] - b[0]); return { texts: found.length, smallest: found[0] || null }; })()"""
+# How far the page and its text pane can be scrolled sideways, tried and measured, and how far any control sticks out.
+SIDEWAYS = """(() => { const d = $('doc'), root = document.scrollingElement; d.classList.remove('long'); window.scrollTo(999, 0); const x = window.scrollX; window.scrollTo(0, 0);
+  const out = [...document.querySelectorAll('header *, #panes button, #tabs button, #isobar *, .pane h2 *')].filter(e => e.tagName !== 'OPTION' && e.getClientRects().length).map(e => e.getBoundingClientRect().right - innerWidth);
+  return Math.max(x, root.scrollWidth - innerWidth, document.body.scrollWidth - innerWidth, $('left').scrollWidth - $('left').clientWidth, d.scrollWidth - d.clientWidth, Math.ceil(Math.max(0, ...out) - 0.01)); })()"""
+
+
+def touch(b, kind, points):
+    b.call("Input.dispatchTouchEvent", type=kind, touchPoints=[{"x": x, "y": y, "id": i} for i, (x, y) in enumerate(points)])
+
+
+def tap(b, selector):
+    x, y = b.js(f"(() => {{ const r = document.querySelector({json.dumps(selector)}).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }})()")
+    touch(b, "touchStart", [(x, y)])
+    touch(b, "touchEnd", [])
+    time.sleep(0.1)
+
+
+def phone(b, pages, pictures=None):
+    """P8d's Y3. At 390 x 844 with touch: the sideways scroll in every tab, each pane reached by a tap and what is at its
+    middle, the smallest text in every state, and what a drag and a pinch do to the map; at 1440 x 900, the three panes."""
+    found = {}
+    for name in pages:
+        path = name if name.endswith(".html") else page(name)
+        b.call("Emulation.setDeviceMetricsOverride", width=390, height=844, deviceScaleFactor=2, mobile=True)
+        b.call("Emulation.setTouchEmulationEnabled", enabled=True, maxTouchPoints=2)
+        b.open(path)
+        loaded = b.js("!!D")
+        sideways, texts, panes = [b.js(SIDEWAYS)], {}, {}
+        for pane in ("iso", "right", "left"):
+            tap(b, f"#panes [data-pane={pane}]")
+            panes[pane] = b.js(f"(() => {{ const r = $('main').getBoundingClientRect(), e = document.elementFromPoint(195, r.y + r.height / 2); return !!e && $('{pane}').contains(e) && r.width === 390 && r.height > 400; }})()")
+            texts[pane] = b.js(TEXTS)["smallest"]
+            sideways.append(b.js(SIDEWAYS))
+        row = {"panes": panes}
+        if loaded:
+            for tab in b.js("TABS.map(t => t[0])"):
+                tap(b, f"#tabs [data-tab={tab}]")
+                sideways.append(b.js(SIDEWAYS))
+                texts["tab " + tab] = b.js(TEXTS)["smallest"]
+            tap(b, "#tabs [data-tab=topdown]")
+            b.js("showFact(D.signals.facts[0].id)")
+            texts["fact"] = b.js(TEXTS)["smallest"]
+            row["fact_inside"] = b.js("(() => { const r = $('fact').getBoundingClientRect(); return r.left >= 0 && r.right <= 390 && r.bottom <= 844; })()")
+            b.js("$('fact').classList.remove('open')")
+            tap(b, "#panes [data-pane=iso]")
+            for level in LEVELS:
+                b.js(f"{GO}('{level}')")
+                texts["map " + level] = b.js(TEXTS)["smallest"]
+                sideways.append(b.js(SIDEWAYS))
+                if pictures and level == "middle":
+                    b.screenshot(os.path.join(pictures, f"phone-{name}-map.png"))
+            tap(b, "#iso-legend")
+            texts["legend"] = b.js(TEXTS)["smallest"]
+            tap(b, "#legend-close")
+            b.js("rad2vIso.fit()")
+            view = "[ISO.tx * scaleUp(), ISO.ty * scaleUp(), ISO.k / ISO.kFit]"
+            before = b.js(view)
+            touch(b, "touchStart", [(150, 500)])
+            for step in range(1, 7):
+                touch(b, "touchMove", [(150 + 10 * step, 500 + 5 * step)])
+            touch(b, "touchEnd", [])
+            panned = b.js(view)
+            touch(b, "touchStart", [(170, 500), (220, 500)])
+            for step in range(1, 7):
+                touch(b, "touchMove", [(170 - 8 * step, 500), (220 + 8 * step, 500)])
+            touch(b, "touchEnd", [])
+            zoomed = b.js(view)
+            row["pan"] = [round(panned[0] - before[0], 1), round(panned[1] - before[1], 1)]
+            row["pinch"] = round(zoomed[2] / panned[2], 2)
+            tap(b, "#panes [data-pane=left]")
+        if pictures:
+            b.screenshot(os.path.join(pictures, f"phone-{name}-text.png"))
+        row.update({"sideways": max(sideways), "smallest": min(it[0] for it in texts.values() if it), "texts": texts, "errors": b.errors()})
+        b.call("Emulation.setTouchEmulationEnabled", enabled=False)
+        b.call("Emulation.setDeviceMetricsOverride", width=1440, height=900, deviceScaleFactor=1, mobile=False)
+        b.open(path)
+        row["at_1440"] = b.js("({ sideways: document.scrollingElement.scrollWidth - innerWidth, buttons: getComputedStyle($('panes')).display, panes: ['left', 'iso', 'right'].map(id => Math.round($(id).getBoundingClientRect().width)) })")
+        found[name] = row
     return found
 
 
@@ -477,11 +568,13 @@ def main():
     names = [it for it in rest if it in PROJECTS] or list(PROJECTS)
     folder = next((it for it in rest if it not in PROJECTS and not it.startswith("--")), None)
     keep = "--keep" in rest
-    b = browser.Browser(1600, 1000, ["--disable-frame-rate-limit", "--disable-gpu-vsync"] if "--unlimited" in rest else [])
+    width = next((int(it[8:]) for it in rest if it.startswith("--width=")), 1600)
+    b = browser.Browser(width, width * 5 // 8, ["--disable-frame-rate-limit", "--disable-gpu-vsync"] if "--unlimited" in rest else [])
     try:
         result = {"site": lambda: site(b), "shots": lambda: shots(b, os.path.join(ROOT, "docs", "img") if keep else folder or os.path.join(ROOT, "out", "img"), keep),
                   "rooms": lambda: rooms(b, names), "fit": lambda: fit(b, names), "labels": lambda: labels(b, names),
                   "flat": lambda: flat(b, folder, names), "column": lambda: column(b, names, folder), "linking": lambda: linking(b, names), "size": lambda: size(b), "views": lambda: views(b, [it for it in rest if it in PROJECTS or it.endswith(".html")] or names, *[it[8:] for it in rest if it.startswith("--turns=")]),
+                  "phone": lambda: phone(b, [it for it in rest if not it.startswith("--")] or ["cat", "exprc", "zlib"], os.path.join(ROOT, "docs", "img") if keep else None),
                   "perf": lambda: perf(b, [os.path.abspath(p) for p in rest if not p.startswith("--")] or [page("vec")], "middle" if "--middle" in rest else "far")}[gate]()
     finally:
         b.close()

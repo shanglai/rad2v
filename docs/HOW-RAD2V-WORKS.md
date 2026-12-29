@@ -108,7 +108,9 @@ it derives, as facts:
   error), a panic macro, or running off its closing brace, each with its guard. When an earlier end could have come first,
   the condition says so ("when `match goal` takes none of the arms …", "if the `?` exit above did not happen, and …") and cites
   it. Then the count ("has no other end: 3 in all, each listed above"), with "a call in it may still panic or never return" only when
-  the body has a call;
+  the body has a call. Without a call, the line says "an index or arithmetic in it may still panic" where the body has an index, or arithmetic
+  that may overflow or divide by zero, in a module of the Rust dialect, unless the function's behavior fact says that it never
+  panics. In plain Rattle those operators are goals of the proof, not checks at run time, so nothing is added there;
 - **each loop's exits**: its condition, a `break`, a `return`, a `?`; a loop with none is said to
   have no exit;
 - **values**: a literal is shown as it is, a constant is resolved to its value and line, and

@@ -164,7 +164,8 @@ const ISO = { rot: 0, explode: false, only: 'all', k: 1, tx: 0, ty: 0, kFit: 1, 
 const C30 = Math.cos(Math.PI / 6), S30 = 0.5;
 const RW = 56, RH = 22, RG = 24, MPAD = 12, CGAP = 18, SLAB = 6, CW = 30;
 // The notes' width follows the pane's, within limits.
-function noteW() { return Math.round(Math.max(200, Math.min(290, ISO.W * 0.41))); }
+// A phone's map has no room for them: there, the Text pane has the same sentences.
+function noteW() { if (PHONE.matches) return 0; return Math.round(Math.max(200, Math.min(290, ISO.W * 0.41))); }
 // In a workspace with more rooms than this, a crate is one block with its status at far zoom, and its rooms come with the middle level.
 const MOST_ROOMS = 40, OUTW = 60;
 const MIDDLE_AT = 1.3, MIDDLE = 1.4, NEAR_ROOM = 225, NEAR_AT = 1.9;
@@ -647,7 +648,7 @@ function applyFloors() {
 }
 
 // --- Camera: pan and zoom by one transform on the world; levels of detail by what is in the document ---
-function isoSize() { const r = $('isosvg').getBoundingClientRect(); ISO.W = Math.max(50, r.width); ISO.H = Math.max(50, r.height); $('isosvg').setAttribute('viewBox', `0 0 ${ISO.W} ${ISO.H}`); }
+function isoSize() { const r = $('isosvg').getBoundingClientRect(), up = scaleUp(); ISO.W = Math.max(50, r.width / up); ISO.H = Math.max(50, r.height / up); $('isosvg').setAttribute('viewBox', `0 0 ${ISO.W} ${ISO.H}`); }
 function isoFit() {
   if (!ISO.ready) return; isoSize();
   const [x0, y0, x1, y1] = ISO.bb, mx = 20, top = 24, bottom = 18;
@@ -880,7 +881,7 @@ function wrap(text, n, max) {
 function relatedLabels() { const out = new Set(); for (const u of MARKED.ids) if (DOCEL[u] && UNITS[u].label) out.add(UNITS[u].label); return out; }
 // The selected part's features, at the right margin: full text on at most three lines, each a link to its sentence.
 function isoNotes() {
-  const box = $('isonotes'), sel = selKey(), feats = ISO.lvl !== 'far' && FUNS[sel] ? (FEATS[sel] || []) : [], rel = relatedLabels();
+  const box = $('isonotes'), sel = selKey(), feats = ISO.lvl !== 'far' && !PHONE.matches && FUNS[sel] ? (FEATS[sel] || []) : [], rel = relatedLabels();
   const key = sel + '|' + feats.length + '|' + ISO.W + 'x' + ISO.H + '|' + ISO.only;
   if (ISO.notesFor === key && ISO.notesL === ISO.L) { for (const n of ISO.notes) n.g.classList.toggle('rel', rel.has(n.id)); return; }
   ISO.notesFor = key; ISO.notesL = ISO.L;
@@ -929,7 +930,7 @@ function isoReticle() {
     const f = FUNS[sel];
     const rows = [(f.status || 'not-run').toUpperCase() + ' · ' + f.behavior.toUpperCase(), drawnWords(sel)];
     const top = Math.max(4, Math.min(ISO.H - 40, r.y + r.ry + 11));
-    rows.forEach((text, i) => { const w = Math.ceil(text.length * (9.5 * CH + 0.57)) + 10, x = Math.max(4, Math.min(ISO.W - w - 4, r.x - w / 2)), y = top + i * 18;
+    rows.forEach((text, i) => { const w = Math.ceil(text.length * ((PHONE.matches ? 10.5 : 9.5) * CH + 0.57)) + 10, x = Math.max(4, Math.min(ISO.W - w - 4, r.x - w / 2)), y = top + i * 18;
       ISO.strips.push([x, y, x + w, y + 15]);
       kids.push(sv('g', { class: 'glyphs' }, sv('rect', { x: n1(x), y: n1(y), width: w, height: 15, rx: 2 }), sv('text', { x: n1(x + 5), y: n1(y + 11) }, text))); });
   }
@@ -985,7 +986,7 @@ function isoPlace() {
   if (ISO.markerAt) { const [x, y] = toScreen(ISO.markerAt); taken.push([x - 7, y - 20, x + 7, y]); }
   // Its text: whole, then its short form.
   const forms = (it) => it.brief ? [it.text, it.brief] : [it.text, ...(it.cls === 'steptext' ? [it.cut, 8] : [it.cut]).filter(n => it.text.length > n).map(n => short(it.text, n))];
-  const SIZE = { name: 12, steptext: 11.5, flabel: 10, zl: 10 }, SPACE = { flabel: 0.8, zl: 0.6 };
+  const least = PHONE.matches ? 10.5 : 10, SIZE = { name: 12, steptext: 11.5, flabel: least, zl: least }, SPACE = { flabel: 0.8, zl: 0.6 };
   const boxAt = (it, text, p) => { const s = SIZE[it.cls] || 10.5, w = text.length * (s * CH + (SPACE[it.cls] || 0)) + 2, x = p[2] === 'middle' ? p[0] - w / 2 : p[2] === 'end' ? p[0] - w : p[0]; return [x - 1, p[1] - s, x + w + 1, p[1] + s * 0.32]; };
   const free = (it, q) => {
     if (q[0] < 2 || q[1] < 1 || q[2] > ISO.W - 2 || q[3] > ISO.H - 1) return false;
@@ -1060,11 +1061,13 @@ function isoSetup() {
   svg.addEventListener('pointermove', (ev) => {
     if (!pointers.has(ev.pointerId)) return; pointers.set(ev.pointerId, [ev.clientX, ev.clientY]);
     if (pointers.size === 2 && pinch) { const [a, b] = [...pointers.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); const r = svg.getBoundingClientRect();
-      zoomAt(d / pinch, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top, true); pinch = d; if (drag) drag.moved = true; return; }
+      zoomAt(d / pinch, ((a[0] + b[0]) / 2 - r.left) / scaleUp(), ((a[1] + b[1]) / 2 - r.top) / scaleUp(), true); pinch = d; if (drag) drag.moved = true; return; }
     if (!drag) return; const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
     if (Math.abs(dx) + Math.abs(dy) > 3) { drag.moved = true; svg.classList.add('dragging'); }
-    if (drag.moved) { ISO.tx = drag.tx + dx; ISO.ty = drag.ty + dy; isoCamera(); } });
+    if (drag.moved) { ISO.tx = drag.tx + dx / scaleUp(); ISO.ty = drag.ty + dy / scaleUp(); isoCamera(); } });
   const up = (ev) => { pointers.delete(ev.pointerId); if (pointers.size < 2) pinch = null;
+    // One finger of a pinch is left: it pans from where it is now.
+    if (drag && pointers.size === 1) { const [p] = [...pointers.values()]; drag = { ...drag, x: p[0], y: p[1], tx: ISO.tx, ty: ISO.ty }; }
     if (drag && !drag.moved && pointers.size === 0) { const g = drag.target.closest && drag.target.closest('[data-k]'); if (g) activate(g.getAttribute('data-k')); }
     if (pointers.size === 0) { drag = null; svg.classList.remove('dragging'); } };
   // An element's title is written when the pointer first reaches it; focus shows a note's or a step's full text beside it.
@@ -1074,7 +1077,7 @@ function isoSetup() {
     const r = g.getBoundingClientRect(), o = $('iso').getBoundingClientRect(); tip.style.left = Math.max(6, Math.min(r.left - o.left - 310, o.width - 310)) + 'px'; tip.style.top = Math.max(40, Math.min(r.top - o.top, o.height - tip.offsetHeight - 8)) + 'px'; });
   svg.addEventListener('focusout', () => { $('isotip').style.display = 'none'; });
   svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
-  svg.addEventListener('wheel', (ev) => { ev.preventDefault(); const r = svg.getBoundingClientRect(); zoomAt(Math.exp(-ev.deltaY * 0.0015), ev.clientX - r.left, ev.clientY - r.top, true); }, { passive: false });
+  svg.addEventListener('wheel', (ev) => { ev.preventDefault(); const r = svg.getBoundingClientRect(); zoomAt(Math.exp(-ev.deltaY * 0.0015), (ev.clientX - r.left) / scaleUp(), (ev.clientY - r.top) / scaleUp(), true); }, { passive: false });
   svg.addEventListener('keydown', (ev) => {
     const k = ev.key;
     if (k === '+' || k === '=') { zoomAt(1.25, ISO.W / 2, ISO.H / 2); ev.preventDefault(); }
@@ -1090,7 +1093,7 @@ function isoSetup() {
     }
     else if ((k === 'Enter' || k === ' ') && ev.target !== svg) { activate(ev.target.closest('[data-k]').getAttribute('data-k')); ev.preventDefault(); }
   });
-  new ResizeObserver(() => { const r = svg.getBoundingClientRect(); if (ISO.ready && r.width > 0 && (Math.abs(r.width - ISO.W) > 0.5 || Math.abs(r.height - ISO.H) > 0.5)) { const k = ISO.k / ISO.kFit; isoFit(); if (Math.abs(k - 1) > 0.01) zoomAt(k, ISO.W / 2, ISO.H / 2); } }).observe(svg);
+  new ResizeObserver(() => { const r = svg.getBoundingClientRect(); if (ISO.ready && r.width > 0 && (Math.abs(r.width / scaleUp() - ISO.W) > 0.5 || Math.abs(r.height / scaleUp() - ISO.H) > 0.5)) { const k = ISO.k / ISO.kFit; isoFit(); if (Math.abs(k - 1) > 0.01) zoomAt(k, ISO.W / 2, ISO.H / 2); } }).observe(svg);
   $('iso-fit').addEventListener('click', isoFit);
   $('iso-focus').addEventListener('click', () => isoGo('near'));
   $('iso-left').addEventListener('click', () => { ISO.rot = (ISO.rot + 3) % 4; isoRebuild(); });

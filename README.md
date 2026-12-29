@@ -38,7 +38,7 @@ rad2v html cat.rad2v --out cat.html
 
 1. **`capture`** runs the build that you type after `--`, on your machine, and keeps what the compiler said. It is the only command that runs anything, and a build file can run any command: use it only on a project that you would build anyway.
 2. **`build`** reads your sources and that evidence, and writes one file with every fact. It executes nothing, on Windows, macOS or Linux. Without `--evidence` it works too, and every status is `not-run`.
-3. **`html`** makes one page from that file. The page loads nothing.
+3. **`html`** makes one page from that file. The page loads nothing. On a phone it shows the text, the map or the diagrams, one at a time.
 
 [docs/CAPTURE.md](https://github.com/shanglai/rad2v/blob/main/docs/CAPTURE.md) says what is kept, what is left out and what it establishes. Read the folder before you publish it. [docs/REFERENCE.md](https://github.com/shanglai/rad2v/blob/main/docs/REFERENCE.md) has every command and option.
 
@@ -75,6 +75,8 @@ A status is per crate where the compiler's answer is. "Proved" means proved agai
 - It quotes a workspace's README section by section, but it doesn't read it: a limit that the authors state there is no fact, and no status depends on it.
 - A workspace's map opens one crate at a time at middle zoom. Calls into other crates end at those crates' blocks, and a crate of 94 functions, `zlib`'s largest, still hides many names until you zoom in or select.
 - The isometric map draws one room per function and no per-closure maps. It hides labels that do not fit: on a 216-function file most names appear only on zooming in or selecting. That file's page is 1.5 MB, and a pan, a zoom step or a selection takes 22 to 33 ms (medians, headless Chrome without its frame limit); the slowest 5% of selections take about 100 ms.
+- On a phone (up to 700 px wide) the map leaves out the notes beside it; the Text pane has the same sentences. Wide process maps are dragged sideways inside their pane.
+- That a body without calls may still panic, at an index or arithmetic, is said for the Rust dialect only: plain Rattle proves these safe and doesn't check them when the program runs. rad2v doesn't work out whether a given one can fail.
 - Vertex AI is supported in code but not tried: the owner's key is a Gemini API key, and the Vertex API is not enabled in its project.
 
 ### Before you rely on a proof
@@ -109,7 +111,6 @@ A free-tier key may let the provider keep and use what you send, for example to 
 
 | Phase | What | State |
 |---|---|---|
-| Phase | What | State |
 | P0 | Static facts and metrics, and a probe of what Rattle's tools can report | Done: [reports/REPORT-P0.md](https://github.com/shanglai/rad2v/blob/main/reports/REPORT-P0.md) |
 | P1 | Rattle's library as a dependency, two axes per function, review prompts, proof status ingested from the real toolchain, a standalone project checked against a known answer, first LLM wording | Done: [reports/REPORT-P1.md](https://github.com/shanglai/rad2v/blob/main/reports/REPORT-P1.md) |
 | P2 | Meaning (definitions to depth 3, the authors' comments), template sentences, the story (`STORY.md`, `story.json`) with a guarded model wording, a read-only viewer (`index.html`), calls resolved by declared type | Done: [reports/REPORT-P2.md](https://github.com/shanglai/rad2v/blob/main/reports/REPORT-P2.md) |
@@ -120,7 +121,8 @@ A free-tier key may let the provider keep and use what you send, for example to 
 | P7 | A shorter Proof section that words each named definition; the claim check on trial (it marks, never replaces) with a blind set for it; what the evidence says of Rattle's library; a story and a map for a whole workspace; notice of what is sent to a model; format `rad2v/0.4` | Done: [reports/REPORT-P7.md](https://github.com/shanglai/rad2v/blob/main/reports/REPORT-P7.md) |
 | P8a | Headlines that name the code outside a project with no verdict captured; a workspace's theorem in words, its README's headings and the build's choice at the top; more definitions worded; method calls resolved by the receiver's type and through Rattle's macros; a workspace's map that opens one crate at a time; data compared across machines, not compressed bytes; format `rad2v/0.5` | Done: [reports/REPORT-P8a.md](https://github.com/shanglai/rad2v/blob/main/reports/REPORT-P8a.md) |
 | P8b | What a build costs on three machine sizes; `rad2v capture`, which keeps the evidence of your own build; verdicts of the library crates and `third_party` crates that the examples call; rad2v's own status rule written and proved in Rattle; a README's sections quoted whole in a workspace's story; format `rad2v/0.6` | Done: [reports/REPORT-P8b.md](https://github.com/shanglai/rad2v/blob/main/reports/REPORT-P8b.md) |
-| P8c | Ends of a function worded with the ends before them; comments of fields and variants; printing macros followed into Rattle's library; `rad2v demo`; account details taken out of the repository, and a tool that looks for them (`tools/public_audit.py`); version 0.7.0, packaged | Done: [REPORT.md](https://github.com/shanglai/rad2v/blob/main/REPORT.md) |
+| P8c | Ends of a function worded with the ends before them; comments of fields and variants; printing macros followed into Rattle's library; `rad2v demo`; account details taken out of the repository, and a tool that looks for them (`tools/public_audit.py`); version 0.7.0, packaged | Done: [reports/REPORT-P8c.md](https://github.com/shanglai/rad2v/blob/main/reports/REPORT-P8c.md) |
+| P8d | A top-level `NOTICE` of what derives from Rattle, in the package too; an index or arithmetic that may panic, named where a body has no call (the Rust dialect only); the page on a phone. Version 0.7.0, not tagged yet | Done: [REPORT.md](https://github.com/shanglai/rad2v/blob/main/REPORT.md) |
 
 To run the tests: `python -m unittest`. Those that need a clone of Rattle, evidence from outside this repository or a browser skip themselves.
 
@@ -130,4 +132,4 @@ rad2v is an independent project. It is not affiliated with or endorsed by Anthro
 
 ## Licence
 
-[Apache License 2.0](https://github.com/shanglai/rad2v/blob/main/LICENSE). The examples and fixtures quote and hold text of Rattle's authors, Copyright 2026 Anthropic PBC, under the same licence: see [examples/stories/NOTICE](https://github.com/shanglai/rad2v/blob/main/examples/stories/NOTICE) and [fixtures/standalone/NOTICE](https://github.com/shanglai/rad2v/blob/main/fixtures/standalone/NOTICE).
+[Apache License 2.0](https://github.com/shanglai/rad2v/blob/main/LICENSE). Parts of rad2v derive from Rattle, Copyright 2026 Anthropic PBC, under the same licence: the catalog of the compiler's messages, the examples and the fixtures. [NOTICE](https://github.com/shanglai/rad2v/blob/main/NOTICE) says which files, and names the other projects whose text comes with them.

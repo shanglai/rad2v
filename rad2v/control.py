@@ -20,6 +20,8 @@ What it derives, per function (`analyse`):
   ends before it that its guard doesn't rule out (`earlier`), with the short condition that does, if there is one (`passed`);
 - for each loop, its exits: its condition, `break`, `return`, `?`;
 - values: integer, string and array literals, and constants of the crate resolved to a literal;
+- each place outside a closure where an operator may panic, in the dialect whose operators do (`risks`): an index, and
+  arithmetic, with what the text says of its numbers (integer, float or neither). `rad2v.pack` decides what is said of them;
 - simple data flow: for each `let` and assignment, what produced the value, and where the variable
   is next used. No alias analysis, no flow between functions, no flow through fields or references.
 
@@ -43,6 +45,7 @@ _BINARY = {
     "*": 12, "/": 12, "%": 12, "+": 11, "-": 11, "<<": 10, ">>": 10, "&": 9, "^": 8, "|": 7,
     "==": 6, "!=": 6, "<": 6, ">": 6, "<=": 6, ">=": 6, "&&": 5, "||": 4,
 }
+ARITHMETIC = {"+", "-", "*", "/", "%", "<<", ">>"}
 _ASSIGN = {"=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>="}
 _ITEM_START = {"fn", "struct", "enum", "use", "impl", "trait", "mod", "static", "type", "extern", "macro_rules"}
 
@@ -270,7 +273,7 @@ class BodyParser:
         if token.text in _ASSIGN and not (statement and is_block_like(left) and token.text != "="):
             self.bump()
             value = self.assignment(no_struct, False)
-            return {"k": "assign", "s": left["s"], "e": value["e"], "op": token.text, "target": left, "value": value}
+            return {"k": "assign", "s": left["s"], "e": value["e"], "op": token.text, "at": token.start, "target": left, "value": value}
         return left
 
     def range_expr(self, no_struct, statement):
@@ -317,7 +320,7 @@ class BodyParser:
                 return left
             self.bump()
             right = self.binary(precedence, no_struct, False)
-            left = {"k": "binary", "s": left["s"], "e": right["e"], "op": token.text, "l": left, "r": right}
+            left = {"k": "binary", "s": left["s"], "e": right["e"], "op": token.text, "at": token.start, "l": left, "r": right}
 
     def type_end(self, position):
         token = self.src.token(position)
@@ -734,10 +737,13 @@ class Skeleton:
         self.calls_at = calls_at or {}
         self.steps, self.calls, self.ends, self.loops, self.bindings, self.values = [], [], [], [], [], []
         self.opaque, self.closures = [], 0
+        self.risks, self.numbers = [], {}  # `numbers`: binding id -> "integer" or "float", where the text says so
         self.counter = {"s": 0, "c": 0, "e": 0, "l": 0, "b": 0, "v": 0}
         self.scope = {}  # variable name -> binding id
         for name in parameter_names(parameters):
-            self.bind(name, {"kind": "parameter"}, None, None)
+            ident = self.bind(name, {"kind": "parameter"}, None, None)
+            kind = re.search(rf"(?<!\w){re.escape(name)}\s*:\s*(?:&\s*(?:'\w+\s+)?(?:mut\s+)?)?(\w+)\s*(?:,|$)", parameters)
+            self.numbers[ident] = number_named(kind.group(1)) if kind else None
 
     # Helpers
 
@@ -860,6 +866,7 @@ class Skeleton:
             return True
         if kind == "assign":
             step = self.add_step("assign", node, parent, target=self.code(node["target"]), op=node["op"])
+            self.risk(node, step)
             self.expr(node["value"], step, guard, role=("assigned", self.code(node["value"]), self.code(node["target"])))
             self.expr(node["target"], step, guard, role=("target", self.code(node["target"])), reading=False)
             self.record_assignment(node, step)
@@ -931,8 +938,7 @@ class Skeleton:
             inner = guard + [{"k": "arm", "step": arm_step["id"], "match": step["id"], "scrutinee": self.code(node["x"]),
                               "pattern": arm["pat"], "guard": self.code(arm["guard"]) if arm["guard"] else None}]
             saved = dict(self.scope)
-            for name in pattern_names(arm["pat"]):
-                self.bind(name, {"kind": "pattern", "pattern": arm["pat"], "of": self.code(node["x"])}, arm_step, None)
+            self.bind_arm(arm["pat"], node["x"], arm_step)
             if arm["guard"] is not None:
                 self.expr(arm["guard"], arm_step, inner, role=("condition", self.code(arm["guard"])))
             body = arm["body"]
@@ -990,6 +996,8 @@ class Skeleton:
             return
         kind = node["k"]
         context = context or {"role": role, "closure": False}
+        if not context.get("closure"):
+            self.risk(node, step)
         if kind == "path":
             if reading and len(node["names"]) == 1:
                 self.use(node["names"][0], node, step, context)
@@ -1100,8 +1108,7 @@ class Skeleton:
                 inner = guard + [{"k": "arm", "step": step["id"], "scrutinee": self.code(node["x"]), "pattern": arm["pat"],
                                   "guard": self.code(arm["guard"]) if arm["guard"] else None, "at": node["s"]}]
                 saved = dict(self.scope)
-                for name in pattern_names(arm["pat"]):
-                    self.bind(name, {"kind": "pattern", "pattern": arm["pat"], "of": self.code(node["x"])}, step, None)
+                self.bind_arm(arm["pat"], node["x"], step)
                 if arm["guard"] is not None:
                     self.expr(arm["guard"], step, inner, context=context)
                 self.expr(arm["body"], step, inner, context=context)
@@ -1141,6 +1148,47 @@ class Skeleton:
                 self.expr(node[key], step, guard, context=context, reading=reading if key == "x" else True)
         for item in node.get("items", ()):
             self.expr(item, step, guard, context=context)
+
+    # Operators that may panic
+
+    def risk(self, node, step):
+        """Notes an index, or arithmetic that may overflow or divide by zero. One that can't, by its text alone, is left
+        out: an index by `..`, a division by a literal other than 0, a shift by a literal under 8, and floats."""
+        kind = node["k"]
+        if kind == "index":
+            if not (node["i"]["k"] == "range" and node["i"]["l"] is None and node["i"]["r"] is None):
+                self.risks.append({"kind": "index", "step": step["id"]})
+            return
+        if kind == "unary" and node["op"] == "-":
+            left, right, op, at = node["x"], None, "-", None
+            if left["k"] == "lit" or self.number(left) != "integer":  # What isn't known to be an integer may be a float.
+                return
+        elif kind == "binary" and node["op"] in ARITHMETIC:
+            left, right, op, at = node["l"], node["r"], node["op"], node["at"]
+        elif kind == "assign" and node["op"][:-1] in ARITHMETIC:
+            left, right, op, at = node["target"], node["value"], node["op"][:-1], node["at"]
+        else:
+            return
+        number = self.number(left) or (self.number(right) if right and op not in ("<<", ">>") else None)
+        known = integer_value(self.code(right)) if right and right["k"] == "lit" else None
+        if number == "float" or known and op in ("/", "%") or known is not None and known < 8 and op in ("<<", ">>"):
+            return
+        self.risks.append({"kind": "arithmetic", "op": op, "step": step["id"], "number": number, "at": None if at is None else self.source.byte(at)})
+
+    def number(self, node):
+        """"integer" or "float", where the text of the expression says so, else None."""
+        kind = node["k"]
+        if kind == "lit" and node["lit"] == "num":
+            return number_literal(self.code(node))
+        if kind == "cast":
+            return number_named(node["ty"])
+        if kind in ("paren", "unary", "ref"):
+            return self.number(node["x"])
+        if kind == "binary" and node["op"] in ARITHMETIC:
+            return self.number(node["l"]) or (self.number(node["r"]) if node["op"] not in ("<<", ">>") else None)
+        if kind == "path" and len(node["names"]) == 1:
+            return self.numbers.get(self.scope.get(node["names"][0]))
+        return None
 
     def inline_block(self, block, step, guard, context):
         """A block inside an expression: its statements are walked, but make no steps of their own."""
@@ -1257,6 +1305,13 @@ class Skeleton:
         self.scope[name] = binding["id"]
         return binding["id"]
 
+    def bind_arm(self, pattern, scrutinee, step):
+        """Binds the variables of a match arm. One that is the whole pattern has the scrutinee's own type."""
+        whole = re.fullmatch(r"(?:mut\s+)?[a-z_]\w*", pattern.strip())
+        for name in pattern_names(pattern):
+            ident = self.bind(name, {"kind": "pattern", "pattern": pattern, "of": self.code(scrutinee)}, step, None)
+            self.numbers[ident] = self.number(scrutinee) if whole else None
+
     def binding(self, ident):
         return next(it for it in self.bindings if it["id"] == ident)
 
@@ -1271,7 +1326,8 @@ class Skeleton:
                 origin = self.origin(init)
             else:
                 origin = {"kind": "pattern", "pattern": statement["pat"], "of": self.code(init)}
-            self.bind(name, origin, step, statement)
+            number = simple and (number_named(statement["ty"]) if statement["ty"] else init and self.number(init))
+            self.numbers[self.bind(name, origin, step, statement)] = number or None
 
     def origin(self, node):
         """What produced a value: a call's result, a literal, a constant, a variable, or an expression."""
@@ -1328,6 +1384,7 @@ class Skeleton:
                   "loop_condition": loops, "reads": sorted({n for n in identifiers(self.code(node["value"])) if n in self.scope})}
         self.bindings.append(record)
         if name and name in self.scope:
+            self.numbers[record["id"]] = self.numbers.get(self.scope[name])
             self.scope[name] = record["id"]
 
     def cond_bindings(self, node, step):
@@ -1415,7 +1472,7 @@ class Skeleton:
         clean_calls = [{k: v for k, v in it.items() if k not in ("s", "e")} for it in self.calls]
         return {"steps": self.steps, "calls": clean_calls, "ends": self.ends, "loops": self.loops,
                 "bindings": self.bindings, "values": self.values, "opaque": sorted(set(self.opaque), key=lambda it: int(it[1:])),
-                "closures": self.closures}
+                "closures": self.closures, "risks": self.risks}
 
 
 MOST_PASSED = 3  # A condition that names more branches than this is said as "none of the returns above".
@@ -1470,6 +1527,26 @@ def loop_head(skeleton, node):
     if node["k"] == "while":
         return f"while {skeleton.code(node['cond'])}"
     return f"for {node['pat']} in {skeleton.code(node['iter'])}"
+
+
+def number_named(name):
+    """"integer" or "float" for the name of such a type, else None."""
+    return "float" if name in ("f32", "f64") else "integer" if re.fullmatch(r"[iu](?:8|16|32|64|128|size)", name or "") else None
+
+
+def number_literal(text):
+    if re.match(r"0[xob]", text):
+        return "integer"
+    return "float" if re.search(r"\.|f(?:32|64)$|[0-9_][eE]", text) else "integer"
+
+
+def integer_value(text):
+    """The value of an integer literal, or None."""
+    text = re.sub(r"_?[iu](?:8|16|32|64|128|size)$", "", text).replace("_", "")
+    try:
+        return int(text, 0) if re.match(r"0[xob]", text) else int(text)
+    except ValueError:
+        return None
 
 
 def is_literal(node):
